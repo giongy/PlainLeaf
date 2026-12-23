@@ -119,10 +119,10 @@ public class App : Application
 
         ## Benvenuto
 
-        Tutto quello che vedi sta in **un solo file** Markdown: `#` è una cartella, `##` è una nota.
+        Tutto quello che vedi sta in **un solo file** Markdown: **#** è una cartella, **##** è una nota.
 
         - [x] Aprire SimpleNotes
-        - [ ] Scrivere `/` su una riga vuota per il menu
+        - [ ] Scrivere **/** su una riga vuota per il menu
         - [ ] Provare la nota rapida
 
         | Tasto | Cosa fa |

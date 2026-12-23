@@ -51,7 +51,7 @@ Il file è Markdown standard (CommonMark, più tabelle, caselle e barrato di Git
 
 La X nasconde la finestra vicino all'orologio; per chiudere davvero: clic destro sull'icona, **Esci**.
 
-I simboli Markdown (`**`, `#`...) si vedono solo sulla riga in cui si scrive.
+I simboli di grassetto, corsivo, barrato, codice ed evidenziato sono sempre nascosti; quelli di titoli, elenchi e link si vedono solo sulla riga in cui si scrive. Per vederli tutti: **Vista → Markdown**.
 
 ## Immagini
 

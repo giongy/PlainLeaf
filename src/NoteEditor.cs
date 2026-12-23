@@ -411,7 +411,7 @@ public sealed partial class NoteEditor : TextEditor
 
     int _shownLine = -1;
 
-    /// <summary>The line being written shows its Markdown; -1 when the editor has no focus.</summary>
+    /// <summary>The line being written shows headings, bullets and links as Markdown; -1 when the editor has no focus.</summary>
     int ActiveLine => TextArea.IsKeyboardFocused ? TextArea.Caret.Line : -1;
 
     void UpdateActiveLine()
@@ -466,7 +466,10 @@ public sealed partial class NoteEditor : TextEditor
             base.StartGeneration(context);
             var line = context.VisualLine.FirstDocumentLine;
             _line = line.Offset;
-            _items = ed._raw || line.LineNumber == ed.ActiveLine || ed.IsCode(line.LineNumber) || ed._tables.Exists(t => t.Start.Offset == line.Offset) ? [] : Markers(context.Document.GetText(line));
+            _items = ed._raw || ed.IsCode(line.LineNumber) || ed._tables.Exists(t => t.Start.Offset == line.Offset) ? []
+                : line.LineNumber != ed.ActiveLine ? Markers(context.Document.GetText(line))
+                // On the line being written only headings, bullets and links show their signs.
+                : Spans(context.Document.GetText(line)).Where(x => x.Mark != "link").SelectMany(x => new[] { (Start: x.Start, Length: x.InnerStart - x.Start, Show: ""), (Start: x.InnerEnd, Length: x.End - x.InnerEnd, Show: "") }).Order().ToList();
         }
         public override int GetFirstInterestedOffset(int startOffset)
         {
@@ -525,7 +528,7 @@ public sealed partial class NoteEditor : TextEditor
     [GeneratedRegex(@"^(\s*)([-*+]|\d+[.)])\s")] private static partial Regex ListRx();
     [GeneratedRegex(@"^\s*(>\s?)+")] private static partial Regex QuoteRx();
     [GeneratedRegex(@"^\s*([-*_])(\s*\1){2,}\s*$")] private static partial Regex RuleRx();
-    [GeneratedRegex(@"(?<c>`+)(?<ct>.+?)\k<c>(?!`)|(?<b>\*\*|__)(?=\S)(?<bt>.+?)(?<=\S)\k<b>(?!(?<=\*)\*|(?<=_)_)|(?<s>~~)(?=\S)(?<st>.+?)~~|(?<h>==)(?=\S)(?<ht>.+?)(?<=\S)==|!\[[^\]]*\]\((?<img>[^)\s]+)\)|\[\[(?<w>[^\]\[|]+)(?:\|(?<wt>[^\]\[]+))?\]\]|(?<![\w*])(?<i>\*)(?=[^\s*])(?<it>[^*]+?)(?<=\S)\*(?!\*)|(?<![\w_])(?<i>_)(?=[^\s_])(?<it>[^_]+?)(?<=\S)_(?!\w)|\[(?<lt>[^\]]+)\]\((?<u>[^)\s]+)\)|(?<![\w#&/\[(])(?<tag>#\p{L}[\w-]*)")]
+    [GeneratedRegex(@"(?<c>`+)(?<ct>.+?)\k<c>(?!`)|(?<b>\*\*|__)(?=\S)(?<bt>.+?)\k<b>(?!(?<=\*)\*|(?<=_)_)|(?<s>~~)(?=\S)(?<st>.+?)~~|(?<h>==)(?=\S)(?<ht>.+?)==|!\[[^\]]*\]\((?<img>[^)\s]+)\)|\[\[(?<w>[^\]\[|]+)(?:\|(?<wt>[^\]\[]+))?\]\]|(?<![\w*])(?<i>\*)(?=[^\s*])(?<it>[^*]+?)(?<=\S)\*(?!\*)|(?<![\w_])(?<i>_)(?=[^\s_])(?<it>[^_]+?)(?<=\S)_(?!\w)|\[(?<lt>[^\]]+)\]\((?<u>[^)\s]+)\)|(?<![\w#&/\[(])(?<tag>#\p{L}[\w-]*)")]
     private static partial Regex InlineRx();
     [GeneratedRegex(@"(?<com>//.*$|(?<!\S)#.*$|(?<!\S)--.*$|/\*.*?\*/)|(?<str>""(?:\\.|[^""\\])*""|'(?:\\.|[^'\\])*')|(?<num>\b\d+(?:\.\d+)?\b)|\b(?<kw>if|else|elif|for|foreach|while|do|return|break|continue|switch|case|default|try|catch|except|finally|throw|raise|new|class|struct|enum|interface|function|func|fn|def|lambda|var|let|const|static|public|private|protected|void|int|string|bool|float|double|true|false|null|None|True|False|import|from|using|namespace|package|include|async|await|yield|in|is|not|and|or|with|as|this|self|select|insert|update|delete|where|join|group|order|by|SELECT|INSERT|UPDATE|DELETE|FROM|WHERE|JOIN|GROUP|ORDER|BY|echo|then|fi|done)\b")]
     private static partial Regex CodeRx();
@@ -659,7 +662,8 @@ public sealed partial class NoteEditor : TextEditor
         if (_popup.IsOpen && SlashKey(e.Key)) { e.Handled = true; return; }
         var mod = Keyboard.Modifiers;
         var key = e.Key == Key.System ? e.SystemKey : e.Key;
-        if (mod == ModifierKeys.None && key == Key.Enter) e.Handled = ContinueList();
+        if (mod == ModifierKeys.None && key is Key.Back or Key.Delete) e.Handled = mod == ModifierKeys.None && DeleteVisible(key == Key.Back);
+        else if (mod == ModifierKeys.None && key == Key.Enter) e.Handled = ContinueList();
         else if (mod is ModifierKeys.None or ModifierKeys.Shift && key == Key.Tab) e.Handled = IndentList(mod == ModifierKeys.Shift);
         else if (mod == ModifierKeys.None && key is Key.Up or Key.Down) e.Handled = EnterTable(key == Key.Down);
         else if (mod == ModifierKeys.Control && key == Key.B) { Wrap("**"); e.Handled = true; }
@@ -751,6 +755,8 @@ public sealed partial class NoteEditor : TextEditor
         while (length > 0 && char.IsWhiteSpace(s[start + length - 1])) length--;
         int end = start + length, n = mark.Length;
         var inside = Spans(s).Where(x => x.Mark == mark && x.Start <= start && end <= x.End).ToList();
+        // At the end of the piece the command means "from here on, plain text".
+        if (length == 0 && inside.Count > 0 && start == inside[^1].InnerEnd) return (s, inside[^1].End, 0);
         if (inside.Count > 0 && (length > 0 || inside[^1].Start < start && start < inside[^1].End))
         {
             var x = inside[^1];
@@ -767,6 +773,59 @@ public sealed partial class NoteEditor : TextEditor
         }
         string text = s[..start] + mark + s[start..end] + mark + s[end..];
         return caret >= 0 ? (text, caret + n, 0) : (text, start + n, end - start);
+    }
+
+    /// <summary>
+    /// Backspace and Delete near hidden signs: act on the letters one sees, and drop the signs once nothing is left between them.
+    /// Returns false when the normal behaviour is fine.
+    /// </summary>
+    public bool DeleteVisible(bool back)
+    {
+        if (_raw) return false;
+        int from = SelectionStart, to = from + SelectionLength;
+        var line = Document.GetLineByOffset(from);
+        if (to > line.EndOffset || IsCode(line.LineNumber) || InTable(line)) return false;
+        string s = Document.GetText(line);
+        var spans = Spans(s).Where(x => x.Mark != "link").ToList();
+        if (spans.Count == 0) return false;
+        var sign = new bool[s.Length];
+        foreach (var x in spans)
+        {
+            Array.Fill(sign, true, x.Start, x.InnerStart - x.Start);
+            Array.Fill(sign, true, x.InnerEnd, x.End - x.InnerEnd);
+        }
+        int a = from - line.Offset, b = to - line.Offset;
+        if (a == b)
+        {
+            if (back)
+            {
+                while (a > 0 && sign[a - 1]) a--;
+                if (a == 0) { CaretOffset = line.Offset; return false; } // join with the line above
+                b = a--;
+                if (a > 0 && char.IsLowSurrogate(s[a])) a--;
+            }
+            else
+            {
+                while (b < s.Length && sign[b]) b++;
+                if (b == s.Length) { CaretOffset = line.EndOffset; return false; }
+                a = b++;
+                if (b < s.Length && char.IsLowSurrogate(s[b])) b++;
+            }
+        }
+        var gone = new bool[s.Length];
+        for (int i = a; i < b; i++) gone[i] = !sign[i];
+        foreach (var x in spans)
+            if (Enumerable.Range(x.InnerStart, x.InnerEnd - x.InnerStart).All(i => sign[i] || gone[i]))
+            {
+                Array.Fill(gone, true, x.Start, x.InnerStart - x.Start);
+                Array.Fill(gone, true, x.InnerEnd, x.End - x.InnerEnd);
+            }
+        TextArea.ClearSelection();
+        using (Document.RunUpdate())
+            for (int i = s.Length - 1; i >= 0; i--)
+                if (gone[i]) Document.Remove(line.Offset + i, 1);
+        TextArea.Caret.BringCaretToView();
+        return true;
     }
 
     [GeneratedRegex(@"^\s*(?:#{1,6}\s+|(?:>\s?)+|(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?)?")] private static partial Regex PrefixRx();

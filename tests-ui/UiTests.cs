@@ -240,18 +240,25 @@ static class UiTests
         await Group("simboli, evidenziatore e link", async () =>
         {
             int Hidden(int line) => ed.TextArea.TextView.GetVisualLine(line)!.Elements.Count(e => e.GetType().Name == "HiddenElement");
-            await Fresh("# Uno **due**\n\nsotto **tre**\n\nultima");
+            await Fresh("# Uno **due**\n\n## sotto **tre**\n\nultima");
             await Click(ed, .5, .9);
-            Check(Hidden(1) == 3 && Hidden(3) == 2, "simboli nascosti fuori dalla riga attiva", $"{Hidden(1)} {Hidden(3)}");
+            Check(Hidden(1) == 3 && Hidden(3) == 3, "simboli nascosti fuori dalla riga attiva", $"{Hidden(1)} {Hidden(3)}");
             await Key(System.Windows.Input.Key.Up); await Key(System.Windows.Input.Key.Up);
-            Check(Hidden(3) == 0 && Hidden(1) == 3, "visibili sulla riga attiva", $"{Hidden(1)} {Hidden(3)}");
+            Check(Hidden(3) == 2 && Hidden(1) == 3, "sulla riga attiva si vede solo il titolo", $"{Hidden(1)} {Hidden(3)}");
             await Key(System.Windows.Input.Key.End); await Type("!");
             Check(Text.Contains("sotto **tre**!"), "si scrive nel punto giusto", Text);
             await Key(System.Windows.Input.Key.Home); await Key(System.Windows.Input.Key.Back);
-            Check(Text.Contains("due**\nsotto"), "Backspace a inizio riga", Text);
+            Check(Text.Contains("due**\n## sotto"), "Backspace a inizio riga", Text);
             ed.Select(ed.Text.IndexOf("ultima"), 6);
             await Key(System.Windows.Input.Key.H, ModifierKeys.Control);
             Check(Text.EndsWith("==ultima=="), "Ctrl+H evidenzia", Text);
+            await Key(System.Windows.Input.Key.End); await Type(" ok"); await Key(System.Windows.Input.Key.Back); await Key(System.Windows.Input.Key.Back); await Key(System.Windows.Input.Key.Back);
+            for (int i = 0; i < 3; i++) await Key(System.Windows.Input.Key.Back);
+            Check(Text.EndsWith("\n==ult=="), "Backspace cancella le lettere, non i simboli", Text);
+            for (int i = 0; i < 3; i++) await Key(System.Windows.Input.Key.Back);
+            Check(!Text.Contains('='), "senza lettere spariscono anche i simboli", Text);
+            await Key(System.Windows.Input.Key.H, ModifierKeys.Control); await Type("due parole"); await Key(System.Windows.Input.Key.H, ModifierKeys.Control); await Type(" fine");
+            Check(Text.EndsWith("==due parole== fine"), "Ctrl+H acceso e spento mentre si scrive", Text);
             await Fresh(""); await Click(ed, .5, .5); await Type("vedi [[bol");
             Check(ed.SlashOpen, "[[ propone le note");
             await Key(System.Windows.Input.Key.Enter); await Type(" ok");

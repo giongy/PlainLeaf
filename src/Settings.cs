@@ -49,8 +49,8 @@ public class Settings
 
     const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
 
-    /// <summary>The app's own exe, also when started through dotnet.exe.</summary>
-    static string? Exe => Path.Combine(AppContext.BaseDirectory, "SimpleNotes.exe") is var exe && System.IO.File.Exists(exe) ? exe : Environment.ProcessPath;
+    /// <summary>The exe that is running; started through dotnet.exe (VS Code), the one next to the dll.</summary>
+    static string? Exe => Path.GetFileNameWithoutExtension(Environment.ProcessPath) == "dotnet" ? Path.Combine(AppContext.BaseDirectory, "SimpleNotes.exe") : Environment.ProcessPath;
 
     public static bool AutoStart
     {

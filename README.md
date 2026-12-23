@@ -2,6 +2,15 @@
 
 App Windows leggera per prendere note in Markdown. Cartelle e note stanno tutte in **un solo file `.md`**, da tenere per esempio su OneDrive.
 
+## Installazione
+
+Si scarica dalle [release](https://github.com/giongy/SimpleNotes/releases/latest); non c'è un installatore, basta un file.
+
+- **`SimpleNotes.exe`** (2 MB): per PC con il [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0). Se manca, all'avvio l'app avvisa e propone il download.
+- **`SimpleNotes-completo.zip`** (68 MB): .NET incluso, per qualsiasi PC Windows a 64 bit. Estrai `SimpleNotes.exe` e aprilo.
+
+Metti l'exe in una cartella definitiva prima di attivare "Avvia con Windows".
+
 ## Formato del file
 
 ```markdown
@@ -57,7 +66,7 @@ Copie di sicurezza (una al giorno, ultime 30) in `%LOCALAPPDATA%\SimpleNotes\bac
 
 - In VS Code: pannello **Esegui e debug**, scegli **SimpleNotes** e premi la freccia verde. Prima chiudi l'altra copia dell'app (icona → Esci).
 - Mentre si sviluppa: **Terminale → Esegui attività → sviluppo**. Aggiorna l'app a ogni salvataggio e usa note di prova in `.dev`; `Ctrl+R` nel terminale la riavvia (serve dopo le modifiche ai `.xaml`).
-- `.\pubblica.ps1` crea `dist\SimpleNotes.exe`
+- `.\pubblica.ps1` crea le due versioni in `dist` e prova che si avviino (`-Leggera` per la sola versione piccola)
 - `dotnet run --project tests` esegue i test su formato, unione e salvataggio
 
 Ispirata a [Binderus](https://github.com/binderus/binderus); editor basato su [AvalonEdit](https://github.com/icsharpcode/AvalonEdit) (MIT).

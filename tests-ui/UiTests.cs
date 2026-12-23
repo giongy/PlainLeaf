@@ -101,7 +101,7 @@ static class UiTests
         file = Path.Combine(home, "SimpleNotes", "Note.md");
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
         File.WriteAllText(file, "# Scuola\n\n## Gabriele\n\n#mate testo\n\n## Alessandro\n\nciao\n\n# Casa\n\n## Spesa\n\n- [ ] latte\n- [ ] pane\n\n## Bollette\n\n#urgente luce\n");
-        File.WriteAllText(Path.Combine(home, "settings.json"), $$"""{"File":"{{file.Replace("\\", "\\\\")}}","Theme":"scuro","QuickKey":"Ctrl+Alt+J","OpenKey":"Ctrl+Alt+K","Window":[80,60,1000,680,260]}""");
+        File.WriteAllText(Path.Combine(home, "settings.json"), $$"""{"File":"{{file.Replace("\\", "\\\\")}}","Theme":"scuro","QuickKey":"Ctrl+Alt+U","OpenKey":"Ctrl+Alt+P","Window":[80,60,1000,680,260]}""");
 
         for (int i = 0; IdleMs() < 3000; i++)
         {
@@ -372,16 +372,16 @@ static class UiTests
         {
             w.Close(); await Idle(150);
             Check(!w.IsVisible, "la X nasconde la finestra");
-            await Key(System.Windows.Input.Key.J, ModifierKeys.Control | ModifierKeys.Alt, anyWindow: true);
+            await Key(System.Windows.Input.Key.U, ModifierKeys.Control | ModifierKeys.Alt, anyWindow: true);
             await Idle(300);
             await Type("Idraulico\nchiamare domani");
             Shot("rapida", Win<QuickWindow>());
             await Key(System.Windows.Input.Key.Enter, ModifierKeys.Control);
             Check(Disk.Contains("## Idraulico\n\nchiamare domani") && !app.Windows.OfType<QuickWindow>().Any(q => q.IsVisible), "nota rapida da finestra nascosta", Disk);
-            await Key(System.Windows.Input.Key.J, ModifierKeys.Control | ModifierKeys.Alt, anyWindow: true);
+            await Key(System.Windows.Input.Key.U, ModifierKeys.Control | ModifierKeys.Alt, anyWindow: true);
             await Idle(300); await Type("bozza"); await Key(System.Windows.Input.Key.Escape);
             Check(!app.Windows.OfType<QuickWindow>().Any(q => q.IsVisible) && !Disk.Contains("bozza"), "Esc non salva");
-            await Key(System.Windows.Input.Key.K, ModifierKeys.Control | ModifierKeys.Alt, anyWindow: true);
+            await Key(System.Windows.Input.Key.P, ModifierKeys.Control | ModifierKeys.Alt, anyWindow: true);
             await Idle(300);
             Check(w.IsVisible && w.IsActive, "la scorciatoia riapre la finestra");
         });
@@ -390,7 +390,7 @@ static class UiTests
         {
             await Click(All<Button>(w).First(b => (string?)b.ToolTip == "Impostazioni"));
             var s = Win<SettingsWindow>();
-            var key = All<TextBox>(s).First(t => t.Text == "Ctrl+Alt+J");
+            var key = All<TextBox>(s).First(t => t.Text == "Ctrl+Alt+U");
             await Click(key); await Key(System.Windows.Input.Key.Y, ModifierKeys.Control | ModifierKeys.Shift);
             Check(App.Settings.QuickKey == "Ctrl+Shift+Y" && key.Text == "Ctrl+Shift+Y", "cambiare scorciatoia", key.Text);
             await Click(All<ComboBox>(s).First()); await Key(System.Windows.Input.Key.Up); await Key(System.Windows.Input.Key.Enter);

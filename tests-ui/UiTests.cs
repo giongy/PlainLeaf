@@ -56,8 +56,8 @@ static class UiTests
     static string Text => ed.Text.Replace("\r", "");
     static string Disk { get { app.SaveNow(); return File.ReadAllText(file).Replace("\r", ""); } }
     static TableView Table => All<TableView>(ed).First();
-    static TextBox[] Cells => All<TextBox>(Table).ToArray();
-    static TextBox Cell(int r, int c) => Cells[r * (Cells.Count(x => Grid.GetRow((UIElement)x.Parent) == 0)) + c];
+    static NoteEditor[] Cells => All<NoteEditor>(Table).ToArray();
+    static NoteEditor Cell(int r, int c) => Cells[r * (Cells.Count(x => Grid.GetRow((UIElement)x.Parent) == 0)) + c];
     static TextBlock TableButton(string t) => All<TextBlock>(Table).First(b => b.Text == t);
     static FrameworkElement Item(string name) => All<TextBlock>(tree).First(t => t.Text == name);
     static string Tree => string.Join("|", App.Store.Book.Folders.Select(f => f.Name + ":" + string.Join(",", f.Notes.Select(n => n.Title))));
@@ -287,6 +287,8 @@ static class UiTests
             await Click(cell); await Type("Nome");
             Check(Cells.Length == 8 && Cell(0, 0).Text == "Nome", "tabella 2×4 dalla griglia", Text);
             await Click(Bar("Grassetto")); Check(Cell(0, 0).Text == "**Nome**", "grassetto in una cella", Text);
+            Check(Cell(0, 0).TextArea.TextView.VisualLines[0].Elements.Count(e => e.GetType().Name == "HiddenElement") == 2, "senza simboli visibili nella cella");
+            await Key(System.Windows.Input.Key.End); await Type("!"); Check(Cell(0, 0).Text == "**Nome**!", "Fine esce dal grassetto", Cell(0, 0).Text);
             await Key(System.Windows.Input.Key.Escape); await Click(Bar("Vista")); await Click(Menu("Markdown"));
             Check(!All<TableView>(ed).Any(), "vista Markdown"); await Click(Bar("Vista")); await Click(Menu("Formattata"));
             Check(All<TableView>(ed).Any(), "vista formattata");

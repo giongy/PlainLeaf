@@ -32,14 +32,39 @@ public sealed partial class NoteEditor : TextEditor
     /// <summary>Raised when the user (not SetText) changes the text.</summary>
     public event Action? UserEdited;
     /// <summary>Words highlighted in the text, set by the search box.</summary>
-    public string[] Highlight { get => _highlight; set { _highlight = value; TextArea.TextView.Redraw(); } }
+    public string[] Highlight { get => _highlight; set { _highlight = value; foreach (var t in _tables) t.View.Highlight = value; TextArea.TextView.Redraw(); } }
     string[] _highlight = [];
 
     // The themed style lookup must use the base editor's.
     static NoteEditor() => DefaultStyleKeyProperty.OverrideMetadata(typeof(NoteEditor), new FrameworkPropertyMetadata(typeof(TextEditor)));
 
-    public NoteEditor()
+    /// <summary>True inside a table: one paragraph, with inline formatting only.</summary>
+    readonly bool _cell;
+
+    static ControlTemplate? _cellTemplate;
+    /// <summary>No ScrollViewer: a cell grows with its text and lets the mouse wheel scroll the note.</summary>
+    static ControlTemplate CellTemplate
     {
+        get
+        {
+            if (_cellTemplate != null) return _cellTemplate;
+            var content = new FrameworkElementFactory(typeof(ContentPresenter));
+            content.SetValue(ContentPresenter.ContentProperty, new TemplateBindingExtension(CellContentProperty));
+            return _cellTemplate = new ControlTemplate(typeof(NoteEditor)) { VisualTree = content };
+        }
+    }
+    static readonly DependencyProperty CellContentProperty = DependencyProperty.Register("CellContent", typeof(object), typeof(NoteEditor));
+
+    public NoteEditor() : this(false) { }
+
+    public NoteEditor(bool cell)
+    {
+        _cell = cell;
+        if (cell)
+        {
+            SetValue(CellContentProperty, TextArea);
+            Template = CellTemplate;
+        }
         FontFamily = new FontFamily("Segoe UI Variable Text, Segoe UI");
         FontSize = 15;
         WordWrap = true;
@@ -55,7 +80,7 @@ public sealed partial class NoteEditor : TextEditor
         TextArea.IndentationStrategy = null;
         TextArea.SelectionCornerRadius = 2;
         TextArea.SelectionBorder = null;
-        SetResourceReference(BackgroundProperty, "Bg");
+        if (cell) Background = Brushes.Transparent; else SetResourceReference(BackgroundProperty, "Bg");
         SetResourceReference(ForegroundProperty, "Fg");
 
         var view = TextArea.TextView;
@@ -73,6 +98,7 @@ public sealed partial class NoteEditor : TextEditor
             UpdateSlash();
         };
         TextArea.Caret.PositionChanged += (_, _) => { UpdateSlash(); UpdateActiveLine(); };
+        TextArea.GotKeyboardFocus += (_, e) => { if (e.NewFocus != TextArea) TextArea.Caret.Hide(); }; // a cell has the focus: one caret is enough
         TextArea.GotKeyboardFocus += (_, _) => Dispatcher.BeginInvoke(UpdateActiveLine); // never at once: focus also moves in the middle of a layout pass, when a focused table goes away
         TextArea.LostKeyboardFocus += (_, _) => Dispatcher.BeginInvoke(UpdateActiveLine);
         PreviewMouseLeftButtonDown += FollowLink;
@@ -82,17 +108,19 @@ public sealed partial class NoteEditor : TextEditor
         {
             if (!e.Data.GetDataPresent(DataFormats.FileDrop)) return;
             e.Handled = true;
-            if (GetPositionFromPoint(e.GetPosition(this)) is { } p) CaretOffset = Document.GetOffset(p.Location);
+            if (PositionAt(e.GetPosition(this)) is { } p) CaretOffset = Document.GetOffset(p.Location);
             TextArea.ClearSelection();
             InsertPictures(e.Data);
         };
-        BuildMenu();
+        TextArea.PreviewMouseRightButtonDown += (_, _) => { if (TextArea.ContextMenu == null) BuildMenu(); };
         TextArea.TextEntering += OnEntering;
         TextArea.LostKeyboardFocus += (_, _) => _popup.IsOpen = false;
         PreviewKeyDown += OnKey;
         AddHandler(Hyperlink.RequestNavigateEvent, new RequestNavigateEventHandler(OpenLink));
         view.SizeChanged += (_, _) => { foreach (var t in _tables) t.View.Available = TableWidth; };
-        Theme.Changed += ApplyTheme;
+        // Subscribed only while on screen: cells are thrown away often, a static event would keep them all alive.
+        Loaded += (_, _) => { Theme.Changed -= ApplyTheme; Theme.Changed += ApplyTheme; ApplyTheme(); };
+        Unloaded += (_, _) => Theme.Changed -= ApplyTheme;
         ApplyTheme();
         InitSlash();
     }
@@ -124,7 +152,7 @@ public sealed partial class NoteEditor : TextEditor
     {
         _loading = true;
         _tables.Clear();
-        Images.Forget();
+        if (!_cell) Images.Forget();
         Document = new TextDocument(text.ReplaceLineEndings("\n"));
         _loading = false;
         Rescan();
@@ -149,6 +177,7 @@ public sealed partial class NoteEditor : TextEditor
 
     void Rescan()
     {
+        if (_cell) return;
         var lines = Unix(Document.Text).Split('\n'); // Enter and paste may bring in Windows line endings
         var code = Notebook.CodeLines(lines, true, out _);
         bool redraw = !code.AsSpan().SequenceEqual(_code) && (code.Contains(true) || _code.Contains(true));
@@ -227,6 +256,9 @@ public sealed partial class NoteEditor : TextEditor
             GoTo(Document.GetLineByOffset(block.Start.Offset).PreviousLine!.EndOffset);
         };
         block.View.Available = TableWidth;
+        block.View.Highlight = _highlight;
+        block.View.NoteLink += l => NoteLink?.Invoke(l);
+        block.View.CellStateChanged += () => StateChanged?.Invoke();
     }
 
     double TableWidth => Math.Max(120, TextArea.TextView.ActualWidth - 4);
@@ -237,6 +269,22 @@ public sealed partial class NoteEditor : TextEditor
         TextArea.Focus();
         TextArea.Caret.BringCaretToView();
     }
+
+    /// <summary>Caret on the first or last row on screen, wrapped lines included.</summary>
+    public bool CaretOnEdge(bool last)
+    {
+        var line = Document.GetLineByOffset(CaretOffset);
+        if ((last ? line.NextLine : line.PreviousLine) != null) return false;
+        var visual = TextArea.TextView.GetOrConstructVisualLine(line);
+        return visual.GetTextLine(TextArea.Caret.VisualColumn) == (last ? visual.TextLines[^1] : visual.TextLines[0]);
+    }
+
+    /// <summary>What remains of a table cell once the signs are hidden.</summary>
+    public static string VisibleText(string s) => string.Join("\n", Unix(s).Split('\n').Select(l =>
+    {
+        foreach (var x in Spans(l).SelectMany(x => new[] { (At: x.Start, To: x.InnerStart), (At: x.InnerEnd, To: x.End) }).OrderByDescending(c => c.At)) l = l.Remove(x.At, x.To - x.At);
+        return l;
+    }));
 
     /// <summary>Up/Down from the text next to a table go into its cells.</summary>
     bool EnterTable(bool down)
@@ -281,7 +329,7 @@ public sealed partial class NoteEditor : TextEditor
         (int Offset, bool On)? Find(int from)
         {
             var line = CurrentContext.Document.GetLineByOffset(from);
-            if (ed._raw || ed.IsCode(line.LineNumber)) return null;
+            if (ed._cell || ed._raw || ed.IsCode(line.LineNumber)) return null;
             var m = CheckRx().Match(CurrentContext.Document.GetText(line));
             int at = line.Offset + m.Groups[1].Length;
             return m.Success && at >= from ? (at, m.Groups[2].Value != " ") : null;
@@ -467,9 +515,9 @@ public sealed partial class NoteEditor : TextEditor
             var line = context.VisualLine.FirstDocumentLine;
             _line = line.Offset;
             _items = ed._raw || ed.IsCode(line.LineNumber) || ed._tables.Exists(t => t.Start.Offset == line.Offset) ? []
-                : line.LineNumber != ed.ActiveLine ? Markers(context.Document.GetText(line))
+                : !ed._cell && line.LineNumber != ed.ActiveLine ? Markers(context.Document.GetText(line))
                 // On the line being written only headings, bullets and links show their signs.
-                : Spans(context.Document.GetText(line)).Where(x => x.Mark != "link").SelectMany(x => new[] { (Start: x.Start, Length: x.InnerStart - x.Start, Show: ""), (Start: x.InnerEnd, Length: x.End - x.InnerEnd, Show: "") }).Order().ToList();
+                : Spans(context.Document.GetText(line)).Where(x => x.Mark != "link" || line.LineNumber != ed.ActiveLine).SelectMany(x => new[] { (Start: x.Start, Length: x.InnerStart - x.Start, Show: ""), (Start: x.InnerEnd, Length: x.End - x.InnerEnd, Show: "") }).Order().ToList();
         }
         public override int GetFirstInterestedOffset(int startOffset)
         {
@@ -488,9 +536,12 @@ public sealed partial class NoteEditor : TextEditor
     /// <summary>Ctrl+click on [[Title]].</summary>
     public event Action<string>? NoteLink;
 
+    /// <summary>GetPositionFromPoint needs the scroll viewer, which cells do not have.</summary>
+    ICSharpCode.AvalonEdit.TextViewPosition? PositionAt(Point p) => TextArea.TextView.GetPosition(TranslatePoint(p, TextArea.TextView) + TextArea.TextView.ScrollOffset);
+
     void FollowLink(object sender, MouseButtonEventArgs e)
     {
-        if (Keyboard.Modifiers != ModifierKeys.Control || GetPositionFromPoint(e.GetPosition(this)) is not { } pos) return;
+        if (Keyboard.Modifiers != ModifierKeys.Control || _tables.Exists(t => t.View.IsMouseOver) || PositionAt(e.GetPosition(this)) is not { } pos) return;
         var line = Document.GetLineByNumber(pos.Line);
         if (IsCode(pos.Line)) return;
         int col = pos.Column - 1;
@@ -513,7 +564,7 @@ public sealed partial class NoteEditor : TextEditor
             foreach (var line in view.VisualLines)
             {
                 var doc = line.FirstDocumentLine;
-                if (!ed._raw && doc.LineNumber != ed.ActiveLine && doc.Length is > 2 and < 80 && !ed.IsCode(doc.LineNumber) && RuleRx().IsMatch(view.Document.GetText(doc)))
+                if (!ed._cell && !ed._raw && doc.LineNumber != ed.ActiveLine && doc.Length is > 2 and < 80 && !ed.IsCode(doc.LineNumber) && RuleRx().IsMatch(view.Document.GetText(doc)))
                 {
                     double y = Math.Round(line.VisualTop - view.VerticalOffset + line.Height / 2);
                     dc.DrawRectangle(Theme.Get("Line"), null, new Rect(0, y, view.ActualWidth, 1.5));
@@ -572,9 +623,10 @@ public sealed partial class NoteEditor : TextEditor
                     Paint(m.Index, m.Length, m.Groups["com"].Success ? "Dim" : m.Groups["str"].Success ? "Str" : m.Groups["num"].Success ? "Num" : "Kw");
                 return;
             }
-            if (RuleRx().IsMatch(s)) { Paint(0, s.Length, "Dim", deco: TextDecorations.Strikethrough); return; }
+            if (!ed._cell && RuleRx().IsMatch(s)) { Paint(0, s.Length, "Dim", deco: TextDecorations.Strikethrough); return; }
 
-            if (HeadRx().Match(s) is { Success: true } h)
+            if (ed._cell) { }
+            else if (HeadRx().Match(s) is { Success: true } h)
             {
                 int level = h.Groups[1].Length;
                 Paint(0, s.Length, weight: FontWeights.SemiBold, size: size * (level switch { 1 => 1.75, 2 => 1.4, 3 => 1.2, _ => 1.05 }));
@@ -652,17 +704,12 @@ public sealed partial class NoteEditor : TextEditor
 
     void OnKey(object sender, KeyEventArgs e)
     {
-        if (InTableCell)
-        {
-            string? mark = Keyboard.Modifiers != ModifierKeys.Control ? null : e.Key switch { Key.B => "**", Key.I => "*", Key.H => "==", Key.E => "`", _ => null };
-            if (mark != null) { Wrap(mark); e.Handled = true; }
-            return;
-        }
-        if (!TextArea.IsKeyboardFocused) return;
+        if (!TextArea.IsKeyboardFocused) return; // a table cell has the focus and handles its own keys
         if (_popup.IsOpen && SlashKey(e.Key)) { e.Handled = true; return; }
         var mod = Keyboard.Modifiers;
         var key = e.Key == Key.System ? e.SystemKey : e.Key;
         if (mod == ModifierKeys.None && key is Key.Back or Key.Delete) e.Handled = mod == ModifierKeys.None && DeleteVisible(key == Key.Back);
+        else if (_cell && (key is Key.Enter or Key.Tab or Key.Up or Key.Down || mod == ModifierKeys.Control && key is >= Key.D0 and <= Key.D4)) return; // the table moves between cells
         else if (mod == ModifierKeys.None && key == Key.Enter) e.Handled = ContinueList();
         else if (mod is ModifierKeys.None or ModifierKeys.Shift && key == Key.Tab) e.Handled = IndentList(mod == ModifierKeys.Shift);
         else if (mod == ModifierKeys.None && key is Key.Up or Key.Down) e.Handled = EnterTable(key == Key.Down);
@@ -714,7 +761,10 @@ public sealed partial class NoteEditor : TextEditor
         }
     }
 
-    TextBox? FocusedCell => Keyboard.FocusedElement is TextBox b && _tables.Exists(t => t.View.IsAncestorOf(b)) ? b : null;
+    /// <summary>Something the toolbar shows may have changed.</summary>
+    public event Action? StateChanged;
+
+    NoteEditor? FocusedCell => _tables.Select(t => t.View.FocusedCell).FirstOrDefault(c => c != null);
     public bool InTableCell => FocusedCell != null;
 
     readonly record struct Span(string Mark, int Start, int End, int InnerStart, int InnerEnd);
@@ -728,12 +778,13 @@ public sealed partial class NoteEditor : TextEditor
             foreach (Match m in InlineRx().Matches(s.Substring(from, length)))
             {
                 var (mark, g) = m.Groups["c"].Success ? ("`", m.Groups["ct"]) : m.Groups["u"].Success ? ("link", m.Groups["lt"])
+                    : m.Groups["w"].Success ? ("link", m.Groups["wt"].Success ? m.Groups["wt"] : m.Groups["w"])
                     : m.Groups["b"].Success ? ("**", m.Groups["bt"]) : m.Groups["s"].Success ? ("~~", m.Groups["st"]) : m.Groups["h"].Success ? ("==", m.Groups["ht"])
                     : m.Groups["i"].Success ? ("*", m.Groups["it"]) : ("", m.Groups[0]);
                 if (mark == "") continue;
                 int at = from + g.Index;
                 list.Add(new Span(mark, from + m.Index, from + m.Index + m.Length, at, at + g.Length));
-                if (mark != "`") Scan(at, g.Length);
+                if (mark != "`" && !m.Groups["w"].Success) Scan(at, g.Length);
             }
         }
         Scan(0, s.Length);
@@ -742,6 +793,7 @@ public sealed partial class NoteEditor : TextEditor
 
     public HashSet<string> MarksAtCaret()
     {
+        if (FocusedCell is { } cell) return cell.MarksAtCaret();
         var line = Document.GetLineByOffset(CaretOffset);
         if (IsCode(line.LineNumber)) return [];
         int at = CaretOffset - line.Offset;
@@ -832,13 +884,7 @@ public sealed partial class NoteEditor : TextEditor
 
     public void Wrap(string mark)
     {
-        if (FocusedCell is { } cell)
-        {
-            var r = Toggle(cell.Text, cell.SelectionStart, cell.SelectionLength, mark);
-            cell.Text = r.Text;
-            cell.Select(r.Start, r.Length);
-            return;
-        }
+        if (FocusedCell is { } cell) { cell.Wrap(mark); return; }
         int start = SelectionStart, end = start + SelectionLength;
         DocumentLine first = Document.GetLineByOffset(start), last = Document.GetLineByOffset(end);
         if (first == last)
@@ -856,7 +902,7 @@ public sealed partial class NoteEditor : TextEditor
             {
                 if (IsCode(l.LineNumber) || InTable(l)) continue;
                 string s = Document.GetText(l);
-                int from = Math.Max(PrefixRx().Match(s).Length, start - l.Offset), to = Math.Min(s.TrimEnd().Length, end - l.Offset);
+                int from = Math.Max(_cell ? 0 : PrefixRx().Match(s).Length, start - l.Offset), to = Math.Min(s.TrimEnd().Length, end - l.Offset);
                 if (to > from) parts.Add((l.LineNumber, from, to));
             }
             bool Has((int Line, int From, int To) p) => Spans(Document.GetText(Document.GetLineByNumber(p.Line))).Exists(x => x.Mark == mark && x.Start <= p.From && p.To <= x.End);
@@ -927,7 +973,7 @@ public sealed partial class NoteEditor : TextEditor
 
     public void InsertLink()
     {
-        if (InTableCell) return;
+        if (FocusedCell is { } cell) { cell.InsertLink(); return; }
         string sel = SelectedText.Trim();
         if (sel.Contains('\n')) return;
         bool url = Uri.TryCreate(sel, UriKind.Absolute, out var u) && u.Scheme is "http" or "https";
@@ -941,7 +987,7 @@ public sealed partial class NoteEditor : TextEditor
 
     public void ClearFormatting()
     {
-        if (InTableCell) return;
+        if (FocusedCell is { } cell) { cell.ClearFormatting(); return; }
         int start = SelectionStart, end = start + SelectionLength;
         DocumentLine first = Document.GetLineByOffset(start), last = Document.GetLineByOffset(end);
         bool part = start != end && first == last && end - start < first.Length;
@@ -954,7 +1000,7 @@ public sealed partial class NoteEditor : TextEditor
                 if (IsCode(i) || InTable(l)) continue;
                 string s = Document.GetText(l);
                 var cuts = Spans(s).Where(x => !part || x.Start < b && a < x.End).SelectMany(x => new[] { (At: x.Start, To: x.InnerStart), (At: x.InnerEnd, To: x.End) }).ToList();
-                if (!part) cuts.Add((0, PrefixRx().Match(s).Length));
+                if (!part && !_cell) cuts.Add((0, PrefixRx().Match(s).Length));
                 foreach (var (at, to) in cuts.OrderByDescending(c => c.At)) Document.Remove(l.Offset + at, to - at);
             }
         TextArea.Focus();
@@ -1089,7 +1135,7 @@ public sealed partial class NoteEditor : TextEditor
     {
         if (_loading || Document == null) return;
         if (_dismissed >= 0 && (_dismissed > Document.TextLength || Document.GetLineByOffset(CaretOffset) is var l && (l.Offset != _dismissed || l.Length == 0))) _dismissed = -1;
-        string? q = TextArea.IsKeyboardFocused ? SlashQuery() : null;
+        string? q = TextArea.IsKeyboardFocused && !_cell ? SlashQuery() : null;
         var shown = q == null ? (TextArea.IsKeyboardFocused ? LinkItems() : []) : Items.Where(i => (i.Label + " " + i.Keywords).Contains(q, StringComparison.CurrentCultureIgnoreCase)).ToList();
         if (shown.Count == 0) { _popup.IsOpen = false; return; }
         if (!shown.SequenceEqual(_shown) || !_popup.IsOpen) _active = 0;

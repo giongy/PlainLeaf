@@ -12,7 +12,7 @@ public sealed partial class TableView : StackPanel
 {
     readonly List<List<string>> _rows = [];
     readonly List<string> _aligns = [];
-    readonly List<List<TextBox>> _boxes = [];
+    readonly List<List<NoteEditor>> _boxes = [];
     readonly Grid _grid = new();
     bool _loading;
     int _row, _col;
@@ -24,6 +24,15 @@ public sealed partial class TableView : StackPanel
     public event Action<TableView>? Leave;
     /// <summary>The same, towards the text before the table.</summary>
     public event Action<TableView>? LeaveUp;
+    /// <summary>Ctrl+click on a [[link]] inside a cell.</summary>
+    public event Action<string>? NoteLink;
+    /// <summary>The caret moved in a cell, or the focus came or went.</summary>
+    public event Action? CellStateChanged;
+
+    public NoteEditor? FocusedCell => _boxes.SelectMany(r => r).FirstOrDefault(b => b.TextArea.IsKeyboardFocused);
+
+    string[] _highlight = [];
+    public string[] Highlight { get => _highlight; set { _highlight = value; foreach (var b in _boxes.SelectMany(r => r)) b.Highlight = value; } }
 
     double _available = 600;
     /// <summary>Width the grid may take; wider content wraps inside the cells.</summary>
@@ -124,19 +133,31 @@ public sealed partial class TableView : StackPanel
         for (int r = 0; r < _rows.Count; r++)
         {
             _grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            var boxes = new List<TextBox>();
+            var boxes = new List<NoteEditor>();
             for (int c = 0; c < _aligns.Count; c++)
             {
-                var box = new TextBox
-                {
-                    Style = CellStyle, Text = _rows[r][c].Replace("<br>", "\n"), FontWeight = r == 0 ? FontWeights.SemiBold : FontWeights.Normal,
-                    TextAlignment = (_aligns[c].StartsWith(':'), _aligns[c].EndsWith(':')) switch { (true, true) => TextAlignment.Center, (false, true) => TextAlignment.Right, _ => TextAlignment.Left }
-                };
+                var align = (_aligns[c].StartsWith(':'), _aligns[c].EndsWith(':')) switch { (true, true) => HorizontalAlignment.Center, (false, true) => HorizontalAlignment.Right, _ => HorizontalAlignment.Stretch };
+                var box = new NoteEditor(cell: true) { FontWeight = r == 0 ? FontWeights.SemiBold : FontWeights.Normal, HorizontalAlignment = align, Margin = new Thickness(7, 5, 4, 5), Highlight = _highlight };
+                box.SetText(_rows[r][c].Replace("<br>", "\n"));
                 int row = r, col = c;
-                box.TextChanged += (_, _) => { if (!_loading) { _rows[row][col] = box.Text; Fit(); Commit(); } };
-                box.GotKeyboardFocus += (_, _) => (_row, _col) = (row, col);
+                box.UserEdited += () => { if (!_loading) { _rows[row][col] = box.Text; Fit(); Commit(); } };
+                box.TextArea.GotKeyboardFocus += (_, _) => { (_row, _col) = (row, col); CellStateChanged?.Invoke(); };
+                box.TextArea.LostKeyboardFocus += (_, e) =>
+                {
+                    if (e.NewFocus is not null && e.NewFocus is not MenuItem && e.NewFocus is not System.Windows.Controls.ContextMenu) box.TextArea.ClearSelection();
+                    CellStateChanged?.Invoke();
+                };
+                box.TextArea.Caret.PositionChanged += (_, _) => CellStateChanged?.Invoke();
+                box.NoteLink += l => NoteLink?.Invoke(l);
                 box.PreviewKeyDown += CellKey;
-                var border = new Border { BorderThickness = new Thickness(c == 0 ? 1 : 0, r == 0 ? 1 : 0, 1, 1), Child = box };
+                var border = new Border { BorderThickness = new Thickness(c == 0 ? 1 : 0, r == 0 ? 1 : 0, 1, 1), Background = Brushes.Transparent, Cursor = Cursors.IBeam, Child = box };
+                border.MouseLeftButtonDown += (_, e) => // the margins of the cell, or the empty side of an aligned one
+                {
+                    e.Handled = true;
+                    box.TextArea.ClearSelection();
+                    box.CaretOffset = e.GetPosition(box).X <= 0 ? 0 : box.Document.TextLength;
+                    box.TextArea.Focus();
+                };
                 border.SetResourceReference(Border.BorderBrushProperty, "Line");
                 if (r == 0) border.SetResourceReference(Border.BackgroundProperty, "CodeBg");
                 Grid.SetRow(border, r);
@@ -159,8 +180,8 @@ public sealed partial class TableView : StackPanel
         var want = _aligns.Select((_, c) => _boxes.Max(r =>
         {
             var b = r[c];
-            var text = new FormattedText(b.Text, System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight, new Typeface(b.FontFamily, b.FontStyle, FontWeights.SemiBold, b.FontStretch), b.FontSize, Brushes.Black, dpi);
-            return Math.Max(90, text.WidthIncludingTrailingWhitespace + 24);
+            var text = new FormattedText(NoteEditor.VisibleText(b.Text), System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight, new Typeface(b.FontFamily, b.FontStyle, FontWeights.SemiBold, b.FontStretch), b.FontSize, Brushes.Black, dpi);
+            return Math.Max(90, text.WidthIncludingTrailingWhitespace + 26);
         })).ToArray();
         double left = Math.Max(_available, 40 * want.Length);
         int n = want.Length;
@@ -172,32 +193,10 @@ public sealed partial class TableView : StackPanel
         }
     }
 
-    static Style? _cellStyle;
-    static Style CellStyle
-    {
-        get
-        {
-            if (_cellStyle != null) return _cellStyle;
-            // Bare template: the themed TextBox brings its own border and minimum size.
-            var host = new FrameworkElementFactory(typeof(ScrollViewer), "PART_ContentHost");
-            host.SetValue(MarginProperty, new Thickness(7, 5, 7, 5));
-            var area = new FrameworkElementFactory(typeof(Border)); // makes the whole cell clickable, margins included
-            area.SetValue(Border.BackgroundProperty, Brushes.Transparent);
-            area.AppendChild(host);
-            var s = new Style(typeof(TextBox));
-            s.Setters.Add(new Setter(Control.TemplateProperty, new ControlTemplate(typeof(TextBox)) { VisualTree = area }));
-            s.Setters.Add(new Setter(TextBox.TextWrappingProperty, TextWrapping.Wrap));
-            s.Setters.Add(new Setter(Control.ForegroundProperty, new DynamicResourceExtension("Fg")));
-            s.Setters.Add(new Setter(System.Windows.Controls.Primitives.TextBoxBase.CaretBrushProperty, new DynamicResourceExtension("Fg")));
-            s.Setters.Add(new Setter(Control.BackgroundProperty, Brushes.Transparent));
-            s.Setters.Add(new Setter(FocusVisualStyleProperty, null));
-            return _cellStyle = s;
-        }
-    }
-
     void CellKey(object sender, KeyEventArgs e)
     {
-        var box = (TextBox)sender;
+        if (e.Handled) return; // used by the cell, e.g. its list of notes
+        var box = (NoteEditor)sender;
         bool shift = Keyboard.Modifiers == ModifierKeys.Shift, none = Keyboard.Modifiers == ModifierKeys.None;
         switch (e.Key)
         {
@@ -211,14 +210,13 @@ public sealed partial class TableView : StackPanel
                 else { InsertRow(_rows.Count); FocusCell(_rows.Count - 1, 0); }
                 break;
             case Key.Enter when shift: // line break inside the cell, stored as <br>
-                box.SelectedText = "\n";
-                box.CaretIndex = box.SelectionStart + box.SelectionLength;
+                box.TextArea.Selection.ReplaceSelectionWithText("\n");
                 break;
             case Key.Enter when none:
-            case Key.Down when none && box.GetLineIndexFromCharacterIndex(box.CaretIndex) == box.LineCount - 1:
+            case Key.Down when none && box.CaretOnEdge(last: true):
                 if (_row < _rows.Count - 1) FocusCell(_row + 1, _col); else Leave?.Invoke(this);
                 break;
-            case Key.Up when none && box.GetLineIndexFromCharacterIndex(box.CaretIndex) == 0:
+            case Key.Up when none && box.CaretOnEdge(last: false):
                 if (_row > 0) FocusCell(_row - 1, _col); else LeaveUp?.Invoke(this);
                 break;
             case Key.Escape:
@@ -233,13 +231,14 @@ public sealed partial class TableView : StackPanel
     public void FocusCell(int row, int col)
     {
         var b = _boxes[row][col];
-        if (!b.Focus()) Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, () => b.Focus());
+        if (!b.TextArea.Focus()) Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, () => b.TextArea.Focus());
         b.SelectAll();
+        b.BringIntoView();
     }
 
     public int RowCount => _rows.Count;
 
-    public void SetCell(int row, int col, string text) => _boxes[row][col].Text = text;
+    public void SetCell(int row, int col, string text) => _boxes[row][col].Document.Text = text;
 
     public void InsertRow(int at)
     {

@@ -36,6 +36,7 @@ public sealed class FormatBar : WrapPanel
         Button("Pulisci formattazione", Icon("\uE75C"), "Pulisci formattazione", _ => _ed.ClearFormatting());
         _ed.TextArea.Caret.PositionChanged += (_, _) => Update();
         _ed.TextChanged += (_, _) => Update();
+        _ed.StateChanged += Update;
         Update();
     }
 

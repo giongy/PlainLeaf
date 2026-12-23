@@ -131,6 +131,7 @@ static class UiTests
         search = (TextBox)w.FindName("Search");
         w.Topmost = true;
         await Idle(500);
+        await Surface(w, new Point(620, 5));
         await ClickAt(w, new Point(620, 5)); // takes the foreground, wherever the test was started from
 
         await Group("tabella", async () =>

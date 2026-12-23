@@ -16,6 +16,19 @@ static class Input
         try { return System.Diagnostics.Process.GetProcessById(pid).ProcessName; } catch (ArgumentException) { return "nessuna finestra"; }
     }
 
+    /// <summary>Waits until a point of the window is really visible, bringing the window back on top.</summary>
+    public static async Task Surface(Window w, Point p)
+    {
+        for (int i = 0; i < 12; i++)
+        {
+            var s = Screen(w, p.X, p.Y);
+            if (Mine(WindowFromPoint(new POINT { x = (int)s.X, y = (int)s.Y }))) return;
+            w.Topmost = false;
+            w.Topmost = true;
+            await UiTests.Idle(250);
+        }
+    }
+
     public static uint IdleMs()
     {
         var i = new LastInput { cb = 8 };
@@ -35,7 +48,8 @@ static class Input
         Send(Mouse(1)); // a zero move, so that Windows notices the new position
         await UiTests.Idle(40);
         StillAt(p);
-        if (!Mine(WindowFromPoint(new POINT { x = (int)p.X, y = (int)p.Y }))) throw new Interrupted("il punto da cliccare è coperto da un'altra finestra");
+        var there = WindowFromPoint(new POINT { x = (int)p.X, y = (int)p.Y });
+        if (!Mine(there)) throw new Interrupted($"il punto da cliccare ({(int)p.X},{(int)p.Y}) è coperto da {Who(there)}");
     }
 
     /// <summary>Stops when somebody else is moving the mouse: the click would land elsewhere and look like a bug.</summary>

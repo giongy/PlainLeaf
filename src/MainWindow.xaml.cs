@@ -69,13 +69,45 @@ public partial class MainWindow : Window
 
     // ---------- content ----------
 
+    /// <summary>Another notes file has been opened.</summary>
+    public void FileChanged()
+    {
+        HideBar(); // its buttons, such as "Annulla", belong to the previous file
+        ClearFilter();
+        BookChanged();
+    }
+
+    void FileMenu(object sender, RoutedEventArgs e)
+    {
+        var menu = new ContextMenu { PlacementTarget = FileButton, Placement = System.Windows.Controls.Primitives.PlacementMode.Top };
+        void Add(string text, string key, Action act, string? tip = null, bool on = false)
+        {
+            var i = new MenuItem { Header = text.Replace("_", "__"), InputGestureText = key, ToolTip = tip, IsChecked = on };
+            i.Click += (_, _) => act();
+            menu.Items.Add(i);
+        }
+        Add("Nuovo file…", "", () => Files.New(this));
+        Add("Apri file…", "Ctrl+O", () => Files.Open(this));
+        Add("Copia altrove…", "", () => Files.CopyTo(this), "Copia note e immagini in un altro posto e continua da lì");
+        Add("Mostra nella cartella", "", Files.ShowInFolder);
+        menu.Items.Add(new Separator());
+        foreach (var f in App.Settings.Recent.ToList())
+        {
+            bool same = App.Settings.Recent.Count(x => Path.GetFileName(x) == Path.GetFileName(f)) > 1; // same name: tell them apart by folder
+            Add(Path.GetFileNameWithoutExtension(f) + (same ? "  (" + Path.GetFileName(Path.GetDirectoryName(f)) + ")" : ""), "", () => { if (f != App.Settings.File) Files.Switch(f); }, f, f == App.Settings.File);
+        }
+        menu.IsOpen = true;
+    }
+
     /// <summary>The notebook changed outside the editor (load, sync, merge).</summary>
     public void BookChanged()
     {
         bool ok = App.Store.Available;
+        FileButton.Content = Path.GetFileNameWithoutExtension(App.Store.FilePath);
+        FileButton.ToolTip = App.Store.FilePath;
         if (!ok)
             ShowBar($"Non trovo il file delle note: {App.Store.FilePath}. Se è su OneDrive, forse non è ancora sincronizzato.",
-                ("Scegli file…", () => OpenSettings(this, new RoutedEventArgs())), ("Crealo", () => { HideBar(); App.Current.OpenStore(App.Store.FilePath, true); }));
+                ("Scegli file…", () => Files.Open(this)), ("Crealo", () => { HideBar(); App.Current.OpenStore(App.Store.FilePath, true); }));
         if (_note != null && Book.FolderOf(_note) != null)
         {
             if (Editor.Text != _note.Body && Notebook.ToFile(Editor.Text) != Notebook.ToFile(_note.Body)) Editor.UpdateText(_note.Body);
@@ -294,6 +326,7 @@ public partial class MainWindow : Window
         var mod = Keyboard.Modifiers;
         if (mod == ModifierKeys.Control && e.Key == Key.N) NewNote(SelectedFolder);
         else if (mod == (ModifierKeys.Control | ModifierKeys.Shift) && e.Key == Key.N) NewFolder();
+        else if (mod == ModifierKeys.Control && e.Key == Key.O) Files.Open(this);
         else if (mod == ModifierKeys.Control && e.Key == Key.F) { Search.Focus(); Search.SelectAll(); }
         else if (mod == ModifierKeys.Control && e.Key == Key.R) Rename(Selected ?? _note);
         else if (mod == ModifierKeys.Control && e.Key == Key.S) App.Current.SaveNow();
@@ -524,7 +557,7 @@ public partial class MainWindow : Window
     public void CheckCopies()
     {
         if (!App.Store.Available || Bar.IsVisible) return;
-        var copy = App.Store.ConflictCopies().FirstOrDefault(c => !_ignoredCopies.Contains(c));
+        var copy = App.Store.ConflictCopies().FirstOrDefault(c => !_ignoredCopies.Contains(c) && !App.Settings.Recent.Contains(c, StringComparer.OrdinalIgnoreCase)); // a file opened on purpose is not a copy
         if (copy == null) return;
         _ignoredCopies.Add(copy);
         ShowBar($"C'è un'altra copia delle note, forse creata da OneDrive: {Path.GetFileName(copy)}. La unisco? Le note diverse vengono tenute entrambe e la copia va nel Cestino.", ("Unisci", () =>

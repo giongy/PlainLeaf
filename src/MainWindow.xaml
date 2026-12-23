@@ -31,7 +31,21 @@
         <Button Style="{StaticResource Tool}" DockPanel.Dock="Right" Content="&#xE713;" ToolTip="Impostazioni" AutomationProperties.Name="Impostazioni" Click="OpenSettings"/>
         <Button Style="{StaticResource Tool}" DockPanel.Dock="Left" Content="&#xE70B;" ToolTip="Nuova nota (Ctrl+N)" AutomationProperties.Name="Nuova nota" Click="NewNoteClick"/>
         <Button Style="{StaticResource Tool}" DockPanel.Dock="Left" Content="&#xE8F4;" ToolTip="Nuova cartella (Ctrl+Shift+N)" AutomationProperties.Name="Nuova cartella" Click="NewFolderClick"/>
-        <Border/>
+        <Button x:Name="FileButton" Focusable="False" Click="FileMenu" AutomationProperties.Name="File delle note" Margin="4,0" Cursor="Hand">
+          <Button.Template>
+            <ControlTemplate TargetType="Button">
+              <Border x:Name="b" Background="Transparent" CornerRadius="5" Height="30" Padding="8,0">
+                <DockPanel>
+                  <TextBlock DockPanel.Dock="Right" Text="&#xE70E;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="9" Margin="6,1,0,0" VerticalAlignment="Center" Foreground="{DynamicResource Dim}"/>
+                  <TextBlock x:Name="t" Text="{TemplateBinding Content}" FontSize="12" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Foreground="{DynamicResource Dim}"/>
+                </DockPanel>
+              </Border>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="{DynamicResource Hover}"/></Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Button.Template>
+        </Button>
       </DockPanel>
       <Grid DockPanel.Dock="Top" Margin="10,12,10,4">
         <TextBox x:Name="Search" AutomationProperties.Name="Cerca" TextChanged="SearchChanged" PreviewKeyDown="SearchKey"/>

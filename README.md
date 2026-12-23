@@ -39,6 +39,7 @@ Il file è Markdown standard (CommonMark, più tabelle, caselle e barrato di Git
 | Ctrl+Alt+M | apre SimpleNotes, da qualsiasi programma |
 | Ctrl+N / Ctrl+Shift+N | nuova nota / nuova cartella |
 | Ctrl+F | cerca in tutte le note |
+| Ctrl+O, o il nome del file in basso a sinistra | apre, crea o cambia file di note |
 | / su una riga vuota | menu dei blocchi (tabella, elenco, codice...) |
 | Ctrl+B, Ctrl+I, Ctrl+E, Ctrl+H | grassetto, corsivo, codice, evidenziatore (`==testo==`) |
 | Ctrl+K | link |

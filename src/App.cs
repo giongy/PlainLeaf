@@ -134,10 +134,10 @@ public class App : Application
         Scrivi un'etichetta come #esempio per ritrovare la nota dalla barra a sinistra.
         """;
 
-    public bool OpenStore(string path, bool create)
+    public bool OpenStore(string path, bool create, string? initial = null)
     {
         var next = new Store(path, Path.Combine(Settings.Home, "backup"));
-        try { next.Open(create, Welcome + "\n"); }
+        try { next.Open(create, initial ?? Welcome + "\n"); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             if (Store != null) { MessageBox.Show(e.Message, "SimpleNotes"); return false; }
@@ -146,8 +146,11 @@ public class App : Application
         Store = next;
         next.DiskChanged += () => Dispatcher.BeginInvoke(() => { _pull.Stop(); _pull.Start(); });
         Settings.File = path;
+        Settings.Recent.RemoveAll(f => f.Equals(path, StringComparison.OrdinalIgnoreCase));
+        Settings.Recent.Insert(0, path);
+        if (Settings.Recent.Count > 8) Settings.Recent.RemoveRange(8, Settings.Recent.Count - 8);
         Settings.Save();
-        _main?.BookChanged();
+        _main?.FileChanged();
         return true;
     }
 

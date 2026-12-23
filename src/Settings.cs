@@ -8,6 +8,8 @@ namespace SimpleNotes;
 public class Settings
 {
     public string File { get; set; } = "";
+    /// <summary>Notes files opened on this device, latest first.</summary>
+    public List<string> Recent { get; set; } = [];
     public string Theme { get; set; } = "auto";
     public string QuickKey { get; set; } = "Ctrl+Alt+N";
     public string OpenKey { get; set; } = "Ctrl+Alt+M";

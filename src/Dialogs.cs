@@ -1,8 +1,6 @@
-using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using Microsoft.Win32;
 
 namespace SimpleNotes;
 
@@ -58,34 +56,14 @@ public class SettingsWindow : Window
         Label("File delle note");
         var file = new TextBox { Text = s.File, IsReadOnly = true, ToolTip = s.File };
         _panel.Children.Add(file);
-        var open = new Button { Content = "Apri un file esistente…", Margin = new Thickness(0, 8, 8, 0) };
-        var create = new Button { Content = "Sposta o crea altrove…", Margin = new Thickness(0, 8, 0, 0), ToolTip = "Salva una copia delle note e delle immagini nel nuovo posto e usa quella. Il vecchio file resta dov'è." };
-        _panel.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Children = { open, create } });
-        const string filter = "Markdown (*.md)|*.md";
-        open.Click += (_, _) =>
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0) };
+        foreach (var (text, act) in new (string, Func<Window, bool>)[] { ("Nuovo…", Files.New), ("Apri…", Files.Open), ("Copia altrove…", Files.CopyTo) })
         {
-            var d = new OpenFileDialog { Filter = filter, InitialDirectory = Dir(s.File) };
-            if (d.ShowDialog(this) == true && App.Current.SaveNow() && App.Current.OpenStore(d.FileName, false)) DialogResult = true;
-        };
-        create.Click += (_, _) =>
-        {
-            var d = new SaveFileDialog { Filter = filter, InitialDirectory = Dir(s.File), FileName = "Note.md", OverwritePrompt = false };
-            if (d.ShowDialog(this) != true || !App.Current.SaveNow()) return;
-            try
-            {
-                if (File.Exists(d.FileName))
-                {
-                    if (MessageBox.Show(this, "Il file esiste già. Lo apro così com'è, senza sovrascriverlo?", Title, MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
-                }
-                else if (App.Store.Available)
-                {
-                    Images.CopyFolder(App.Store.FilePath, d.FileName);
-                    File.Copy(App.Store.FilePath, d.FileName);
-                }
-            }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { MessageBox.Show(this, e.Message, Title); return; }
-            if (App.Current.OpenStore(d.FileName, true)) DialogResult = true;
-        };
+            var b = new Button { Content = text, Margin = new Thickness(0, 0, 8, 0) };
+            b.Click += (_, _) => { if (act(this)) DialogResult = true; };
+            buttons.Children.Add(b);
+        }
+        _panel.Children.Add(buttons);
 
         Label("Scorciatoie, valide in tutto Windows");
         KeyRow("Nota rapida", () => s.QuickKey, v => s.QuickKey = v);
@@ -102,8 +80,6 @@ public class SettingsWindow : Window
         _panel.Children.Add(auto);
         PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) Close(); };
     }
-
-    static string Dir(string file) => Path.GetDirectoryName(file) is { } d && Directory.Exists(d) ? d : "";
 
     void Label(string text)
     {

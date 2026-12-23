@@ -66,7 +66,7 @@ Copie di sicurezza (una al giorno, ultime 30) in `%LOCALAPPDATA%\SimpleNotes\bac
 
 - In VS Code: pannello **Esegui e debug**, scegli **SimpleNotes** e premi la freccia verde. Prima chiudi l'altra copia dell'app (icona → Esci).
 - Mentre si sviluppa: **Terminale → Esegui attività → sviluppo**. Aggiorna l'app a ogni salvataggio e usa note di prova in `.dev`; `Ctrl+R` nel terminale la riavvia (serve dopo le modifiche ai `.xaml`).
-- `.\pubblica.ps1` crea le due versioni in `dist` e prova che si avviino (`-Leggera` per la sola versione piccola)
+- Creare l'exe: `Ctrl+Shift+B` in VS Code, poi scegli piccola, completa o entrambe. Da terminale: `.\pubblica.ps1`
 - `dotnet run --project tests` esegue i test su formato, unione e salvataggio
 
 Ispirata a [Binderus](https://github.com/binderus/binderus); editor basato su [AvalonEdit](https://github.com/icsharpcode/AvalonEdit) (MIT).

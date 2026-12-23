@@ -1,10 +1,15 @@
-﻿# Crea in dist\ le due versioni dell'app:
-#   SimpleNotes.exe            leggera, per PC con .NET 10 Desktop Runtime (se manca, l'exe avvisa e propone il download)
-#   SimpleNotes-completo.zip   con .NET incluso, per qualsiasi PC Windows a 64 bit
-# Con -Leggera crea solo la prima.
-param([switch]$Leggera)
+﻿# Compila l'app e mette l'exe in dist\. Senza parametri chiede quale versione creare.
+#   piccola    dist\SimpleNotes.exe            per PC con .NET 10 Desktop Runtime (se manca, l'exe avvisa e propone il download)
+#   completa   dist\SimpleNotes-completo.exe   con .NET incluso, per qualsiasi PC Windows a 64 bit
+#   entrambe
+# Con -Zip crea anche dist\SimpleNotes-completo.zip, piu' comodo da scaricare.
+param([ValidateSet('piccola', 'completa', 'entrambe')][string]$Versione, [switch]$Zip)
 $ErrorActionPreference = 'Stop'
 $dist = "$PSScriptRoot\dist"
+if (-not $Versione) {
+    Write-Host "Quale versione vuoi creare?`n  1  piccola   (2 MB, richiede .NET 10)`n  2  completa  (168 MB, .NET incluso)`n  3  entrambe"
+    $Versione = switch (Read-Host 'Scelta') { '1' { 'piccola' } '2' { 'completa' } '3' { 'entrambe' } default { throw 'Scelta non valida: scrivi 1, 2 o 3' } }
+}
 $work = Join-Path $env:TEMP "SimpleNotes-build-$PID"
 
 function Build-App([string]$name, [string]$selfContained) {
@@ -33,12 +38,24 @@ function Build-App([string]$name, [string]$selfContained) {
 
 try {
     New-Item -ItemType Directory -Force $dist | Out-Null
-    $light = Build-App 'leggera' 'false'
-    Copy-Item $light "$dist\SimpleNotes.exe" -Force
-    if (-not $Leggera) {
-        $full = Build-App 'completa' 'true'
-        Compress-Archive $full "$dist\SimpleNotes-completo.zip" -Force
+    $jobs = @(
+        if ($Versione -ne 'completa') { , @('piccola', 'false', "$dist\SimpleNotes.exe") }
+        if ($Versione -ne 'piccola') { , @('completa', 'true', "$dist\SimpleNotes-completo.exe") }
+    )
+    foreach ($job in $jobs) {
+        # Meglio saperlo subito che dopo la compilazione.
+        if (Test-Path $job[2]) {
+            try { [IO.File]::Open($job[2], 'Open', 'ReadWrite', 'None').Dispose() }
+            catch { throw "$($job[2]) e' in uso: chiudi SimpleNotes (icona vicino all'orologio, Esci) e riprova" }
+        }
     }
+    foreach ($job in $jobs) {
+        Write-Host "Creo la versione $($job[0])..."
+        $exe = Build-App $job[0] $job[1]
+        Copy-Item $exe $job[2] -Force
+        if ($Zip -and $job[0] -eq 'completa') { Compress-Archive $exe "$dist\SimpleNotes-completo.zip" -Force }
+    }
+    Write-Host "Fatto, in ${dist}:"
     Get-ChildItem $dist | ForEach-Object { '{0}  {1:N1} MB' -f $_.Name, ($_.Length / 1MB) }
 } finally {
     if (Test-Path $work) { Remove-Item -Recurse -Force $work -ErrorAction SilentlyContinue }

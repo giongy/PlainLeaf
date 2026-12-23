@@ -33,22 +33,52 @@
         "${workspaceFolder}/src/SimpleNotes.csproj"
       ],
       "problemMatcher": "$msCompile",
-      "group": {
-        "kind": "build",
-        "isDefault": true
-      }
+      "group": "build"
     },
     {
-      "label": "pubblica (crea dist/SimpleNotes.exe)",
+      "label": "crea exe (piccolo o completo)",
       "type": "process",
       "command": "powershell",
       "args": [
         "-ExecutionPolicy",
         "Bypass",
         "-File",
-        "${workspaceFolder}/pubblica.ps1"
+        "${workspaceFolder}/pubblica.ps1",
+        "-Versione",
+        "${input:versione}"
       ],
-      "problemMatcher": "$msCompile"
+      "problemMatcher": "$msCompile",
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      }
+    }
+  ],
+  "inputs": [
+    {
+      "id": "versione",
+      "type": "pickString",
+      "description": "Quale versione vuoi creare?",
+      "default": "piccola",
+      "options": [
+        {
+          "label": "Piccola (2 MB, richiede .NET 10)",
+          "value": "piccola"
+        },
+        {
+          "label": "Completa (168 MB, .NET incluso)",
+          "value": "completa"
+        },
+        {
+          "label": "Entrambe",
+          "value": "entrambe"
+        }
+      ]
     }
   ]
 }

@@ -1,0 +1,14 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "SimpleNotes",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "compila",
+      "program": "${workspaceFolder}/src/bin/Debug/net10.0-windows/SimpleNotes.exe",
+      "cwd": "${workspaceFolder}/src",
+      "console": "internalConsole"
+    }
+  ]
+}

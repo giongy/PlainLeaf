@@ -1,0 +1,112 @@
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+
+namespace SimpleNotes;
+
+/// <summary>Pictures live in a folder next to the notes file and are linked with relative paths.</summary>
+public static class Images
+{
+    public const string FolderName = "immagini";
+    static readonly string[] Extensions = [".png", ".jpg", ".jpeg", ".gif", ".bmp", ".webp", ".tif", ".tiff"];
+    static readonly Dictionary<string, ImageSource?> Cache = [];
+
+    static string Root => Path.GetDirectoryName(App.Store.FilePath)!;
+    public static bool IsImage(string file) => Extensions.Contains(Path.GetExtension(file).ToLowerInvariant());
+
+    /// <summary>Full path of a linked picture, or null when it is on the web or outside the notes folder.</summary>
+    public static string? Resolve(string link)
+    {
+        try
+        {
+            link = Uri.UnescapeDataString(link).Replace('/', '\\');
+            if (Path.IsPathRooted(link) || link.Contains(':') || !IsImage(link)) return null;
+            string root = Path.GetFullPath(Root).TrimEnd('\\') + "\\", full = Path.GetFullPath(Path.Combine(root, link));
+            return full.StartsWith(root, StringComparison.OrdinalIgnoreCase) ? full : null;
+        }
+        catch (Exception e) when (e is ArgumentException or NotSupportedException or PathTooLongException) { return null; }
+    }
+
+    public static bool TryGet(string file, out ImageSource? image) => Cache.TryGetValue(file, out image);
+    public static void Forget() => Cache.Clear();
+
+    /// <summary>Loads in the background: the file may still have to come down from OneDrive.</summary>
+    public static async Task<ImageSource?> Load(string file)
+    {
+        if (Cache.TryGetValue(file, out var known)) return known;
+        var image = await Task.Run(() =>
+        {
+            try
+            {
+                using var fs = File.OpenRead(file);
+                var b = new BitmapImage();
+                b.BeginInit();
+                b.CacheOption = BitmapCacheOption.OnLoad;
+                b.StreamSource = fs;
+                b.EndInit();
+                b.Freeze();
+                return b;
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or NotSupportedException or FileFormatException or COMException or ArgumentException or OverflowException) { return null; }
+        });
+        Cache[file] = image; // missing ones too: retrying on every redraw would never end. Forget() tries again.
+        return image;
+    }
+
+    static string NewFile(string ext)
+    {
+        string dir = Path.Combine(Root, FolderName);
+        Directory.CreateDirectory(dir);
+        // Time and a random part: two devices never pick the same name.
+        return Path.Combine(dir, $"{DateTime.Now:yyyyMMdd-HHmmss}-{Guid.NewGuid().ToString("N")[..4]}{ext}");
+    }
+
+    static string Markdown(string file) => $"![]({FolderName}/{Path.GetFileName(file)})";
+
+    public static string Import(string source)
+    {
+        string file = NewFile(Path.GetExtension(source).ToLowerInvariant());
+        File.Copy(source, file);
+        return Markdown(file);
+    }
+
+    public static string Save(BitmapSource image)
+    {
+        string file = NewFile(".png");
+        // Many programs put a meaningless transparency channel on the clipboard: drop it.
+        var png = new PngBitmapEncoder { Frames = { BitmapFrame.Create(new FormatConvertedBitmap(image, PixelFormats.Bgr24, null, 0)) } };
+        using var fs = File.Create(file);
+        png.Save(fs);
+        return Markdown(file);
+    }
+
+    /// <summary>Markdown for the pictures in a clipboard or drag operation; null when there are none (text wins).</summary>
+    public static string? From(IDataObject data)
+    {
+        if (data.GetDataPresent(DataFormats.FileDrop))
+        {
+            var files = (data.GetData(DataFormats.FileDrop) as string[] ?? []).Where(IsImage).ToList();
+            return files.Count == 0 ? null : string.Join("\n", files.Select(Import));
+        }
+        if (data.GetDataPresent(DataFormats.UnicodeText)) return null;
+        if (data.GetData("PNG") is MemoryStream png)
+        {
+            string file = NewFile(".png");
+            File.WriteAllBytes(file, png.ToArray());
+            return Markdown(file);
+        }
+        return data.GetData(DataFormats.Bitmap, true) is BitmapSource b ? Save(b) : null;
+    }
+
+    /// <summary>Brings the pictures along when the notes file moves.</summary>
+    public static void CopyFolder(string fromFile, string toFile)
+    {
+        var from = new DirectoryInfo(Path.Combine(Path.GetDirectoryName(fromFile)!, FolderName));
+        if (!from.Exists) return;
+        var to = Directory.CreateDirectory(Path.Combine(Path.GetDirectoryName(toFile)!, FolderName));
+        foreach (var f in from.GetFiles())
+            if (!File.Exists(Path.Combine(to.FullName, f.Name))) f.CopyTo(Path.Combine(to.FullName, f.Name));
+    }
+}

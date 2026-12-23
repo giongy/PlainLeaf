@@ -1,0 +1,337 @@
+using System.Text;
+using System.Text.RegularExpressions;
+
+namespace SimpleNotes;
+
+/// <summary>A note. Body uses "in-app" headings: "# " here is "### " in the file.</summary>
+public class Note
+{
+    public string Title = "";
+    public string Body = "";
+}
+
+public class Folder
+{
+    public string Name = "";
+    public bool Expanded = true;
+    public List<Note> Notes = [];
+}
+
+/// <summary>
+/// The whole Markdown file. "# X" starts a folder, "## Y" starts a note.
+/// The file is standard Markdown (CommonMark + GitHub tables and checkboxes) so that any viewer can show it;
+/// the shorthands typed in the app, [[Note]] and ==highlight==, are translated on the way in and out.
+/// Text found before the first heading of its level is kept as an untitled folder/note.
+/// </summary>
+public partial class Notebook
+{
+    public List<Folder> Folders = [];
+
+    [GeneratedRegex(@"^(#{1,6})(?:[ \t]+(.*))?$")]
+    private static partial Regex HeadingRx();
+    [GeneratedRegex(@"^\s*(`{3,}|~{3,})(.*)$")]
+    private static partial Regex FenceRx();
+    [GeneratedRegex(@"(?<![\w#&/\[(])#(\p{L}[\w-]*)")]
+    private static partial Regex TagRx();
+
+    /// <summary>Marks the lines that belong to a fenced code block (fences included).</summary>
+    public static bool[] CodeLines(IReadOnlyList<string> lines, bool unclosedIsCode, out string? openFence)
+    {
+        var code = new bool[lines.Count];
+        openFence = null;
+        for (int i = 0; i < lines.Count; i++)
+        {
+            var m = FenceRx().Match(lines[i]);
+            if (!m.Success || (m.Groups[1].Value[0] == '`' && m.Groups[2].Value.Contains('`'))) continue;
+            string fence = m.Groups[1].Value;
+            int end = i + 1;
+            for (; end < lines.Count; end++)
+            {
+                string t = lines[end].Trim();
+                if (t.Length >= fence.Length && t.All(c => c == fence[0])) break;
+            }
+            if (end == lines.Count)
+            {
+                if (!unclosedIsCode) continue;
+                openFence = fence;
+                end--;
+            }
+            for (int k = i; k <= end; k++) code[k] = true;
+            i = end;
+        }
+        return code;
+    }
+
+    static string[] Lines(string s) => s.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
+
+    static string TrimBlank(IEnumerable<string> lines)
+    {
+        var l = lines.SkipWhile(string.IsNullOrWhiteSpace).ToList();
+        while (l.Count > 0 && string.IsNullOrWhiteSpace(l[^1])) l.RemoveAt(l.Count - 1);
+        return string.Join("\n", l);
+    }
+
+    // ---------- app shorthands <-> standard Markdown ----------
+
+    [GeneratedRegex(@"(?<code>`+)(?!`).+?(?<!`)\k<code>(?!`)|\[\[(?<t>[^\]\[|]+)(?:\|(?<label>[^\]\[]+))?\]\]|==(?=\S)(?<h>.+?)(?<=\S)==")]
+    private static partial Regex ShortRx();
+    [GeneratedRegex(@"(?<code>`+)(?!`).+?(?<!`)\k<code>(?!`)|(?<!!)\[(?<label>[^\]\[]+)\]\(#(?<slug>[^)\s]+)\)|<mark>(?=\S)(?<h>.+?)(?<=\S)</mark>")]
+    private static partial Regex StandardRx();
+    [GeneratedRegex(@"^\s*([-*_])(\s*\1){2,}\s*$")]
+    private static partial Regex RuleRx();
+    [GeneratedRegex(@"^\s*(#{1,6}(\s|$)|[-*+](\s|$)|\d+[.)](\s|$)|\||`{3}|~{3})")]
+    private static partial Regex BlockRx();
+
+    /// <summary>The anchor that Markdown viewers give to a heading: "Lista spesa!" → "lista-spesa".</summary>
+    public static string Slug(string title) =>
+        string.Concat(OneLine(title).ToLowerInvariant().Where(c => char.IsLetterOrDigit(c) || c is ' ' or '-' or '_')).Replace(' ', '-');
+
+    static string LinkSlug(string target) => Slug(target[(target.LastIndexOf('/') + 1)..]);
+
+    static string ToStandard(string line) => ShortRx().Replace(line, m =>
+    {
+        if (m.Groups["h"].Success) return "<mark>" + ToStandard(m.Groups["h"].Value) + "</mark>";
+        string t = m.Groups["t"].Value;
+        if (m.Groups["code"].Success || LinkSlug(t) == "") return m.Value;
+        return $"[{(m.Groups["label"].Success ? m.Groups["label"].Value : t)}](#{LinkSlug(t)})";
+    });
+
+    static string ToShort(string line) => StandardRx().Replace(line, m =>
+    {
+        if (m.Groups["h"].Success) return "==" + ToShort(m.Groups["h"].Value) + "==";
+        string label = m.Groups["label"].Value;
+        // A link whose text is not the note's title stays as it is: the app follows "#anchors" too.
+        return m.Groups["slug"].Success && !label.Contains('|') && LinkSlug(label) == m.Groups["slug"].Value ? $"[[{label}]]" : m.Value;
+    });
+
+    static bool EndsWithBreak(string s) => s.EndsWith("  ") && s.Trim() != "";
+
+    /// <summary>Lines of code or of a leading "---" metadata block: never touched.</summary>
+    static bool[] Verbatim(string[] lines, bool unclosedIsCode, out string? open)
+    {
+        var skip = CodeLines(lines, unclosedIsCode, out open);
+        if (lines[0].TrimEnd() == "---" && Array.FindIndex(lines, 1, l => l.TrimEnd() == "---") is > 0 and var end)
+            for (int i = 0; i <= end; i++) skip[i] = true;
+        return skip;
+    }
+
+    static string FromFile(string body)
+    {
+        var lines = Lines(body);
+        var skip = Verbatim(lines, true, out _);
+        for (int i = 0; i < lines.Length; i++)
+            if (!skip[i]) lines[i] = ToShort(EndsWithBreak(lines[i]) ? lines[i].TrimEnd() : lines[i]);
+        return string.Join("\n", lines);
+    }
+
+    /// <summary>
+    /// App body → file body: headings go two levels down, shorthands become standard Markdown, an open code fence is closed.
+    /// Lines that follow each other get a hard break (two spaces), or viewers would join them.
+    /// </summary>
+    public static string ToFile(string body)
+    {
+        var lines = Lines(body);
+        var code = Verbatim(lines, true, out var open);
+        for (int i = 0; i < lines.Length; i++)
+        {
+            if (code[i]) continue;
+            string s = lines[i], next = i + 1 < lines.Length ? lines[i + 1] : "";
+            // "---" right under some text would turn that text into a heading: "***" draws the same line.
+            if (i > 0 && s.Trim().Length > 0 && s.Trim().All(c => c == '-') && RuleRx().IsMatch(s) && lines[i - 1].Trim() != "" && !code[i - 1]) lines[i] = s = "***";
+            bool plain = s.Trim() != "" && !RuleRx().IsMatch(s) && !HeadingRx().IsMatch(s) && !s.TrimStart().StartsWith('|');
+            bool joined = next.Trim() != "" && !BlockRx().IsMatch(next) && !RuleRx().IsMatch(next) && !(next.TrimStart().StartsWith('>') && !s.TrimStart().StartsWith('>'));
+            if (EndsWithBreak(s)) s = s.TrimEnd();
+            lines[i] = ToStandard(s);
+            if (plain && joined) lines[i] = lines[i].TrimEnd() + "  ";
+        }
+        for (int i = 0; i < lines.Length; i++)
+            if (!code[i] && HeadingRx().Match(lines[i]) is { Success: true } m)
+            {
+                int n = m.Groups[1].Length;
+                lines[i] = new string('#', Math.Min(n + 2, 6)) + lines[i][n..];
+            }
+        var text = TrimBlank(lines);
+        return open == null ? text : text + "\n" + open;
+    }
+
+    public static Notebook Parse(string text)
+    {
+        var nb = new Notebook();
+        var lines = Lines(text.TrimStart('\uFEFF'));
+        var code = CodeLines(lines, false, out _);
+        var folder = new Folder();
+        nb.Folders.Add(folder);
+        var note = new Note();
+        bool explicitNote = false, explicitFolder = false;
+        var buf = new List<string>();
+
+        void EndNote()
+        {
+            note.Body = TrimBlank(Lines(FromFile(TrimBlank(buf))));
+            if (explicitNote || note.Body != "") folder.Notes.Add(note);
+            buf.Clear();
+        }
+        void EndFolder()
+        {
+            EndNote();
+            if (!explicitFolder && folder.Notes.Count == 0) nb.Folders.Remove(folder);
+        }
+
+        for (int i = 0; i < lines.Length; i++)
+        {
+            var m = code[i] ? Match.Empty : HeadingRx().Match(lines[i]);
+            int level = m.Success ? m.Groups[1].Length : 0;
+            string title = m.Groups[2].Value.Trim();
+            if (level == 1)
+            {
+                EndFolder();
+                nb.Folders.Add(folder = new Folder { Name = title });
+                explicitFolder = true;
+                note = new Note();
+                explicitNote = false;
+            }
+            else if (level == 2)
+            {
+                EndNote();
+                note = new Note { Title = title };
+                explicitNote = true;
+            }
+            else buf.Add(level > 2 ? lines[i][2..] : lines[i]);
+        }
+        EndFolder();
+        return nb;
+    }
+
+    public string Serialize()
+    {
+        var blocks = new List<string>();
+        for (int f = 0; f < Folders.Count; f++)
+        {
+            var folder = Folders[f];
+            if (f > 0 || folder.Name != "" || folder.Notes.Count == 0) blocks.Add(("# " + OneLine(folder.Name)).TrimEnd());
+            for (int n = 0; n < folder.Notes.Count; n++)
+            {
+                var note = folder.Notes[n];
+                string body = ToFile(note.Body);
+                if (n > 0 || note.Title != "" || body == "") blocks.Add(("## " + OneLine(note.Title)).TrimEnd());
+                if (body != "") blocks.Add(body);
+            }
+        }
+        return blocks.Count == 0 ? "" : string.Join("\n\n", blocks) + "\n";
+    }
+
+    public static string OneLine(string s) => Regex.Replace(s, @"\s+", " ").Trim();
+
+    public static IEnumerable<string> Tags(string body)
+    {
+        var lines = Lines(body);
+        var code = CodeLines(lines, true, out _);
+        return lines.Where((_, i) => !code[i]).SelectMany(l => TagRx().Matches(l)).Select(m => m.Groups[1].Value.ToLowerInvariant()).Distinct();
+    }
+
+    public Folder? FolderOf(Note n) => Folders.Find(f => f.Notes.Contains(n));
+
+    // ---------- merge ----------
+
+    readonly record struct Key(string Folder, string Title, int Occurrence);
+
+    List<(Key Key, Folder Folder, Note Note)> Flat()
+    {
+        var seen = new Dictionary<(string, string), int>();
+        var list = new List<(Key, Folder, Note)>();
+        foreach (var f in Folders)
+            foreach (var n in f.Notes)
+            {
+                var id = (OneLine(f.Name), OneLine(n.Title));
+                int occ = seen.GetValueOrDefault(id);
+                seen[id] = occ + 1;
+                list.Add((new Key(id.Item1, id.Item2, occ), f, n));
+            }
+        return list;
+    }
+
+    /// <summary>
+    /// Three-way merge, note by note, applied to this instance so that Note objects open in the UI survive.
+    /// Nothing written by either side is dropped: when both changed the same note, both versions are kept.
+    /// Returns the number of conflicts.
+    /// </summary>
+    public int Merge(Notebook @base, Notebook theirs, string conflictLabel)
+    {
+        if (Serialize() == @base.Serialize()) { Adopt(theirs); return 0; }
+
+        var b = @base.Flat().ToDictionary(x => x.Key, x => ToFile(x.Note.Body));
+        var theirFlat = theirs.Flat();
+        var t = theirFlat.ToDictionary(x => x.Key, x => x.Note);
+        var mineFlat = Flat();
+        var mine = mineFlat.ToDictionary(x => x.Key, x => x.Note);
+        int conflicts = 0;
+
+        foreach (var (key, folder, note) in mineFlat)
+        {
+            string m = ToFile(note.Body);
+            b.TryGetValue(key, out var old);
+            if (!t.TryGetValue(key, out var their))
+            {
+                if (old != null && m == old) folder.Notes.Remove(note); // deleted by them, untouched by me
+                continue;
+            }
+            string th = ToFile(their.Body);
+            if (m == th || th == old) continue;
+            if (m == old) { note.Body = their.Body; continue; }
+            conflicts++;
+            folder.Notes.Insert(folder.Notes.IndexOf(note) + 1, new Note { Title = $"{note.Title} ({conflictLabel})".Trim(), Body = their.Body });
+        }
+
+        var baseFolders = @base.Folders.Select(f => OneLine(f.Name)).ToHashSet();
+        var theirFolders = theirs.Folders.Select(f => OneLine(f.Name)).ToHashSet();
+        Folders.RemoveAll(f => f.Notes.Count == 0 && baseFolders.Contains(OneLine(f.Name)) && !theirFolders.Contains(OneLine(f.Name)));
+
+        for (int i = 0; i < theirs.Folders.Count; i++)
+        {
+            string name = theirs.Folders[i].Name;
+            if (!baseFolders.Contains(name)) EnsureFolder(theirs, i);
+        }
+        foreach (var (key, folder, note) in theirFlat)
+        {
+            if (mine.ContainsKey(key)) continue;
+            if (b.TryGetValue(key, out var old) && ToFile(note.Body) == old) continue; // deleted by me, untouched by them
+            var target = EnsureFolder(theirs, theirs.Folders.IndexOf(folder));
+            int at = folder.Notes.IndexOf(note);
+            int pos = at == 0 ? 0 : target.Notes.FindIndex(n => n.Title == folder.Notes[at - 1].Title) + 1;
+            if (at > 0 && pos == 0) pos = target.Notes.Count;
+            target.Notes.Insert(pos, new Note { Title = note.Title, Body = note.Body });
+        }
+        return conflicts;
+    }
+
+    Folder EnsureFolder(Notebook theirs, int index)
+    {
+        string name = theirs.Folders[index].Name;
+        var f = Folders.Find(x => OneLine(x.Name) == name);
+        if (f != null) return f;
+        f = new Folder { Name = name };
+        int pos = index == 0 ? 0 : Folders.FindIndex(x => x.Name == theirs.Folders[index - 1].Name) + 1;
+        Folders.Insert(index > 0 && pos == 0 ? Folders.Count : pos, f);
+        return f;
+    }
+
+    void Adopt(Notebook theirs)
+    {
+        var notes = Flat().ToDictionary(x => x.Key, x => x.Note);
+        var expanded = Folders.GroupBy(f => f.Name).ToDictionary(g => g.Key, g => g.First());
+        var result = new List<Folder>();
+        var flat = theirs.Flat().ToDictionary(x => x.Note, x => x.Key);
+        foreach (var tf in theirs.Folders)
+        {
+            if (!expanded.Remove(tf.Name, out var f)) f = new Folder { Name = tf.Name };
+            f.Notes = tf.Notes.Select(n =>
+            {
+                if (!notes.TryGetValue(flat[n], out var mine)) return n;
+                if (ToFile(mine.Body) != ToFile(n.Body)) mine.Body = n.Body;
+                return mine;
+            }).ToList();
+            result.Add(f);
+        }
+        Folders = result;
+    }
+}

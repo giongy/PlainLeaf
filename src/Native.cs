@@ -2,7 +2,7 @@ using System.Runtime.InteropServices;
 using System.Windows.Input;
 using System.Windows.Interop;
 
-namespace SimpleNotes;
+namespace PlainLeaf;
 
 /// <summary>Hidden window that owns the notification-area icon and the global shortcuts.</summary>
 public sealed class Native : IDisposable
@@ -17,13 +17,13 @@ public sealed class Native : IDisposable
 
     public Native()
     {
-        _wnd = new HwndSource(new HwndSourceParameters("SimpleNotes.Hidden") { WindowStyle = 0, Width = 0, Height = 0 });
+        _wnd = new HwndSource(new HwndSourceParameters("PlainLeaf.Hidden") { WindowStyle = 0, Width = 0, Height = 0 });
         _wnd.AddHook(Hook);
         _icon = new NotifyIconData
         {
             cbSize = Marshal.SizeOf<NotifyIconData>(), hWnd = _wnd.Handle, uID = 1, uFlags = 1 | 2 | 4, uCallbackMessage = TrayMessage,
             hIcon = AppIcon(),
-            szTip = "SimpleNotes", szInfo = "", szInfoTitle = ""
+            szTip = "PlainLeaf", szInfo = "", szInfoTitle = ""
         };
     }
 
@@ -31,8 +31,8 @@ public sealed class Native : IDisposable
     {
         IntPtr From(IntPtr module) => LoadImage(module, 32512, 1, GetSystemMetrics(49), GetSystemMetrics(50), 0);
         var icon = From(GetModuleHandle(null));
-        // Started as "dotnet SimpleNotes.dll" (VS Code does it): the icon is in the dll, not in dotnet.exe.
-        return icon != IntPtr.Zero ? icon : From(LoadLibraryEx(System.IO.Path.Combine(AppContext.BaseDirectory, "SimpleNotes.dll"), IntPtr.Zero, 2));
+        // Started as "dotnet PlainLeaf.dll" (VS Code does it): the icon is in the dll, not in dotnet.exe.
+        return icon != IntPtr.Zero ? icon : From(LoadLibraryEx(System.IO.Path.Combine(AppContext.BaseDirectory, "PlainLeaf.dll"), IntPtr.Zero, 2));
     }
 
     /// <summary>Colours of a title bar; Windows 10 ignores them.</summary>

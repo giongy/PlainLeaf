@@ -1,7 +1,7 @@
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace SimpleNotes;
+namespace PlainLeaf;
 
 /// <summary>A note. Body uses "in-app" headings: "# " here is "### " in the file.</summary>
 public class Note

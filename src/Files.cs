@@ -3,7 +3,7 @@ using System.IO;
 using System.Windows;
 using Microsoft.Win32;
 
-namespace SimpleNotes;
+namespace PlainLeaf;
 
 /// <summary>Creating, opening and moving the notes file. Every command returns true when the open file has changed.</summary>
 public static class Files
@@ -31,7 +31,7 @@ public static class Files
     {
         if (!App.Current.SaveNow()) return false;
         if (File.Exists(path)) return App.Current.OpenStore(path, false);
-        MessageBox.Show(L.T("Non trovo più questo file:") + "\n" + path, "SimpleNotes");
+        MessageBox.Show(L.T("Non trovo più questo file:") + "\n" + path, "PlainLeaf");
         App.Settings.Recent.Remove(path);
         App.Settings.Save();
         return false;
@@ -48,12 +48,12 @@ public static class Files
             Images.CopyFolder(Current, d.FileName);
             File.Copy(Current, d.FileName);
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { MessageBox.Show(owner, e.Message, "SimpleNotes"); return false; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { MessageBox.Show(owner, e.Message, "PlainLeaf"); return false; }
         return App.Current.OpenStore(d.FileName, false);
     }
 
     static bool AskToOpen(Window owner, string path) =>
-        MessageBox.Show(owner, L.T("“{0}” esiste già. Lo apro così com'è, senza sovrascriverlo?", Path.GetFileName(path)), "SimpleNotes", MessageBoxButton.YesNo) == MessageBoxResult.Yes && Switch(path);
+        MessageBox.Show(owner, L.T("“{0}” esiste già. Lo apro così com'è, senza sovrascriverlo?", Path.GetFileName(path)), "PlainLeaf", MessageBoxButton.YesNo) == MessageBoxResult.Yes && Switch(path);
 
     public static void ShowInFolder()
     {

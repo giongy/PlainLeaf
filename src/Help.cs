@@ -5,7 +5,7 @@ using System.Windows.Input;
 using System.Windows.Markup;
 using System.Windows.Media;
 
-namespace SimpleNotes;
+namespace PlainLeaf;
 
 /// <summary>A text of the interface in XAML: {l:T 'Annulla'}.</summary>
 public class T(string text) : MarkupExtension

@@ -4,7 +4,7 @@ using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
-namespace SimpleNotes;
+namespace PlainLeaf;
 
 /// <summary>Pictures live in a folder next to the notes file and are linked with relative paths.</summary>
 public static class Images

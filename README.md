@@ -1,15 +1,17 @@
-# SimpleNotes
+# PlainLeaf
 
 App Windows leggera per prendere note in Markdown. Cartelle e note stanno tutte in **un solo file `.md`**, da tenere per esempio su OneDrive.
 
 ## Installazione
 
-Si scarica dalle [release](https://github.com/giongy/SimpleNotes/releases/latest); non c'è un installatore, basta un file.
-
-- **`SimpleNotes.exe`** (2 MB): per PC con il [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0). Se manca, all'avvio l'app avvisa e propone il download.
-- **`SimpleNotes-completo.zip`** (68 MB): .NET incluso, per qualsiasi PC Windows a 64 bit. Estrai `SimpleNotes.exe` e aprilo.
+- **Dal Microsoft Store**: **PlainLeaf – Markdown Notes** (in preparazione). Si aggiorna da sola.
+- **Senza Store**, dalle [release](https://github.com/giongy/PlainLeaf/releases/latest); basta un file:
+  - **`PlainLeaf.exe`** (2 MB): per PC con il [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0). Se manca, all'avvio l'app avvisa e propone il download.
+  - **`PlainLeaf-completo.zip`** (68 MB): .NET incluso, per qualsiasi PC Windows a 64 bit. Estrai `PlainLeaf.exe` e aprilo.
 
 Metti l'exe in una cartella definitiva prima di attivare "Avvia con Windows".
+
+Chi usava l'app quando si chiamava SimpleNotes ritrova impostazioni e note: al primo avvio PlainLeaf le riprende da lì.
 
 ## Formato del file
 
@@ -40,7 +42,7 @@ Il file è Markdown standard (CommonMark, più tabelle, caselle e barrato di Git
 | Tasto | Cosa fa |
 | --- | --- |
 | Ctrl+Alt+N | nota rapida, da qualsiasi programma |
-| Ctrl+Alt+M | apre SimpleNotes, da qualsiasi programma |
+| Ctrl+Alt+M | apre PlainLeaf, da qualsiasi programma |
 | Ctrl+N / Ctrl+Shift+N | nuova nota / nuova cartella |
 | Ctrl+F | cerca in tutte le note |
 | Ctrl+O, o il nome del file in basso a sinistra | apre, crea o cambia file di note |
@@ -69,14 +71,17 @@ Stanno nella cartella `immagini` accanto al file delle note: va sincronizzata in
 ## Sincronizzazione
 
 Prima di ogni salvataggio l'app rilegge il file e unisce le modifiche nota per nota. Se la stessa nota è cambiata su due dispositivi, tiene entrambe le versioni.
-Copie di sicurezza (una al giorno, ultime 30) in `%LOCALAPPDATA%\SimpleNotes\backup`.
+Copie di sicurezza (una al giorno, ultime 30) in `%LOCALAPPDATA%\PlainLeaf\backup`; con la versione dello Store, in `%LOCALAPPDATA%\Packages\lsgag.PlainLeaf…\LocalState\backup`.
 
 ## Sviluppo
 
-- In VS Code: pannello **Esegui e debug**, scegli **SimpleNotes** e premi la freccia verde. Prima chiudi l'altra copia dell'app (icona → Esci).
+- In VS Code: pannello **Esegui e debug**, scegli **PlainLeaf** e premi la freccia verde. Prima chiudi l'altra copia dell'app (icona → Esci).
 - Mentre si sviluppa: **Terminale → Esegui attività → sviluppo**. Aggiorna l'app a ogni salvataggio e usa note di prova in `.dev`; `Ctrl+R` nel terminale la riavvia (serve dopo le modifiche ai `.xaml`).
 - Creare l'exe: `Ctrl+Shift+B` in VS Code, poi scegli piccola, completa o entrambe. Da terminale: `.\pubblica.ps1`
 - `dotnet run --project tests` esegue i test su formato, unione e salvataggio
 - I testi dell'interfaccia stanno in `src/Strings.cs`, nelle quattro lingue: i test segnalano quelli non tradotti
+- Microsoft Store: `packaging\pack.ps1` crea il pacchetto, `store\make-listing.ps1` la scheda; tutti i passi in [store/README.md](store/README.md)
+
+I dati restano sul PC: [informativa sulla privacy](PRIVACY.md).
 
 Ispirata a [Binderus](https://github.com/binderus/binderus); editor basato su [AvalonEdit](https://github.com/icsharpcode/AvalonEdit) (MIT).

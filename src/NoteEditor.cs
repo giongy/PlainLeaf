@@ -11,7 +11,7 @@ using ICSharpCode.AvalonEdit;
 using ICSharpCode.AvalonEdit.Document;
 using ICSharpCode.AvalonEdit.Rendering;
 
-namespace SimpleNotes;
+namespace PlainLeaf;
 
 /// <summary>Markdown editor that formats while typing, with inline table grids, clickable checkboxes and a "/" menu.</summary>
 public sealed partial class NoteEditor : TextEditor
@@ -439,7 +439,7 @@ public sealed partial class NoteEditor : TextEditor
             if (data == null || !App.Store.Available || Images.From(data) is not { } text) return false;
             TextArea.Selection.ReplaceSelectionWithText(text);
         }
-        catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException) { MessageBox.Show(L.T("Non riesco a salvare l'immagine: {0}", e.Message), "SimpleNotes"); }
+        catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException) { MessageBox.Show(L.T("Non riesco a salvare l'immagine: {0}", e.Message), "PlainLeaf"); }
         return true;
     }
 

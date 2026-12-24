@@ -8,12 +8,12 @@
       "args": [
         "watch",
         "--project",
-        "${workspaceFolder}/src/SimpleNotes.csproj",
+        "${workspaceFolder}/src/PlainLeaf.csproj",
         "run"
       ],
       "options": {
         "env": {
-          "SIMPLENOTES_HOME": "${workspaceFolder}/.dev"
+          "PLAINLEAF_HOME": "${workspaceFolder}/.dev"
         }
       },
       "isBackground": true,
@@ -30,7 +30,7 @@
       "command": "dotnet",
       "args": [
         "build",
-        "${workspaceFolder}/src/SimpleNotes.csproj"
+        "${workspaceFolder}/src/PlainLeaf.csproj"
       ],
       "problemMatcher": "$msCompile",
       "group": "build"

@@ -7,7 +7,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 
-namespace SimpleNotes;
+namespace PlainLeaf;
 
 public partial class MainWindow : Window
 {
@@ -548,7 +548,7 @@ public partial class MainWindow : Window
         if (e.LeftButton != MouseButtonState.Pressed || _dragged == null) return;
         var d = e.GetPosition(Tree) - _down;
         if (Math.Abs(d.X) < 6 && Math.Abs(d.Y) < 6) return;
-        DragDrop.DoDragDrop(Tree, new DataObject("SimpleNotes", _dragged), DragDropEffects.Move);
+        DragDrop.DoDragDrop(Tree, new DataObject("PlainLeaf", _dragged), DragDropEffects.Move);
         Mark(null);
         _dragged = null;
     }

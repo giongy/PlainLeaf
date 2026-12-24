@@ -5,13 +5,18 @@
     <UseWPF>true</UseWPF>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <AssemblyName>SimpleNotes</AssemblyName>
-    <RootNamespace>SimpleNotes</RootNamespace>
-    <Version>1.0.0</Version>
+    <AssemblyName>PlainLeaf</AssemblyName>
+    <RootNamespace>PlainLeaf</RootNamespace>
+    <Version>1.1.0</Version>
+    <Product>PlainLeaf</Product>
+    <Description>PlainLeaf</Description>
+    <Authors>Luca Andreoli</Authors>
+    <Copyright>© 2026 Luca Andreoli</Copyright>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ApplicationIcon>app.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <NoWarn>$(NoWarn);WPF0001</NoWarn>
-    <SatelliteResourceLanguages>it</SatelliteResourceLanguages>
+    <SatelliteResourceLanguages>it;fr;es</SatelliteResourceLanguages>
     <TieredPGO>false</TieredPGO>
     <UseSystemResourceKeys>false</UseSystemResourceKeys>
   </PropertyGroup>

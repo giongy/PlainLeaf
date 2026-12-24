@@ -1,5 +1,5 @@
-<Window x:Class="SimpleNotes.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:l="clr-namespace:SimpleNotes"
-        Title="SimpleNotes" Width="1000" Height="680" MinWidth="560" MinHeight="360" WindowStartupLocation="CenterScreen"
+<Window x:Class="PlainLeaf.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:l="clr-namespace:PlainLeaf"
+        Title="PlainLeaf" Width="1000" Height="680" MinWidth="560" MinHeight="360" WindowStartupLocation="CenterScreen"
         Background="{DynamicResource Bg}" Foreground="{DynamicResource Fg}">
   <Window.Resources>
     <Style x:Key="Tool" TargetType="Button">

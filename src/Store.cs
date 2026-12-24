@@ -1,7 +1,7 @@
 using System.IO;
 using System.Text;
 
-namespace SimpleNotes;
+namespace PlainLeaf;
 
 /// <summary>Loads, saves and keeps in sync the single Markdown file.</summary>
 public sealed class Store(string path, string backupDir) : IDisposable

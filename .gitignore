@@ -4,3 +4,5 @@ dist/
 .vs/
 .dev/
 .github/modernize/
+packaging/out/
+store/upload/

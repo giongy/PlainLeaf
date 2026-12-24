@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace SimpleNotes;
+namespace PlainLeaf;
 
 /// <summary>
 /// The texts of the interface. The code names each one by its Italian wording: L.T("Annulla").
@@ -48,6 +48,7 @@ public static class L
         ["Elimina"] = ["Delete", "Supprimer", "Eliminar"],
         ["Canc"] = ["Del", "Suppr", "Supr"],
         ["Sposta in"] = ["Move to", "Déplacer vers", "Mover a"],
+        ["Windows lo ha disattivato. Riattivalo da Impostazioni di Windows → App → Avvio."] = ["Windows has turned it off. Turn it back on in Windows Settings → Apps → Startup.", "Windows l'a désactivé. Réactivez-le dans Paramètres de Windows → Applications → Démarrage.", "Windows lo ha desactivado. Vuelve a activarlo en Configuración de Windows → Aplicaciones → Inicio."],
         ["Avvia con Windows"] = ["Start with Windows", "Lancer avec Windows", "Iniciar con Windows"],
 
         // ---- main window
@@ -97,7 +98,7 @@ public static class L
         ["Apri…"] = ["Open…", "Ouvrir…", "Abrir…"],
         ["Scorciatoie, valide in tutto Windows"] = ["Shortcuts, working anywhere in Windows", "Raccourcis, valables partout dans Windows", "Atajos, válidos en todo Windows"],
         ["Nota rapida"] = ["Quick note", "Note rapide", "Nota rápida"],
-        ["Apri SimpleNotes"] = ["Open SimpleNotes", "Ouvrir SimpleNotes", "Abrir SimpleNotes"],
+        ["Apri PlainLeaf"] = ["Open PlainLeaf", "Ouvrir PlainLeaf", "Abrir PlainLeaf"],
         ["Clicca e premi la nuova combinazione. Canc per disattivarla."] = ["Click and press the new keys. Del to turn it off.", "Cliquez et appuyez sur les nouvelles touches. Suppr pour le désactiver.", "Haz clic y pulsa las teclas nuevas. Supr para desactivarlo."],
         ["Serve Ctrl, Alt o Win"] = ["Needs Ctrl, Alt or Win", "Il faut Ctrl, Alt ou Win", "Falta Ctrl, Alt o Win"],
         ["Già usata"] = ["Already in use", "Déjà utilisé", "Ya está en uso"],
@@ -231,16 +232,16 @@ public static class L
     public static string Welcome => _language switch
     {
         1 => Page("Notes", "Welcome", "Everything you see is in **a single** Markdown **file**: **#** is a folder, **##** is a note.",
-            "Open SimpleNotes", "Type **/** on an empty line for the menu", "Try the quick note", "Keys", "What they do", "new note", "search", "bold / italic",
+            "Open PlainLeaf", "Type **/** on an empty line for the menu", "Try the quick note", "Keys", "What they do", "new note", "search", "bold / italic",
             "Write a tag such as #example to find the note from the bar on the left."),
         2 => Page("Notes", "Bienvenue", "Tout ce que vous voyez est dans **un seul fichier** Markdown : **#** est un dossier, **##** est une note.",
-            "Ouvrir SimpleNotes", "Taper **/** sur une ligne vide pour le menu", "Essayer la note rapide", "Touches", "Effet", "nouvelle note", "rechercher", "gras / italique",
+            "Ouvrir PlainLeaf", "Taper **/** sur une ligne vide pour le menu", "Essayer la note rapide", "Touches", "Effet", "nouvelle note", "rechercher", "gras / italique",
             "Écrivez une étiquette comme #exemple pour retrouver la note depuis la barre de gauche."),
         3 => Page("Notas", "Bienvenida", "Todo lo que ves está en **un solo archivo** Markdown: **#** es una carpeta, **##** es una nota.",
-            "Abrir SimpleNotes", "Escribir **/** en una línea vacía para ver el menú", "Probar la nota rápida", "Teclas", "Qué hacen", "nota nueva", "buscar", "negrita / cursiva",
+            "Abrir PlainLeaf", "Escribir **/** en una línea vacía para ver el menú", "Probar la nota rápida", "Teclas", "Qué hacen", "nota nueva", "buscar", "negrita / cursiva",
             "Escribe una etiqueta como #ejemplo para encontrar la nota desde la barra de la izquierda."),
         _ => Page("Appunti", "Benvenuto", "Tutto quello che vedi sta in **un solo file** Markdown: **#** è una cartella, **##** è una nota.",
-            "Aprire SimpleNotes", "Scrivere **/** su una riga vuota per il menu", "Provare la nota rapida", "Tasto", "Cosa fa", "nuova nota", "cerca", "grassetto / corsivo",
+            "Aprire PlainLeaf", "Scrivere **/** su una riga vuota per il menu", "Provare la nota rapida", "Tasto", "Cosa fa", "nuova nota", "cerca", "grassetto / corsivo",
             "Scrivi un'etichetta come #esempio per ritrovare la nota dalla barra a sinistra."),
     };
 

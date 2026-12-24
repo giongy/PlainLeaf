@@ -7,7 +7,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
-using SimpleNotes;
+using PlainLeaf;
 using static Input;
 
 static class UiTests
@@ -20,7 +20,7 @@ static class UiTests
     static string file = "", shots = "";
     static int ok, failed;
     static string only = ""; // optional: run just the groups whose name contains this
-    static readonly bool reopen = Environment.GetEnvironmentVariable("SIMPLENOTES_REOPEN") == "1"; // second start, on what the first one left
+    static readonly bool reopen = Environment.GetEnvironmentVariable("PLAINLEAF_REOPEN") == "1"; // second start, on what the first one left
     const string Sample = "# Scuola\n\n## Gabriele\n\n#mate testo\n\n## Alessandro\n\nciao\n\n# Casa\n\n## Spesa\n\n- [ ] latte\n- [ ] pane\n\n## Bollette\n\n#urgente luce\n";
 
     public static async Task Idle(int ms)
@@ -92,11 +92,11 @@ static class UiTests
         if (home == null) // Settings reads it once: restart with a private folder
         {
             var psi = new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!, args) { UseShellExecute = false };
-            psi.Environment["SIMPLENOTES_HOME"] = Directory.CreateTempSubdirectory("sn-ui").FullName;
+            psi.Environment["PLAINLEAF_HOME"] = Directory.CreateTempSubdirectory("pl-ui").FullName;
             using var p = System.Diagnostics.Process.Start(psi)!;
             p.WaitForExit();
             if (p.ExitCode != 0 || only != "") return p.ExitCode;
-            psi.Environment["SIMPLENOTES_REOPEN"] = "1";
+            psi.Environment["PLAINLEAF_REOPEN"] = "1";
             using var again = System.Diagnostics.Process.Start(psi)!;
             again.WaitForExit();
             return again.ExitCode;
@@ -104,7 +104,7 @@ static class UiTests
         Console.OutputEncoding = System.Text.Encoding.UTF8;
         shots = Path.Combine(AppContext.BaseDirectory, "shots");
         Directory.CreateDirectory(shots);
-        file = Path.Combine(home, "SimpleNotes", "Note.md");
+        file = Path.Combine(home, "PlainLeaf", "Note.md");
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
         if (!reopen) File.WriteAllText(file, Sample);
         if (!reopen) File.WriteAllText(Path.Combine(home, "settings.json"), $$"""{"File":"{{file.Replace("\\", "\\\\")}}","Theme":"scuro","Language":"it","QuickKey":"Ctrl+Alt+U","OpenKey":"Ctrl+Alt+P","Window":[80,60,1000,680,260]}""");
@@ -118,7 +118,12 @@ static class UiTests
         app = new App { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         app.Startup += async (_, _) =>
         {
-            try { await Run(); }
+            try
+            {
+                await Start();
+                if (only == "store") await StoreShots.Run(app, file, Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "store", "images"));
+                else await Run();
+            }
             catch (Exception e) { Check(false, "INTERROTTO: " + e.Message, e is Interrupted ? null : e.ToString()); }
             Console.WriteLine($"{ok} ok, {failed} falliti");
             App.Current.Quit();
@@ -137,13 +142,17 @@ static class UiTests
         w.Topmost = true;
     }
 
-    static async Task Run()
+    static async Task Start()
     {
         app.Begin(false);
         Bind();
         await Idle(500);
         await Surface(w, new Point(620, 5));
         await ClickAt(w, new Point(620, 5)); // takes the foreground, wherever the test was started from
+    }
+
+    static async Task Run()
+    {
 
         if (reopen)
         {
@@ -435,7 +444,7 @@ static class UiTests
 
         await Group("icona vicino all'orologio", async () =>
         {
-            var hidden = FindWindow(null, "SimpleNotes.Hidden");
+            var hidden = FindWindow(null, "PlainLeaf.Hidden");
             w.Close(); await Idle(150);
             SendMessage(hidden, 0x8001, 1, 0x202); await Idle(300);
             Check(w.IsVisible, "clic apre");
@@ -444,17 +453,17 @@ static class UiTests
             Check(app.Windows.OfType<QuickWindow>().Any(q => q.IsVisible), "menu → Nota rapida");
             await Key(System.Windows.Input.Key.Escape);
             using var run = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", true)!;
-            var before = run.GetValue("SimpleNotes");
+            var before = run.GetValue("PlainLeaf");
             try
             {
-                Settings.AutoStart = true; Check(((string)run.GetValue("SimpleNotes")!).EndsWith("--tray"), "avvio con Windows attivato");
+                Settings.AutoStart = true; Check(((string)run.GetValue("PlainLeaf")!).EndsWith("--tray"), "avvio con Windows attivato");
                 Settings.AutoStart = false; Check(!Settings.AutoStart, "e disattivato");
             }
-            finally { if (before != null) run.SetValue("SimpleNotes", before); }
+            finally { if (before != null) run.SetValue("PlainLeaf", before); }
         });
 
         // From here on, a second notes file: the groups above have changed the first one.
-        file = Path.Combine(Settings.Home, "SimpleNotes", "Prove.md");
+        file = Path.Combine(Settings.Home, "PlainLeaf", "Prove.md");
         File.WriteAllText(file, Sample);
         Files.Switch(file);
         string dir = Path.GetDirectoryName(file)!;

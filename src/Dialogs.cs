@@ -2,7 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 
-namespace SimpleNotes;
+namespace PlainLeaf;
 
 /// <summary>Asks for one line of text.</summary>
 public class Prompt : Window
@@ -70,7 +70,7 @@ public class SettingsWindow : Window
 
         Label(L.T("Scorciatoie, valide in tutto Windows"));
         KeyRow(L.T("Nota rapida"), () => s.QuickKey, v => s.QuickKey = v);
-        KeyRow(L.T("Apri SimpleNotes"), () => s.OpenKey, v => s.OpenKey = v);
+        KeyRow(L.T("Apri PlainLeaf"), () => s.OpenKey, v => s.OpenKey = v);
 
         Label(L.T("Aspetto"));
         var theme = new ComboBox { ItemsSource = Theme.Names.Select(L.T).ToList(), SelectedIndex = Math.Max(0, Array.IndexOf(Theme.Names, s.Theme)), MinWidth = 140, HorizontalAlignment = HorizontalAlignment.Left };
@@ -90,7 +90,13 @@ public class SettingsWindow : Window
 
         Label(L.T("Avvio"));
         var auto = new CheckBox { Content = L.T("Avvia con Windows, nascosto vicino all'orologio"), IsChecked = Settings.AutoStart };
-        auto.Click += (_, _) => Settings.AutoStart = auto.IsChecked == true;
+        auto.Click += (_, _) =>
+        {
+            bool on = auto.IsChecked == true;
+            Settings.AutoStart = on;
+            auto.IsChecked = Settings.AutoStart;
+            if (on && auto.IsChecked == false) MessageBox.Show(this, L.T("Windows lo ha disattivato. Riattivalo da Impostazioni di Windows → App → Avvio."), "PlainLeaf");
+        };
         _panel.Children.Add(auto);
         PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) Close(); };
     }

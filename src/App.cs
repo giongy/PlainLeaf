@@ -5,7 +5,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Threading;
 using Microsoft.Win32;
 
-namespace SimpleNotes;
+namespace PlainLeaf;
 
 public class App : Application
 {
@@ -23,12 +23,12 @@ public class App : Application
     [STAThread]
     public static void Main(string[] args)
     {
-        string id = "SimpleNotes." + (Settings.TestHome == null ? "app" : Settings.Home.Replace('\\', '_'));
+        string id = "PlainLeaf." + (Settings.TestHome == null ? "app" : Settings.Home.Replace('\\', '_'));
         using var signal = new EventWaitHandle(false, EventResetMode.AutoReset, id, out bool first);
         if (!first) { signal.Set(); return; } // already running: just show it
         var app = new App { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         ThreadPool.RegisterWaitForSingleObject(signal, (_, _) => app.Dispatcher.BeginInvoke(app.ShowMain), null, -1, false);
-        app.Startup += (_, _) => app.Begin(args.Contains("--tray"));
+        app.Startup += (_, _) => app.Begin(args.Contains("--tray") || (Packaged.Family != null && Packaged.StartedAtSignIn));
         app.Run();
     }
 
@@ -59,7 +59,7 @@ public class App : Application
         {
             e.Handled = true;
             SaveNow();
-            MessageBox.Show(L.T("Si è verificato un errore, ma le note sono state salvate.") + "\n\n" + e.Exception.Message, "SimpleNotes");
+            MessageBox.Show(L.T("Si è verificato un errore, ma le note sono state salvate.") + "\n\n" + e.Exception.Message, "PlainLeaf");
         };
 
         if (!tray) ShowMain();
@@ -117,7 +117,7 @@ public class App : Application
         Add(L.T("Apri"), Settings.OpenKey, ShowMain);
         Add(L.T("Nota rapida"), Settings.QuickKey, ShowQuick);
         var auto = new MenuItem { Header = L.T("Avvia con Windows"), IsCheckable = true, IsChecked = Settings.AutoStart };
-        auto.Click += (_, _) => Settings.AutoStart = auto.IsChecked;
+        auto.Click += (_, _) => { Settings.AutoStart = auto.IsChecked; if (auto.IsChecked && !Settings.AutoStart) MessageBox.Show(L.T("Windows lo ha disattivato. Riattivalo da Impostazioni di Windows → App → Avvio."), "PlainLeaf"); };
         menu.Items.Add(auto);
         menu.Items.Add(new Separator());
         Add(L.T("Esci"), "", Quit);
@@ -127,7 +127,7 @@ public class App : Application
 
     public void Quit()
     {
-        if (!SaveNow() && MessageBox.Show(L.T("Non riesco a salvare le ultime modifiche. Uscire lo stesso?"), "SimpleNotes", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+        if (!SaveNow() && MessageBox.Show(L.T("Non riesco a salvare le ultime modifiche. Uscire lo stesso?"), "PlainLeaf", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
         _main?.RememberState();
         Settings.Save();
         _native?.Dispose();
@@ -143,7 +143,7 @@ public class App : Application
         try { next.Open(create, initial ?? L.Welcome); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            if (Store != null) { MessageBox.Show(e.Message, "SimpleNotes"); return false; }
+            if (Store != null) { MessageBox.Show(e.Message, "PlainLeaf"); return false; }
         }
         Store?.Dispose();
         Store = next;

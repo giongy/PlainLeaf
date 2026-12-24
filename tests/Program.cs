@@ -1,6 +1,6 @@
 // Run with: dotnet run --project tests
 using System.Text.RegularExpressions;
-using SimpleNotes;
+using PlainLeaf;
 
 int failed = 0, passed = 0;
 void Eq(object? expected, object? actual, string name)

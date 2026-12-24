@@ -5,10 +5,12 @@
     <UseWPF>true</UseWPF>
     <ImplicitUsings>enable</ImplicitUsings>
     <NoWarn>$(NoWarn);WPF0001</NoWarn>
+    <ApplicationIcon>../src/app.ico</ApplicationIcon>
     <StartupObject>UiTests</StartupObject>
     <ApplicationManifest>../src/app.manifest</ApplicationManifest>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../src/SimpleNotes.csproj" />
+    <ProjectReference Include="../src/PlainLeaf.csproj" />
+    <None Include="../src/app.ico" CopyToOutputDirectory="PreserveNewest" Link="app.ico" />
   </ItemGroup>
 </Project>

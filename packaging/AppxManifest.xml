@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The Microsoft Store package of PlainLeaf (MSIX), put together by packaging\pack.ps1. The Store signs it.
+
+  Identity Name, Publisher and PublisherDisplayName are the values Partner Center shows under Product
+  management > Product identity for the reserved name: the Store refuses a package with others. Version is
+  written by pack.ps1 from <Version> in src\PlainLeaf.csproj.
+-->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap desktop rescap">
+
+  <Identity
+    Name="lsgag.PlainLeafMarkdownNotes"
+    Publisher="CN=147A2D45-68D8-4799-B725-7B8A87DE3BD5"
+    Version="0.0.0.0"
+    ProcessorArchitecture="x64" />
+
+  <Properties>
+    <!-- The name reserved in Partner Center, exactly as written there. -->
+    <DisplayName>PlainLeaf – Markdown Notes</DisplayName>
+    <PublisherDisplayName>ls_gag</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+    <Description>Lightweight Markdown notes, all in one text file of yours</Description>
+  </Properties>
+
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+
+  <!-- The languages of the program (src\Strings.cs), English first: the default. -->
+  <Resources>
+    <Resource Language="en-US" />
+    <Resource Language="es-ES" />
+    <Resource Language="fr-FR" />
+    <Resource Language="it-IT" />
+  </Resources>
+
+  <Applications>
+    <Application Id="PlainLeaf" Executable="PlainLeaf.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements
+        DisplayName="PlainLeaf – Markdown Notes"
+        Description="Lightweight Markdown notes, all in one text file of yours"
+        BackgroundColor="transparent"
+        Square150x150Logo="Assets\Square150x150Logo.png"
+        Square44x44Logo="Assets\Square44x44Logo.png">
+        <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png" />
+      </uap:VisualElements>
+      <Extensions>
+        <!-- Starting with Windows: off until the user turns it on from the settings (src\Packaged.cs). -->
+        <desktop:Extension Category="windows.startupTask" Executable="PlainLeaf.exe" EntryPoint="Windows.FullTrustApplication">
+          <desktop:StartupTask TaskId="PlainLeafStartup" Enabled="false" DisplayName="PlainLeaf" />
+        </desktop:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+
+  <Capabilities>
+    <!-- A desktop program: it opens the notes file where the user keeps it and registers hotkeys. -->
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>

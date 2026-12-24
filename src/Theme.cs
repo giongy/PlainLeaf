@@ -2,7 +2,7 @@ using System.Windows;
 using System.Windows.Media;
 using Microsoft.Win32;
 
-namespace SimpleNotes;
+namespace PlainLeaf;
 
 /// <summary>App colours, exposed both to code and as DynamicResources.</summary>
 public static class Theme

@@ -5,7 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 
-namespace SimpleNotes;
+namespace PlainLeaf;
 
 /// <summary>A Markdown table shown as an editable grid.</summary>
 public sealed partial class TableView : StackPanel

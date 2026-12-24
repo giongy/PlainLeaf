@@ -1,0 +1,94 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Markup;
+using System.Windows.Media;
+
+namespace SimpleNotes;
+
+/// <summary>A text of the interface in XAML: {l:T 'Annulla'}.</summary>
+public class T(string text) : MarkupExtension
+{
+    public override object ProvideValue(IServiceProvider services) => L.T(text);
+}
+
+/// <summary>The short guide opened by the "?" on the note.</summary>
+public class HelpPopup : Popup
+{
+    readonly StackPanel _panel = new() { Margin = new Thickness(20, 16, 20, 18) };
+    int _closedAt;
+
+    public HelpPopup(FrameworkElement button)
+    {
+        PlacementTarget = button;
+        Placement = PlacementMode.Custom;
+        CustomPopupPlacementCallback = (popup, target, _) => [new CustomPopupPlacement(new Point(target.Width - popup.Width, -popup.Height - 8), PopupPrimaryAxis.None)];
+        AllowsTransparency = true;
+        StaysOpen = false;
+        var card = new Border { Width = 460, CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(1), Child = new ScrollViewer { Content = _panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false } };
+        card.SetResourceReference(Border.BackgroundProperty, "Popup");
+        card.SetResourceReference(Border.BorderBrushProperty, "Line");
+        Child = card;
+    }
+
+    protected override void OnPropertyChanged(DependencyPropertyChangedEventArgs e)
+    {
+        if (e.Property == IsOpenProperty && !(bool)e.NewValue) _closedAt = Environment.TickCount; // the Closed event comes later than the click
+        base.OnPropertyChanged(e);
+    }
+
+    /// <summary>A click on the button while the guide is open has already closed it: it must not open again.</summary>
+    public void Toggle(double maxHeight)
+    {
+        if (IsOpen || Environment.TickCount - _closedAt < 250) { IsOpen = false; return; }
+        ((Border)Child).MaxHeight = Math.Max(200, maxHeight);
+        Fill();
+        IsOpen = true;
+    }
+
+    void Fill()
+    {
+        _panel.Children.Clear();
+        Text(L.T("Cosa puoi fare"), 18, 0);
+        Text(L.T("Le note"), 14, 12);
+        Row("Ctrl+N", L.T("crea una nota nuova"));
+        if (App.Settings.QuickKey != "") Row(App.Settings.QuickKey, L.T("nota rapida, da qualsiasi programma"));
+        Row("Ctrl+F", L.T("cerca in tutte le note"));
+        Row(L.T("Clic destro"), L.T("su una nota o cartella: rinomina, sposta, elimina"));
+        Row(L.T("Trascina"), L.T("note e cartelle per riordinarle"));
+        Text(L.T("Scrivere"), 14, 14);
+        Row("/", L.T("su una riga vuota: titoli, elenchi, tabelle, immagini"));
+        Row("Ctrl+B, I, H", L.T("grassetto, corsivo, evidenziato"));
+        Row("Ctrl+E", L.T("codice"));
+        Row("[[", L.T("collega un'altra nota; Ctrl+clic la apre"));
+        Row(L.T("#parola"), L.T("etichetta: la trovi a sinistra, un clic filtra le note"));
+        Row("Ctrl+V", L.T("incolla testo o un'immagine"));
+        Row("Ctrl+Z", L.T("annulla l'ultima modifica"));
+        Text(L.T("Da sapere"), 14, 14);
+        Text(L.T("Le note si salvano da sole, in un file di testo che si apre anche con il Blocco note."), 13, 4, false);
+        Text(L.T("La X nasconde l'app vicino all'orologio. Per chiuderla: clic destro sull'icona, Esci."), 13, 6, false);
+    }
+
+    static TextBlock Block(string text, double size, bool bold, string colour)
+    {
+        var t = new TextBlock { Text = text, FontSize = size, FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal, TextWrapping = TextWrapping.Wrap };
+        t.SetResourceReference(TextBlock.ForegroundProperty, colour);
+        return t;
+    }
+
+    void Text(string text, double size, double above, bool bold = true)
+    {
+        var t = Block(text, size, bold, "Fg");
+        t.Margin = new Thickness(0, above, 0, 0);
+        _panel.Children.Add(t);
+    }
+
+    void Row(string keys, string what)
+    {
+        var k = Block(keys, 13, true, "Accent");
+        k.Width = 112;
+        DockPanel.SetDock(k, Dock.Left);
+        _panel.Children.Add(new DockPanel { Margin = new Thickness(0, 5, 0, 0), Children = { k, Block(what, 13, false, "Fg") } });
+    }
+}

@@ -25,7 +25,7 @@ public class Prompt : Window
         Content = new StackPanel
         {
             Margin = new Thickness(18),
-            Children = { _box, new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 14, 0, 0), Children = { ok, new Button { Content = "Annulla", IsCancel = true, MinWidth = 80 } } } }
+            Children = { _box, new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 14, 0, 0), Children = { ok, new Button { Content = L.Cancel, IsCancel = true, MinWidth = 80 } } } }
         };
         Loaded += (_, _) => { _box.Focus(); _box.SelectAll(); };
     }
@@ -41,9 +41,12 @@ public class SettingsWindow : Window
 {
     readonly StackPanel _panel = new() { Margin = new Thickness(22, 16, 22, 20) };
 
+    /// <summary>Closed by the choice of a language: the windows must be made again.</summary>
+    public bool LanguageChanged { get; private set; }
+
     public SettingsWindow()
     {
-        Title = "Impostazioni";
+        Title = L.T("Impostazioni");
         Width = 500;
         SizeToContent = SizeToContent.Height;
         ResizeMode = ResizeMode.NoResize;
@@ -53,11 +56,11 @@ public class SettingsWindow : Window
         Content = _panel;
         var s = App.Settings;
 
-        Label("File delle note");
+        Label(L.T("File delle note"));
         var file = new TextBox { Text = s.File, IsReadOnly = true, ToolTip = s.File };
         _panel.Children.Add(file);
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0) };
-        foreach (var (text, act) in new (string, Func<Window, bool>)[] { ("Nuovo…", Files.New), ("Apri…", Files.Open), ("Copia altrove…", Files.CopyTo) })
+        foreach (var (text, act) in new (string, Func<Window, bool>)[] { (L.T("Nuovo…"), Files.New), (L.T("Apri…"), Files.Open), (L.T("Copia altrove…"), Files.CopyTo) })
         {
             var b = new Button { Content = text, Margin = new Thickness(0, 0, 8, 0) };
             b.Click += (_, _) => { if (act(this)) DialogResult = true; };
@@ -65,17 +68,28 @@ public class SettingsWindow : Window
         }
         _panel.Children.Add(buttons);
 
-        Label("Scorciatoie, valide in tutto Windows");
-        KeyRow("Nota rapida", () => s.QuickKey, v => s.QuickKey = v);
-        KeyRow("Apri SimpleNotes", () => s.OpenKey, v => s.OpenKey = v);
+        Label(L.T("Scorciatoie, valide in tutto Windows"));
+        KeyRow(L.T("Nota rapida"), () => s.QuickKey, v => s.QuickKey = v);
+        KeyRow(L.T("Apri SimpleNotes"), () => s.OpenKey, v => s.OpenKey = v);
 
-        Label("Aspetto");
-        var theme = new ComboBox { ItemsSource = Theme.Names, SelectedItem = Theme.Names.Contains(s.Theme) ? s.Theme : "auto", MinWidth = 140, HorizontalAlignment = HorizontalAlignment.Left };
-        theme.SelectionChanged += (_, _) => { s.Theme = (string)theme.SelectedItem; s.Save(); Theme.Apply(s.Theme); };
+        Label(L.T("Aspetto"));
+        var theme = new ComboBox { ItemsSource = Theme.Names.Select(L.T).ToList(), SelectedIndex = Math.Max(0, Array.IndexOf(Theme.Names, s.Theme)), MinWidth = 140, HorizontalAlignment = HorizontalAlignment.Left };
+        theme.SelectionChanged += (_, _) => { s.Theme = Theme.Names[theme.SelectedIndex]; s.Save(); Theme.Apply(s.Theme); };
         _panel.Children.Add(theme);
 
-        Label("Avvio");
-        var auto = new CheckBox { Content = "Avvia con Windows, nascosto vicino all'orologio", IsChecked = Settings.AutoStart };
+        Label(L.T("Lingua"));
+        var language = new ComboBox { ItemsSource = L.Names.Prepend(L.T("auto")).ToList(), SelectedIndex = Array.IndexOf(L.Codes, s.Language) + 1, MinWidth = 140, HorizontalAlignment = HorizontalAlignment.Left };
+        language.SelectionChanged += (_, _) =>
+        {
+            s.Language = language.SelectedIndex > 0 ? L.Codes[language.SelectedIndex - 1] : "auto";
+            s.Save();
+            LanguageChanged = true;
+            Close();
+        };
+        _panel.Children.Add(language);
+
+        Label(L.T("Avvio"));
+        var auto = new CheckBox { Content = L.T("Avvia con Windows, nascosto vicino all'orologio"), IsChecked = Settings.AutoStart };
         auto.Click += (_, _) => Settings.AutoStart = auto.IsChecked == true;
         _panel.Children.Add(auto);
         PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) Close(); };
@@ -92,7 +106,7 @@ public class SettingsWindow : Window
     {
         var label = new TextBlock { Text = text, Width = 150, VerticalAlignment = VerticalAlignment.Center };
         label.SetResourceReference(TextBlock.ForegroundProperty, "Fg");
-        var box = new TextBox { Text = get(), Width = 180, IsReadOnly = true, ToolTip = "Clicca e premi la nuova combinazione. Canc per disattivarla." };
+        var box = new TextBox { Text = get(), Width = 180, IsReadOnly = true, ToolTip = L.T("Clicca e premi la nuova combinazione. Canc per disattivarla.") };
         var note = new TextBlock { Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
         note.SetResourceReference(TextBlock.ForegroundProperty, "Num");
         box.PreviewKeyDown += (_, e) =>
@@ -105,13 +119,13 @@ public class SettingsWindow : Window
             string old = get(), value = "";
             if (key is not (Key.Delete or Key.Back))
             {
-                if ((mod & (ModifierKeys.Control | ModifierKeys.Alt | ModifierKeys.Windows)) == 0) { note.Text = "Serve Ctrl, Alt o Win"; return; }
+                if ((mod & (ModifierKeys.Control | ModifierKeys.Alt | ModifierKeys.Windows)) == 0) { note.Text = L.T("Serve Ctrl, Alt o Win"); return; }
                 value = (mod.HasFlag(ModifierKeys.Control) ? "Ctrl+" : "") + (mod.HasFlag(ModifierKeys.Alt) ? "Alt+" : "") + (mod.HasFlag(ModifierKeys.Shift) ? "Shift+" : "") + (mod.HasFlag(ModifierKeys.Windows) ? "Win+" : "") + key;
             }
             set(value);
             bool ok = !App.Current.RegisterKeys().Split(", ").Contains(value) || value == "";
             if (!ok) { set(old); App.Current.RegisterKeys(); }
-            note.Text = ok ? "" : "Già usata";
+            note.Text = ok ? "" : L.T("Già usata");
             box.Text = get();
             App.Settings.Save();
         };
@@ -123,12 +137,12 @@ public class SettingsWindow : Window
 public class QuickWindow : Window
 {
     readonly NoteEditor _editor = new() { FontSize = 14, Margin = new Thickness(14, 12, 8, 8) };
-    readonly ComboBox _folder = new() { IsEditable = true, MinWidth = 170, ToolTip = "Cartella: scegline una o scrivi un nome nuovo" };
-    readonly TextBlock _hint = new() { Text = "Ctrl+Invio salva  ·  Esc chiude", FontSize = 12, VerticalAlignment = VerticalAlignment.Center };
+    readonly ComboBox _folder = new() { IsEditable = true, MinWidth = 170, ToolTip = L.T("Cartella: scegline una o scrivi un nome nuovo") };
+    readonly TextBlock _hint = new() { Text = L.T("Ctrl+Invio salva  ·  Esc chiude"), FontSize = 12, VerticalAlignment = VerticalAlignment.Center };
 
     public QuickWindow()
     {
-        Title = "Nota rapida";
+        Title = L.T("Nota rapida");
         Width = 460;
         Height = 280;
         Topmost = true;
@@ -137,8 +151,8 @@ public class QuickWindow : Window
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         SetResourceReference(BackgroundProperty, "Bg");
         _hint.SetResourceReference(TextBlock.ForegroundProperty, "Dim");
-        System.Windows.Automation.AutomationProperties.SetName(_folder, "Cartella");
-        System.Windows.Automation.AutomationProperties.SetName(_editor, "Nota rapida: la prima riga è il titolo");
+        System.Windows.Automation.AutomationProperties.SetName(_folder, L.T("Cartella"));
+        System.Windows.Automation.AutomationProperties.SetName(_editor, L.T("Nota rapida: la prima riga è il titolo"));
         var bottom = new DockPanel { Margin = new Thickness(14, 6, 14, 12) };
         DockPanel.SetDock(_folder, Dock.Right);
         DockPanel.SetDock(bottom, Dock.Bottom);
@@ -150,16 +164,19 @@ public class QuickWindow : Window
             if (e.Key == Key.Enter && Keyboard.Modifiers == ModifierKeys.Control) { Commit(); e.Handled = true; }
             else if (e.Key == Key.Escape && !_editor.SlashOpen && !_folder.IsDropDownOpen) { Hide(); e.Handled = true; }
         };
-        Closing += (_, e) => { e.Cancel = true; Hide(); };
+        Closing += (_, e) => { if (_discarded) return; e.Cancel = true; Hide(); };
     }
 
     public NoteEditor Editor => _editor;
 
+    bool _discarded;
+    public void Discard() { _discarded = true; Close(); }
+
     public void Open()
     {
         _folder.ItemsSource = App.Store.Book.Folders.Select(f => f.Name).Where(n => n != "").Distinct().ToList();
-        if (!IsVisible) _folder.Text = App.Settings.QuickFolder != "" ? App.Settings.QuickFolder : App.Store.Book.Folders.FirstOrDefault(f => f.Name != "")?.Name ?? "Appunti";
-        _hint.Text = "Ctrl+Invio salva  ·  Esc chiude";
+        if (!IsVisible) _folder.Text = App.Settings.QuickFolder != "" ? App.Settings.QuickFolder : App.Store.Book.Folders.FirstOrDefault(f => f.Name != "")?.Name ?? L.T("Appunti");
+        _hint.Text = L.T("Ctrl+Invio salva  ·  Esc chiude");
         Show();
         Activate();
         Native.SetForegroundWindow(new System.Windows.Interop.WindowInteropHelper(this).Handle);
@@ -177,15 +194,15 @@ public class QuickWindow : Window
         string title = Notebook.OneLine(first.TrimStart('#', ' '));
         if (title.Length is > 0 and <= 80 && !first.StartsWith('|') && !first.StartsWith("```") && !first.StartsWith("- "))
             return new Note { Title = title, Body = nl < 0 ? "" : text[(nl + 1)..].Trim('\n') };
-        return new Note { Title = "Nota del " + DateTime.Now.ToString("dd/MM/yyyy HH:mm"), Body = text };
+        return new Note { Title = L.T("Nota del {0}", DateTime.Now.ToString("dd/MM/yyyy HH:mm")), Body = text };
     }
 
     public void Commit()
     {
         if (string.IsNullOrWhiteSpace(_editor.Text)) { Hide(); return; }
-        if (!App.Store.Available) { _hint.Text = "File delle note non trovato: non posso salvare"; return; }
+        if (!App.Store.Available) { _hint.Text = L.T("File delle note non trovato: non posso salvare"); return; }
         string name = Notebook.OneLine(_folder.Text);
-        if (name == "") name = "Appunti";
+        if (name == "") name = L.T("Appunti");
         var book = App.Store.Book;
         var folder = book.Folders.Find(f => f.Name.Equals(name, StringComparison.CurrentCultureIgnoreCase));
         if (folder == null) book.Folders.Add(folder = new Folder { Name = name });

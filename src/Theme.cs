@@ -23,14 +23,32 @@ public static class Theme
         ["foresta"] = new() { ["Bg"] = "#1F2A25", ["Side"] = "#19221E", ["Fg"] = "#DCE7DF", ["Dim"] = "#7F9A8B", ["Accent"] = "#8FCB9B", ["Line"] = "#35463D", ["CodeBg"] = "#26332D", ["Popup"] = "#24312B", ["Hover"] = "#31433A" },
     };
 
+    // Light and dark are those of SmartClip: warm greys and an orange accent.
     static readonly (string Key, string Light, string Dark)[] Palette =
     [
-        ("Bg", "#FFFFFF", "#2E3440"), ("Side", "#F3F5F8", "#292E39"), ("Fg", "#2B303B", "#E1E6EE"),
-        ("Dim", "#8A93A3", "#7F8BA1"), ("Accent", "#3B6EA8", "#88C0D0"), ("Line", "#D9DEE6", "#434C5E"),
-        ("CodeBg", "#F1F3F6", "#272C36"), ("Popup", "#FFFFFF", "#1F2937"), ("Hover", "#E4EAF2", "#3B4456"),
+        ("Bg", "#FEFDFC", "#23211F"), ("Side", "#F4EFEA", "#191715"), ("Fg", "#26211C", "#EDEBE7"),
+        ("Dim", "#665F58", "#B1ADA8"), ("Accent", "#B64E00", "#FD8204"), ("Line", "#D3CFC8", "#504C48"),
+        ("CodeBg", "#F4EFEA", "#2D2B28"), ("Popup", "#FFFFFE", "#2D2B28"), ("Hover", "#E9E4DE", "#393633"),
+        ("Sel", "#F7E2CF", "#443224"), ("Link", "#005FB8", "#60CDFF"),
         ("Str", "#4F7A28", "#A3BE8C"), ("Kw", "#8A4B9E", "#B48EAD"), ("Num", "#B3541E", "#D08770"),
         ("Hit", "#FFC46B", "#8A5A1E"), ("Mark", "#FFF08A", "#6B6220"), ("Bar", "#FFF4D6", "#4A4431"),
     ];
+
+    // Brushes of the standard controls that would otherwise follow the accent colour of Windows.
+    static readonly (string Key, string[] Brushes)[] Controls =
+    [
+        ("Accent", ["TreeViewItemSelectionIndicatorForeground", "TextControlBorderBrushFocused", "TextControlElevationBorderFocusedBrush", "TextControlFocusedBorderBrush", "TextControlSelectionHighlightColor",
+            "ComboBoxBorderBrushFocused", "ComboBoxItemPillFillBrush", "AccentButtonBackground", "AccentButtonBackgroundPointerOver", "AccentButtonBackgroundPressed",
+            "CheckBoxCheckBackgroundFillChecked", "CheckBoxCheckBackgroundFillCheckedPointerOver", "CheckBoxCheckBackgroundFillCheckedPressed",
+            "CheckBoxCheckBackgroundStrokeChecked", "CheckBoxCheckBackgroundStrokeCheckedPointerOver", "CheckBoxCheckBackgroundStrokeCheckedPressed"]),
+        ("Bg", ["CheckBoxCheckGlyphForeground", "AccentButtonForeground", "AccentButtonForegroundPointerOver", "AccentButtonForegroundPressed"]),
+        ("Sel", ["TreeViewItemBackgroundSelected"]), ("Hover", ["TreeViewItemBackgroundPointerOver"]),
+    ];
+
+    static Theme() => EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent, new RoutedEventHandler((w, _) => Caption((Window)w)));
+
+    /// <summary>Title bar in the colour of the side panel.</summary>
+    static void Caption(Window w) => Native.Caption(new System.Windows.Interop.WindowInteropHelper(w).Handle, ((SolidColorBrush)Get("Side")).Color, ((SolidColorBrush)Get("Fg")).Color);
 
     public static Brush Get(string key) => (Brush)Application.Current.Resources[key];
 
@@ -46,10 +64,15 @@ public static class Theme
         app.ThemeMode = Dark ? ThemeMode.Dark : ThemeMode.Light;
         foreach (var (key, light, dark) in Palette)
         {
-            var brush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(Variants.GetValueOrDefault(mode)?.GetValueOrDefault(key) ?? (Dark ? dark : light)));
+            var own = Variants.GetValueOrDefault(mode);
+            string? changed = own?.GetValueOrDefault(key) ?? (key == "Sel" ? own?["Hover"] : key == "Link" ? own?["Accent"] : null);
+            var brush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(changed ?? (Dark ? dark : light)));
             brush.Freeze();
             app.Resources[key] = brush;
         }
+        foreach (var (key, brushes) in Controls)
+            foreach (var b in brushes) app.Resources[b] = app.Resources[key];
+        foreach (Window w in app.Windows) Caption(w);
         Changed?.Invoke();
     }
 }

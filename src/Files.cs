@@ -14,16 +14,16 @@ public static class Files
 
     public static bool New(Window owner)
     {
-        var d = new SaveFileDialog { Title = "Nuovo file di note", Filter = Filter, InitialDirectory = Folder, FileName = "Nuove note.md", OverwritePrompt = false };
+        var d = new SaveFileDialog { Title = L.T("Nuovo file di note"), Filter = Filter, InitialDirectory = Folder, FileName = L.T("Nuove note") + ".md", OverwritePrompt = false };
         if (d.ShowDialog(owner) != true) return false;
         return File.Exists(d.FileName) ? AskToOpen(owner, d.FileName) : Create(d.FileName);
     }
 
-    public static bool Create(string path) => App.Current.SaveNow() && App.Current.OpenStore(path, true, "# Appunti\n\n## Nuova nota\n");
+    public static bool Create(string path) => App.Current.SaveNow() && App.Current.OpenStore(path, true, $"# {L.T("Appunti")}\n\n## {L.T("Nuova nota")}\n");
 
     public static bool Open(Window owner)
     {
-        var d = new OpenFileDialog { Title = "Apri un file di note", Filter = Filter, InitialDirectory = Folder };
+        var d = new OpenFileDialog { Title = L.T("Apri un file di note"), Filter = Filter, InitialDirectory = Folder };
         return d.ShowDialog(owner) == true && Switch(d.FileName);
     }
 
@@ -31,7 +31,7 @@ public static class Files
     {
         if (!App.Current.SaveNow()) return false;
         if (File.Exists(path)) return App.Current.OpenStore(path, false);
-        MessageBox.Show("Non trovo più questo file:\n" + path, "SimpleNotes");
+        MessageBox.Show(L.T("Non trovo più questo file:") + "\n" + path, "SimpleNotes");
         App.Settings.Recent.Remove(path);
         App.Settings.Save();
         return false;
@@ -40,7 +40,7 @@ public static class Files
     /// <summary>Copies notes and pictures to a new place and goes on from there; the old file stays where it is.</summary>
     public static bool CopyTo(Window owner)
     {
-        var d = new SaveFileDialog { Title = "Copia le note in un altro posto", Filter = Filter, InitialDirectory = Folder, FileName = Path.GetFileName(Current), OverwritePrompt = false };
+        var d = new SaveFileDialog { Title = L.T("Copia le note in un altro posto"), Filter = Filter, InitialDirectory = Folder, FileName = Path.GetFileName(Current), OverwritePrompt = false };
         if (d.ShowDialog(owner) != true || !App.Current.SaveNow()) return false;
         if (File.Exists(d.FileName)) return AskToOpen(owner, d.FileName);
         try
@@ -53,7 +53,7 @@ public static class Files
     }
 
     static bool AskToOpen(Window owner, string path) =>
-        MessageBox.Show(owner, $"“{Path.GetFileName(path)}” esiste già. Lo apro così com'è, senza sovrascriverlo?", "SimpleNotes", MessageBoxButton.YesNo) == MessageBoxResult.Yes && Switch(path);
+        MessageBox.Show(owner, L.T("“{0}” esiste già. Lo apro così com'è, senza sovrascriverlo?", Path.GetFileName(path)), "SimpleNotes", MessageBoxButton.YesNo) == MessageBoxResult.Yes && Switch(path);
 
     public static void ShowInFolder()
     {

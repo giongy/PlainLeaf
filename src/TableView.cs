@@ -82,11 +82,11 @@ public sealed partial class TableView : StackPanel
             b.MouseLeftButtonDown += (_, e) => { e.Handled = true; act(); };
             bar.Children.Add(b);
         }
-        Button("+ riga", "Aggiunge una riga sotto quella attiva", () => InsertRow(_row + 1));
-        Button("+ colonna", "Aggiunge una colonna a destra di quella attiva", InsertColumn);
-        Button("− riga", "Elimina la riga attiva", RemoveRow);
-        Button("− colonna", "Elimina la colonna attiva", RemoveColumn);
-        Button("Elimina tabella", "Ctrl+Z nel testo per annullare", () => Deleted?.Invoke(this));
+        Button(L.T("+ riga"), L.T("Aggiunge una riga sotto quella attiva"), () => InsertRow(_row + 1));
+        Button(L.T("+ colonna"), L.T("Aggiunge una colonna a destra di quella attiva"), InsertColumn);
+        Button(L.T("− riga"), L.T("Elimina la riga attiva"), RemoveRow);
+        Button(L.T("− colonna"), L.T("Elimina la colonna attiva"), RemoveColumn);
+        Button(L.T("Elimina tabella"), L.T("Ctrl+Z nel testo per annullare"), () => Deleted?.Invoke(this));
         void ShowBar() => bar.Opacity = IsMouseOver || IsKeyboardFocusWithin ? 1 : 0;
         MouseEnter += (_, _) => ShowBar();
         MouseLeave += (_, _) => ShowBar();
@@ -210,7 +210,11 @@ public sealed partial class TableView : StackPanel
                 else { InsertRow(_rows.Count); FocusCell(_rows.Count - 1, 0); }
                 break;
             case Key.Enter when shift: // line break inside the cell, stored as <br>
-                box.TextArea.Selection.ReplaceSelectionWithText("\n");
+                using (box.Document.RunUpdate())
+                {
+                    box.SplitMarks();
+                    box.TextArea.Selection.ReplaceSelectionWithText("\n");
+                }
                 break;
             case Key.Enter when none:
             case Key.Down when none && box.CaretOnEdge(last: true):

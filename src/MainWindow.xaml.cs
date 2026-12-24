@@ -50,8 +50,13 @@ public partial class MainWindow : Window
         BookChanged();
     }
 
+    bool _discarded;
+    /// <summary>Really closes the window, to make it again in another language.</summary>
+    public void Discard() { _discarded = true; Close(); }
+
     protected override void OnClosing(CancelEventArgs e)
     {
+        if (_discarded) return;
         // The X keeps the program ready next to the clock; "Esci" in its menu really quits.
         e.Cancel = true;
         App.Current.SaveNow();
@@ -87,10 +92,10 @@ public partial class MainWindow : Window
             i.Click += (_, _) => act();
             menu.Items.Add(i);
         }
-        Add("Nuovo file…", "", () => Files.New(this));
-        Add("Apri file…", "Ctrl+O", () => Files.Open(this));
-        Add("Copia altrove…", "", () => Files.CopyTo(this), "Copia note e immagini in un altro posto e continua da lì");
-        Add("Mostra nella cartella", "", Files.ShowInFolder);
+        Add(L.T("Nuovo file…"), "", () => Files.New(this));
+        Add(L.T("Apri file…"), "Ctrl+O", () => Files.Open(this));
+        Add(L.T("Copia altrove…"), "", () => Files.CopyTo(this), L.T("Copia note e immagini in un altro posto e continua da lì"));
+        Add(L.T("Mostra nella cartella"), "", Files.ShowInFolder);
         menu.Items.Add(new Separator());
         foreach (var f in App.Settings.Recent.ToList())
         {
@@ -107,8 +112,8 @@ public partial class MainWindow : Window
         FileButton.Content = Path.GetFileNameWithoutExtension(App.Store.FilePath);
         FileButton.ToolTip = App.Store.FilePath;
         if (!ok)
-            ShowBar($"Non trovo il file delle note: {App.Store.FilePath}. Se è su OneDrive, forse non è ancora sincronizzato.",
-                ("Scegli file…", () => Files.Open(this)), ("Crealo", () => { HideBar(); App.Current.OpenStore(App.Store.FilePath, true); }));
+            ShowBar(L.T("Non trovo il file delle note: {0}. Se è su OneDrive, forse non è ancora sincronizzato.", App.Store.FilePath),
+                (L.T("Scegli file…"), () => Files.Open(this)), (L.T("Crealo"), () => { HideBar(); App.Current.OpenStore(App.Store.FilePath, true); }));
         if (_note != null && Book.FolderOf(_note) != null)
         {
             if (Editor.Text != _note.Body && Notebook.ToFile(Editor.Text) != Notebook.ToFile(_note.Body)) Editor.UpdateText(_note.Body);
@@ -190,7 +195,7 @@ public partial class MainWindow : Window
             RefreshTree();
             return;
         }
-        ShowBar($"La nota “{link}” non esiste.", ("Creala", () =>
+        ShowBar(L.T("La nota “{0}” non esiste.", link), (L.T("Creala"), () =>
         {
             HideBar();
             NewNote(_note != null ? Book.FolderOf(_note) : null, link);
@@ -233,7 +238,7 @@ public partial class MainWindow : Window
         public object ConvertBack(object v, Type t, object p, System.Globalization.CultureInfo c) => throw new NotSupportedException();
     }
 
-    static FrameworkElement NoteHeader(Note n) => Header("\uE8A5", OrElse(n.Title, "Senza titolo"), false);
+    static FrameworkElement NoteHeader(Note n) => Header("\uE8A5", OrElse(n.Title, L.T("Senza titolo")), false);
 
     string[] Terms => Search.Text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
 
@@ -254,14 +259,14 @@ public partial class MainWindow : Window
         {
             var notes = f.Notes.Where(n => !filtering || Matches(f, n, terms)).ToList();
             if (filtering && notes.Count == 0) continue;
-            var fi = new TreeViewItem { Tag = f, IsExpanded = filtering || f.Expanded, Header = Header("\uE8B7", OrElse(f.Name, "Senza cartella"), true, notes.Count.ToString()) };
-            System.Windows.Automation.AutomationProperties.SetName(fi, OrElse(f.Name, "Senza cartella"));
+            var fi = new TreeViewItem { Tag = f, IsExpanded = filtering || f.Expanded, Header = Header("\uE8B7", OrElse(f.Name, L.T("Senza cartella")), true, notes.Count.ToString()) };
+            System.Windows.Automation.AutomationProperties.SetName(fi, OrElse(f.Name, L.T("Senza cartella")));
             fi.Expanded += (_, e) => { if (e.Source == fi && !filtering) f.Expanded = true; };
             fi.Collapsed += (_, e) => { if (e.Source == fi && !filtering) f.Expanded = false; };
             foreach (var n in notes)
             {
                 var ni = new TreeViewItem { Tag = n, Header = NoteHeader(n) };
-                System.Windows.Automation.AutomationProperties.SetName(ni, OrElse(n.Title, "Senza titolo"));
+                System.Windows.Automation.AutomationProperties.SetName(ni, OrElse(n.Title, L.T("Senza titolo")));
                 fi.Items.Add(ni);
             }
             Tree.Items.Add(fi);
@@ -334,6 +339,7 @@ public partial class MainWindow : Window
     void Shortcuts(object sender, KeyEventArgs e)
     {
         var mod = Keyboard.Modifiers;
+        if (e.Key == Key.Escape && _help is { IsOpen: true }) { _help.IsOpen = false; e.Handled = true; return; }
         if (mod == ModifierKeys.Control && e.Key == Key.N) NewNote(SelectedFolder);
         else if (mod == (ModifierKeys.Control | ModifierKeys.Shift) && e.Key == Key.N) NewFolder();
         else if (mod == ModifierKeys.Control && e.Key == Key.O) Files.Open(this);
@@ -354,12 +360,12 @@ public partial class MainWindow : Window
         RefreshTags();
     }
 
-    public void NewNote(Folder? folder, string title = "Nuova nota")
+    public void NewNote(Folder? folder, string? title = null)
     {
         if (!App.Store.Available) return;
         ClearFilter();
-        if (folder == null) Book.Folders.Add(folder = new Folder { Name = "Appunti" });
-        var note = new Note { Title = title };
+        if (folder == null) Book.Folders.Add(folder = new Folder { Name = L.T("Appunti") });
+        var note = new Note { Title = title ?? L.T("Nuova nota") };
         folder.Notes.Insert(0, note);
         folder.Expanded = true;
         App.Current.Touch();
@@ -371,7 +377,7 @@ public partial class MainWindow : Window
 
     void NewFolder()
     {
-        if (!App.Store.Available || Prompt.Ask(this, "Nuova cartella", "") is not { Length: > 0 } name) return;
+        if (!App.Store.Available || Prompt.Ask(this, L.T("Nuova cartella"), "") is not { Length: > 0 } name) return;
         ClearFilter();
         var f = new Folder { Name = name };
         Book.Folders.Add(f);
@@ -382,7 +388,7 @@ public partial class MainWindow : Window
     void Rename(object? target)
     {
         if (target is Note n) { Open(n); TitleBox.Focus(); TitleBox.SelectAll(); }
-        else if (target is Folder f && Prompt.Ask(this, "Rinomina cartella", f.Name) is { Length: > 0 } name)
+        else if (target is Folder f && Prompt.Ask(this, L.T("Rinomina cartella"), f.Name) is { Length: > 0 } name)
         {
             f.Name = name;
             App.Current.Touch();
@@ -397,7 +403,7 @@ public partial class MainWindow : Window
             int at = folder.Notes.IndexOf(n);
             folder.Notes.Remove(n);
             AfterDelete(n);
-            ShowBar($"Nota “{OrElse(n.Title, "Senza titolo")}” eliminata.", ("Annulla", () =>
+            ShowBar(L.T("Nota “{0}” eliminata.", OrElse(n.Title, L.T("Senza titolo"))), (L.T("Annulla"), () =>
             {
                 // The folder object may be gone after a sync: look it up again.
                 var back = Book.Folders.Contains(folder) ? folder : Book.Folders.Find(x => x.Name == folder.Name);
@@ -411,7 +417,7 @@ public partial class MainWindow : Window
             int at = Book.Folders.IndexOf(f);
             Book.Folders.Remove(f);
             AfterDelete(f.Notes.Contains(_note!) ? _note : null);
-            ShowBar($"Cartella “{OrElse(f.Name, "Senza cartella")}” eliminata ({f.Notes.Count} note).", ("Annulla", () =>
+            ShowBar(L.T("Cartella “{0}” eliminata ({1} note).", OrElse(f.Name, L.T("Senza cartella")), f.Notes.Count), (L.T("Annulla"), () =>
             {
                 Book.Folders.Insert(Math.Min(at, Book.Folders.Count), f);
                 Restored(f.Notes.FirstOrDefault());
@@ -478,19 +484,19 @@ public partial class MainWindow : Window
         switch (item?.Tag)
         {
             case Folder f:
-                Add("Nuova nota", "Ctrl+N", () => NewNote(f));
-                Add("Rinomina", "Ctrl+R", () => Rename(f));
-                Add("Elimina", "Canc", () => Delete(f));
+                Add(L.T("Nuova nota"), "Ctrl+N", () => NewNote(f));
+                Add(L.T("Rinomina"), "Ctrl+R", () => Rename(f));
+                Add(L.T("Elimina"), L.T("Canc"), () => Delete(f));
                 break;
             case Note n:
-                Add("Rinomina", "Ctrl+R", () => Rename(n));
-                var move = new MenuItem { Header = "Sposta in" };
-                foreach (var f in Book.Folders.Where(f => !f.Notes.Contains(n))) Add(OrElse(f.Name, "Senza cartella"), "", () => MoveTo(n, f, 0), move);
+                Add(L.T("Rinomina"), "Ctrl+R", () => Rename(n));
+                var move = new MenuItem { Header = L.T("Sposta in") };
+                foreach (var f in Book.Folders.Where(f => !f.Notes.Contains(n))) Add(OrElse(f.Name, L.T("Senza cartella")), "", () => MoveTo(n, f, 0), move);
                 if (move.Items.Count > 0) menu.Items.Add(move);
-                Add("Elimina", "Canc", () => Delete(n));
+                Add(L.T("Elimina"), L.T("Canc"), () => Delete(n));
                 break;
             default:
-                Add("Nuova cartella", "Ctrl+Shift+N", NewFolder);
+                Add(L.T("Nuova cartella"), "Ctrl+Shift+N", NewFolder);
                 break;
         }
         menu.PlacementTarget = Tree;
@@ -570,7 +576,7 @@ public partial class MainWindow : Window
         var copy = App.Store.ConflictCopies().FirstOrDefault(c => !_ignoredCopies.Contains(c) && !App.Settings.Recent.Contains(c, StringComparer.OrdinalIgnoreCase)); // a file opened on purpose is not a copy
         if (copy == null) return;
         _ignoredCopies.Add(copy);
-        ShowBar($"C'è un'altra copia delle note, forse creata da OneDrive: {Path.GetFileName(copy)}. La unisco? Le note diverse vengono tenute entrambe e la copia va nel Cestino.", ("Unisci", () =>
+        ShowBar(L.T("C'è un'altra copia delle note, forse creata da OneDrive: {0}. La unisco? Le note diverse vengono tenute entrambe e la copia va nel Cestino.", Path.GetFileName(copy)), (L.T("Unisci"), () =>
         {
             HideBar();
             try { App.Store.Absorb(copy); }
@@ -582,6 +588,11 @@ public partial class MainWindow : Window
 
     void OpenSettings(object sender, RoutedEventArgs e)
     {
-        if (new SettingsWindow { Owner = this }.ShowDialog() == true && App.Store.Available) { HideBar(); BookChanged(); }
+        var s = new SettingsWindow { Owner = this };
+        if (s.ShowDialog() == true && App.Store.Available) { HideBar(); BookChanged(); }
+        if (s.LanguageChanged) App.Current.ChangeLanguage();
     }
+
+    HelpPopup? _help;
+    void HelpClick(object sender, RoutedEventArgs e) => (_help ??= new HelpPopup(HelpButton)).Toggle(ActualHeight - 130);
 }

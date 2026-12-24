@@ -1,4 +1,5 @@
 // Run with: dotnet run --project tests
+using System.Text.RegularExpressions;
 using SimpleNotes;
 
 int failed = 0, passed = 0;
@@ -94,6 +95,34 @@ for (int round = 0; round < 3000; round++)
     foreach (var s in fresh) if (!r.Contains(s)) { Eq("contains " + s, $"BASE\n{bs}\nMINE\n{ms}\nTHEIRS\n{ts}\nRESULT\n{r}", "random merge"); round = 9999; break; }
 }
 passed++;
+
+// ---- languages
+string Here([System.Runtime.CompilerServices.CallerFilePath] string p = "") => Path.GetDirectoryName(p)!;
+string Holes(string s) => string.Join(",", Regex.Matches(s, @"\{\d\}").Select(m => m.Value).Distinct().Order());
+foreach (var (it, t) in L.Texts) Eq(true, t.Length == 3 && t.All(x => x.Trim() != "" && Holes(x) == Holes(it)), "translated in 3 languages: " + it);
+var used = new HashSet<string>();
+foreach (var f in Directory.GetFiles(Path.Combine(Here(), "..", "src"), "*.*").Where(f => Path.GetExtension(f) is ".cs" or ".xaml" && Path.GetFileName(f) != "Strings.cs"))
+    foreach (var line in File.ReadLines(f).Where(l => !l.TrimStart().StartsWith("//")))
+    {
+        foreach (Match m in Regex.Matches(line, """L\.T\("((?:[^"\\]|\\.)*)"|\{l:T '([^']*)'\}"""))
+        {
+            string key = m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value;
+            used.Add(key);
+            Eq(true, L.Texts.ContainsKey(key), "in the table: " + key);
+        }
+        if (Path.GetFileName(f) is "Theme.cs" or "Settings.cs" or "Store.cs") continue;
+        foreach (Match m in Regex.Matches(Regex.Replace(line, @"\s// .*", ""), """(?<!L\.T\()"((?:[^"\\]|\\.)*)"|="([^"{]+)" """.TrimEnd()))
+            Eq(false, m.Value.Trim('=', '"') is var s && s is not ("Link" or "auto") && L.Texts.ContainsKey(s), $"{Path.GetFileName(f)}: written without L.T: {m.Value}");
+    }
+Eq("", string.Join(" / ", L.Texts.Keys.Where(k => !used.Contains(k) && k is not ("auto" or "chiaro" or "seppia" or "menta" or "scuro" or "grafite" or "blu notte" or "foresta"))), "texts no longer used");
+foreach (var code in L.Codes)
+{
+    L.Use(code);
+    var first = Notebook.Parse(L.Welcome);
+    Eq("1,1", $"{first.Folders.Count},{first.Folders[0].Notes.Count}", "welcome note: " + code);
+    Eq(L.Welcome, first.Serialize(), "welcome note is already in the app's own format: " + code);
+}
+L.Use("it");
 
 // ---- store
 string dir = Directory.CreateTempSubdirectory("sn-test").FullName, file = Path.Combine(dir, "Note.md");

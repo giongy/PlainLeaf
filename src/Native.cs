@@ -35,6 +35,15 @@ public sealed class Native : IDisposable
         return icon != IntPtr.Zero ? icon : From(LoadLibraryEx(System.IO.Path.Combine(AppContext.BaseDirectory, "SimpleNotes.dll"), IntPtr.Zero, 2));
     }
 
+    /// <summary>Colours of a title bar; Windows 10 ignores them.</summary>
+    public static void Caption(IntPtr window, System.Windows.Media.Color back, System.Windows.Media.Color text)
+    {
+        if (window == IntPtr.Zero) return;
+        int b = back.R | back.G << 8 | back.B << 16, t = text.R | text.G << 8 | text.B << 16;
+        DwmSetWindowAttribute(window, 35, ref b, 4);
+        DwmSetWindowAttribute(window, 36, ref t, 4);
+    }
+
     public void ShowTray() => Shell_NotifyIcon(0, ref _icon);
 
     public void Focus() => SetForegroundWindow(_wnd.Handle);
@@ -101,6 +110,7 @@ public sealed class Native : IDisposable
         public ushort fFlags; public int fAnyOperationsAborted; public IntPtr hNameMappings; [MarshalAs(UnmanagedType.LPWStr)] public string? lpszProgressTitle;
     }
 
+    [DllImport("dwmapi")] static extern int DwmSetWindowAttribute(IntPtr h, int attribute, ref int value, int size);
     [DllImport("shell32", CharSet = CharSet.Unicode)] static extern bool Shell_NotifyIcon(int msg, ref NotifyIconData data);
     [DllImport("shell32", CharSet = CharSet.Unicode)] static extern int SHFileOperation(ref FileOp op);
     [DllImport("user32", CharSet = CharSet.Unicode)] static extern uint RegisterWindowMessage(string s);

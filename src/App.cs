@@ -35,6 +35,7 @@ public class App : Application
     public void Begin(bool tray)
     {
         Settings = Settings.Load();
+        UseLanguage();
         Theme.Apply(Settings.Theme);
         SystemEvents.UserPreferenceChanged += (_, e) =>
         {
@@ -58,13 +59,13 @@ public class App : Application
         {
             e.Handled = true;
             SaveNow();
-            MessageBox.Show("Si è verificato un errore, ma le note sono state salvate.\n\n" + e.Exception.Message, "SimpleNotes");
+            MessageBox.Show(L.T("Si è verificato un errore, ma le note sono state salvate.") + "\n\n" + e.Exception.Message, "SimpleNotes");
         };
 
         if (!tray) ShowMain();
         // Started with Windows: prepare the window while the PC is idle, so the first click is instant.
         else Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () => { Main_(); Quick(); });
-        if (bad != "") Main_().ShowBar($"Scorciatoia già usata da un altro programma: {bad}. Puoi cambiarla nelle impostazioni.");
+        if (bad != "") Main_().ShowBar(L.T("Scorciatoia già usata da un altro programma: {0}. Puoi cambiarla nelle impostazioni.", bad));
     }
 
     MainWindow Main_() => _main ??= new MainWindow();
@@ -76,6 +77,28 @@ public class App : Application
         w.Show();
         if (w.WindowState == WindowState.Minimized) w.WindowState = WindowState.Normal;
         w.Activate();
+    }
+
+    static void UseLanguage()
+    {
+        L.Use(Settings.Language);
+        Store.ConflictLabel = L.T("conflitto");
+    }
+
+    /// <summary>Another language: the windows are made again, on the same note.</summary>
+    public void ChangeLanguage()
+    {
+        SaveNow();
+        UseLanguage();
+        string draft = _quick?.Editor.Text ?? "";
+        _quick?.Discard();
+        _quick = null;
+        if (draft != "") Quick().Editor.SetText(draft);
+        if (_main is not { } old) return;
+        old.RememberState();
+        _main = null;
+        ShowMain();
+        old.Discard();
     }
 
     public void ShowQuick() => Quick().Open();
@@ -91,20 +114,20 @@ public class App : Application
             i.Click += (_, _) => act();
             menu.Items.Add(i);
         }
-        Add("Apri", Settings.OpenKey, ShowMain);
-        Add("Nota rapida", Settings.QuickKey, ShowQuick);
-        var auto = new MenuItem { Header = "Avvia con Windows", IsCheckable = true, IsChecked = Settings.AutoStart };
+        Add(L.T("Apri"), Settings.OpenKey, ShowMain);
+        Add(L.T("Nota rapida"), Settings.QuickKey, ShowQuick);
+        var auto = new MenuItem { Header = L.T("Avvia con Windows"), IsCheckable = true, IsChecked = Settings.AutoStart };
         auto.Click += (_, _) => Settings.AutoStart = auto.IsChecked;
         menu.Items.Add(auto);
         menu.Items.Add(new Separator());
-        Add("Esci", "", Quit);
+        Add(L.T("Esci"), "", Quit);
         _native!.Focus(); // otherwise the menu would not close when clicking elsewhere
         menu.IsOpen = true;
     }
 
     public void Quit()
     {
-        if (!SaveNow() && MessageBox.Show("Non riesco a salvare le ultime modifiche. Uscire lo stesso?", "SimpleNotes", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+        if (!SaveNow() && MessageBox.Show(L.T("Non riesco a salvare le ultime modifiche. Uscire lo stesso?"), "SimpleNotes", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
         _main?.RememberState();
         Settings.Save();
         _native?.Dispose();
@@ -114,30 +137,10 @@ public class App : Application
 
     // ---------- storage ----------
 
-    const string Welcome = """
-        # Appunti
-
-        ## Benvenuto
-
-        Tutto quello che vedi sta in **un solo file** Markdown: **#** è una cartella, **##** è una nota.
-
-        - [x] Aprire SimpleNotes
-        - [ ] Scrivere **/** su una riga vuota per il menu
-        - [ ] Provare la nota rapida
-
-        | Tasto | Cosa fa |
-        | --- | --- |
-        | Ctrl+N | nuova nota |
-        | Ctrl+F | cerca |
-        | Ctrl+B / Ctrl+I | grassetto / corsivo |
-
-        Scrivi un'etichetta come #esempio per ritrovare la nota dalla barra a sinistra.
-        """;
-
     public bool OpenStore(string path, bool create, string? initial = null)
     {
         var next = new Store(path, Path.Combine(Settings.Home, "backup"));
-        try { next.Open(create, initial ?? Welcome + "\n"); }
+        try { next.Open(create, initial ?? L.Welcome); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             if (Store != null) { MessageBox.Show(e.Message, "SimpleNotes"); return false; }
@@ -176,7 +179,7 @@ public class App : Application
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             _retrying = true;
-            _main?.ShowBar("Non riesco a salvare, riprovo tra poco: " + e.Message);
+            _main?.ShowBar(L.T("Non riesco a salvare, riprovo tra poco: {0}", e.Message));
             _save.Interval = TimeSpan.FromSeconds(3);
             _save.Start();
             return false;
@@ -201,6 +204,6 @@ public class App : Application
 
     void Report(int conflicts)
     {
-        if (conflicts > 0) _main?.ShowBar("Una nota era stata modificata anche su un altro dispositivo: ho tenuto entrambe le versioni (cerca “conflitto”).");
+        if (conflicts > 0) _main?.ShowBar(L.T("Una nota era stata modificata anche su un altro dispositivo: ho tenuto entrambe le versioni (cerca “{0}”).", L.T("conflitto")));
     }
 }

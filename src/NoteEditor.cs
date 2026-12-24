@@ -129,8 +129,9 @@ public sealed partial class NoteEditor : TextEditor
     {
         TextArea.Caret.CaretBrush = Theme.Get("Fg");
         TextArea.SelectionForeground = null;
-        TextArea.SelectionBrush = new SolidColorBrush(Theme.Dark ? Color.FromArgb(110, 94, 129, 172) : Color.FromArgb(90, 94, 129, 172));
-        TextArea.TextView.LinkTextForegroundBrush = Theme.Get("Accent");
+        var accent = ((SolidColorBrush)Theme.Get("Accent")).Color;
+        TextArea.SelectionBrush = new SolidColorBrush(Color.FromArgb((byte)(Theme.Dark ? 90 : 60), accent.R, accent.G, accent.B));
+        TextArea.TextView.LinkTextForegroundBrush = Theme.Get("Link");
         TextArea.TextView.Redraw();
     }
 
@@ -390,7 +391,7 @@ public sealed partial class NoteEditor : TextEditor
     {
         var img = new Image { Stretch = Stretch.Uniform, StretchDirection = StretchDirection.DownOnly, MaxHeight = 700, HorizontalAlignment = HorizontalAlignment.Left };
         img.MaxWidth = Math.Min(TableWidth - 8, int.TryParse(m.Groups["w"].Value, out int w) ? Math.Max(w, 20) : double.MaxValue);
-        var host = new Border { Child = img, Margin = new Thickness(0, 4, 4, 4), Cursor = Cursors.Hand, Background = Brushes.Transparent, ToolTip = "Doppio clic per aprirla, clic destro per la dimensione" };
+        var host = new Border { Child = img, Margin = new Thickness(0, 4, 4, 4), Cursor = Cursors.Hand, Background = Brushes.Transparent, ToolTip = L.T("Doppio clic per aprirla, clic destro per la dimensione") };
         if (Images.TryGet(file, out var ready)) Show(ready);
         else _ = LoadPicture();
 
@@ -398,7 +399,7 @@ public sealed partial class NoteEditor : TextEditor
         void Show(ImageSource? source)
         {
             if (source != null) { img.Source = source; return; }
-            var missing = new TextBlock { Text = "Immagine non trovata: " + System.IO.Path.GetFileName(file), FontSize = 13 };
+            var missing = new TextBlock { Text = L.T("Immagine non trovata: {0}", System.IO.Path.GetFileName(file)), FontSize = 13 };
             missing.SetResourceReference(TextBlock.ForegroundProperty, "Dim");
             host.Child = missing;
         }
@@ -421,11 +422,11 @@ public sealed partial class NoteEditor : TextEditor
         host.MouseRightButtonDown += (_, e) => e.Handled = true;
         var menu = new ContextMenu();
         void Add(string text, Action act) { var i = new MenuItem { Header = text }; i.Click += (_, _) => act(); menu.Items.Add(i); }
-        foreach (var (name, width) in new[] { ("Piccola", "|200"), ("Media", "|400"), ("Grande", "|700"), ("Dimensione originale", "") })
+        foreach (var (name, width) in new[] { (L.T("Piccola"), "|200"), (L.T("Media"), "|400"), (L.T("Grande"), "|700"), (L.T("Dimensione originale"), "") })
             Add(name, () => Replace($"![{m.Groups["alt"].Value}{width}]({m.Groups["img"].Value})"));
         menu.Items.Add(new Separator());
-        Add("Apri", Open);
-        Add("Togli dalla nota", () => Replace(""));
+        Add(L.T("Apri"), Open);
+        Add(L.T("Togli dalla nota"), () => Replace(""));
         host.ContextMenu = menu;
         return host;
     }
@@ -438,7 +439,7 @@ public sealed partial class NoteEditor : TextEditor
             if (data == null || !App.Store.Available || Images.From(data) is not { } text) return false;
             TextArea.Selection.ReplaceSelectionWithText(text);
         }
-        catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException) { MessageBox.Show("Non riesco a salvare l'immagine: " + e.Message, "SimpleNotes"); }
+        catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException) { MessageBox.Show(L.T("Non riesco a salvare l'immagine: {0}", e.Message), "SimpleNotes"); }
         return true;
     }
 
@@ -450,7 +451,7 @@ public sealed partial class NoteEditor : TextEditor
 
     void ChoosePicture()
     {
-        var d = new Microsoft.Win32.OpenFileDialog { Filter = "Immagini|*.png;*.jpg;*.jpeg;*.gif;*.bmp;*.webp;*.tif;*.tiff", Multiselect = true };
+        var d = new Microsoft.Win32.OpenFileDialog { Filter = L.T("Immagini") + "|*.png;*.jpg;*.jpeg;*.gif;*.bmp;*.webp;*.tif;*.tiff", Multiselect = true };
         if (d.ShowDialog(Window.GetWindow(this)) == true) InsertPictures(new DataObject(DataFormats.FileDrop, d.FileNames));
         TextArea.Focus();
     }
@@ -667,12 +668,12 @@ public sealed partial class NoteEditor : TextEditor
                 {
                     var shown = m.Groups["wt"].Success ? m.Groups["wt"] : m.Groups["w"];
                     Paint(at, m.Length, "Dim");
-                    Paint(from + shown.Index, shown.Length, "Accent", FontWeights.SemiBold);
+                    Paint(from + shown.Index, shown.Length, "Link", FontWeights.SemiBold);
                 }
                 else if (m.Groups["u"].Success)
                 {
                     Paint(at, m.Length, "Dim");
-                    Paint(from + m.Groups["lt"].Index, m.Groups["lt"].Length, "Accent", deco: TextDecorations.Underline);
+                    Paint(from + m.Groups["lt"].Index, m.Groups["lt"].Length, "Link", deco: TextDecorations.Underline);
                 }
                 else
                 {
@@ -710,7 +711,7 @@ public sealed partial class NoteEditor : TextEditor
         var key = e.Key == Key.System ? e.SystemKey : e.Key;
         if (mod == ModifierKeys.None && key is Key.Back or Key.Delete) e.Handled = mod == ModifierKeys.None && DeleteVisible(key == Key.Back);
         else if (_cell && (key is Key.Enter or Key.Tab or Key.Up or Key.Down || mod == ModifierKeys.Control && key is >= Key.D0 and <= Key.D4)) return; // the table moves between cells
-        else if (mod == ModifierKeys.None && key == Key.Enter) e.Handled = ContinueList();
+        else if (mod is ModifierKeys.None or ModifierKeys.Shift && key == Key.Enter) e.Handled = NewLine();
         else if (mod is ModifierKeys.None or ModifierKeys.Shift && key == Key.Tab) e.Handled = IndentList(mod == ModifierKeys.Shift);
         else if (mod == ModifierKeys.None && key is Key.Up or Key.Down) e.Handled = EnterTable(key == Key.Down);
         else if (mod == ModifierKeys.Control && key == Key.B) { Wrap("**"); e.Handled = true; }
@@ -719,7 +720,7 @@ public sealed partial class NoteEditor : TextEditor
         else if (mod == ModifierKeys.Control && key is >= Key.D0 and <= Key.D4) { SetHeading(key - Key.D0); e.Handled = true; }
         else if (mod == ModifierKeys.Control && key == Key.H) { Wrap("=="); e.Handled = true; }
         else if (mod == ModifierKeys.Control && key == Key.V || mod == ModifierKeys.Shift && key == Key.Insert) e.Handled = InsertPictures(ClipboardData());
-        else if (mod == ModifierKeys.Control && key == Key.E) { Wrap("`"); e.Handled = true; }
+        else if (mod == ModifierKeys.Control && key == Key.E) { Code(); e.Handled = true; }
     }
 
     void BuildMenu()
@@ -732,15 +733,15 @@ public sealed partial class NoteEditor : TextEditor
             if (needsSelection) menu.Opened += (_, _) => i.IsEnabled = SelectionLength > 0;
             menu.Items.Add(i);
         }
-        Add("Taglia", "Ctrl+X", Cut, true);
-        Add("Copia", "Ctrl+C", Copy, true);
-        Add("Incolla", "Ctrl+V", () => { if (!InsertPictures(ClipboardData())) Paste(); });
+        Add(L.T("Taglia"), "Ctrl+X", Cut, true);
+        Add(L.T("Copia"), "Ctrl+C", Copy, true);
+        Add(L.T("Incolla"), "Ctrl+V", () => { if (!InsertPictures(ClipboardData())) Paste(); });
         menu.Items.Add(new Separator());
-        Add("Evidenzia", "Ctrl+H", () => Wrap("=="), true);
-        Add("Grassetto", "Ctrl+B", () => Wrap("**"), true);
-        Add("Corsivo", "Ctrl+I", () => Wrap("*"), true);
-        Add("Barrato", "", () => Wrap("~~"), true);
-        Add("Codice", "Ctrl+E", () => Wrap("`"), true);
+        Add(L.T("Evidenzia"), "Ctrl+H", () => Wrap("=="), true);
+        Add(L.T("Grassetto"), "Ctrl+B", () => Wrap("**"), true);
+        Add(L.T("Corsivo"), "Ctrl+I", () => Wrap("*"), true);
+        Add(L.T("Barrato"), "", () => Wrap("~~"), true);
+        Add(L.T("Codice"), "Ctrl+E", Code, true);
         TextArea.ContextMenu = menu; // not on the editor: table cells keep their own
     }
 
@@ -882,6 +883,20 @@ public sealed partial class NoteEditor : TextEditor
 
     [GeneratedRegex(@"^\s*(?:#{1,6}\s+|(?:>\s?)+|(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?)?")] private static partial Regex PrefixRx();
 
+    /// <summary>Code: inside the line, or a block when several lines are selected.</summary>
+    public void Code()
+    {
+        DocumentLine first = Document.GetLineByOffset(SelectionStart), last = Document.GetLineByOffset(SelectionStart + SelectionLength);
+        if (last != first && last.Offset == SelectionStart + SelectionLength) last = last.PreviousLine; // only its start is selected
+        bool already = Enumerable.Range(first.LineNumber, last.LineNumber - first.LineNumber + 1).Any(IsCode);
+        if (first == last || _cell || InTableCell || already) { Wrap("`"); return; }
+        string text = Document.GetText(first.Offset, last.EndOffset - first.Offset), fence = "```";
+        while (text.Contains(fence)) fence += "`";
+        int at = first.Offset;
+        Document.Replace(at, text.Length, fence + "\n" + text + "\n" + fence);
+        Select(at + fence.Length + 1, text.Length);
+    }
+
     public void Wrap(string mark)
     {
         if (FocusedCell is { } cell) { cell.Wrap(mark); return; }
@@ -978,7 +993,7 @@ public sealed partial class NoteEditor : TextEditor
         if (sel.Contains('\n')) return;
         bool url = Uri.TryCreate(sel, UriKind.Absolute, out var u) && u.Scheme is "http" or "https";
         int at = SelectionStart;
-        string text = url ? "testo" : sel == "" ? "testo" : sel, address = url ? sel : "https://";
+        string text = url ? L.T("testo") : sel == "" ? L.T("testo") : sel, address = url ? sel : "https://";
         Document.Replace(at, SelectionLength, $"[{text}]({address})");
         // Leave selected the part still to be written.
         if (url || sel == "") Select(at + 1, text.Length); else Select(at + text.Length + 3, address.Length);
@@ -1012,7 +1027,7 @@ public sealed partial class NoteEditor : TextEditor
         var line = Document.GetLineByOffset(CaretOffset);
         if (IsCode(line.LineNumber)) return;
         string Row(string cell) => "|" + string.Concat(Enumerable.Repeat($" {cell} |", cols)) + "\n";
-        string table = "|" + string.Concat(Enumerable.Range(1, cols).Select(c => $" Colonna {c} |")) + "\n" + Row("---") + string.Concat(Enumerable.Repeat(Row(""), Math.Max(1, rows - 1)));
+        string table = "|" + string.Concat(Enumerable.Range(1, cols).Select(c => $" {L.T("Colonna {0}", c)} |")) + "\n" + Row("---") + string.Concat(Enumerable.Repeat(Row(""), Math.Max(1, rows - 1)));
         bool blank = string.IsNullOrWhiteSpace(Document.GetText(line));
         // Blank lines around it, or Markdown readers glue it to the nearby text.
         string before = !blank ? "\n\n" : line.PreviousLine is { Length: > 0 } ? "\n" : "";
@@ -1024,6 +1039,58 @@ public sealed partial class NoteEditor : TextEditor
     }
 
     [GeneratedRegex(@"^(\s*)(?:([-*+])|(\d+)([.)]))(\s+)(\[[ xX]\]\s+)?")] private static partial Regex ItemRx();
+
+    /// <summary>
+    /// Before a new line: marks cannot span lines. At the edge of a formatted piece the caret steps out of its hidden signs;
+    /// in the middle the piece is closed here and opened again after the caret. Links are never cut.
+    /// Returns true when the text has changed.
+    /// </summary>
+    public bool SplitMarks()
+    {
+        if (_raw) return false;
+        bool changed = SelectionLength > 0 && DeleteVisible(true);
+        var line = Document.GetLineByOffset(CaretOffset);
+        if (SelectionLength > 0 || IsCode(line.LineNumber) || InTable(line)) return changed;
+        string s = Document.GetText(line);
+        var spans = Spans(s);
+        int at = CaretOffset - line.Offset;
+        // A space left at the end of a piece would make its marks invalid in the file.
+        while (at > 0 && char.IsWhiteSpace(s[at - 1]) && spans.Exists(x => x.Mark != "link" && x.InnerEnd == at && x.InnerStart < at - 1))
+        {
+            Document.Remove(line.Offset + --at, 1);
+            s = s.Remove(at, 1);
+            spans = Spans(s);
+            changed = true;
+        }
+        for (int before = -1; before != at;)
+        {
+            before = at;
+            foreach (var x in spans)
+                if (x.Start < at && at <= x.InnerStart) at = x.Start;
+                else if (at < x.End && (at >= x.InnerEnd || x.Mark == "link" && at > x.Start)) at = x.End;
+        }
+        CaretOffset = line.Offset + at;
+        var cut = spans.Where(x => x.Start < at && at < x.End).OrderBy(x => x.Start).ToList();
+        if (cut.Count == 0) return changed;
+        int from = at, to = at; // a mark next to a space would not count
+        while (char.IsWhiteSpace(s[from - 1])) from--;
+        while (char.IsWhiteSpace(s[to])) to++;
+        string close = string.Concat(Enumerable.Reverse(cut).Select(x => s[x.InnerEnd..x.End])), open = string.Concat(cut.Select(x => s[x.Start..x.InnerStart]));
+        Document.Replace(line.Offset + from, to - from, close + open);
+        CaretOffset = line.Offset + from + close.Length;
+        return true;
+    }
+
+    bool NewLine()
+    {
+        using (Document.RunUpdate()) // one step for Ctrl+Z
+        {
+            bool split = SplitMarks();
+            if (Keyboard.Modifiers == ModifierKeys.None && ContinueList()) return true;
+            if (split) TextArea.PerformTextInput("\n");
+            return split;
+        }
+    }
 
     public bool ContinueList()
     {
@@ -1067,21 +1134,21 @@ public sealed partial class NoteEditor : TextEditor
 
     sealed record SlashItem(string Label, string Keywords, string Insert, int Caret = -1);
 
-    static readonly SlashItem[] Items =
+    static SlashItem[] Items =>
     [
-        new("Titolo 1", "h1 • titolo • grande", "# "),
-        new("Titolo 2", "h2 • titolo • sezione", "## "),
-        new("Titolo 3", "h3 • titolo • paragrafo", "### "),
-        new("Elenco puntato", "lista • punti • ul", "- "),
-        new("Elenco numerato", "lista • numeri • ol", "1. "),
-        new("Cose da fare", "todo • attività • casella • spunta", "- [ ] "),
-        new("Tabella", "table • griglia • righe • colonne", "{tab}"),
-        new("Immagine", "foto • figura • screenshot", "{img}"),
-        new("Link a una nota", "collegamento • wikilink", "[["),
-        new("Citazione", "quote • nota", "> "),
-        new("Blocco di codice", "code • snippet", "```\n\n```\n", 4),
-        new("Linea divisoria", "separatore • hr", "---\n"),
-        new("Data di oggi", "oggi • giorno • date", "{data}"),
+        new(L.T("Titolo {0}", 1), L.T("h1 • titolo • grande"), "# "),
+        new(L.T("Titolo {0}", 2), L.T("h2 • titolo • sezione"), "## "),
+        new(L.T("Titolo {0}", 3), L.T("h3 • titolo • paragrafo"), "### "),
+        new(L.T("Elenco puntato"), L.T("lista • punti • ul"), "- "),
+        new(L.T("Elenco numerato"), L.T("lista • numeri • ol"), "1. "),
+        new(L.T("Cose da fare"), L.T("todo • attività • casella • spunta"), "- [ ] "),
+        new(L.T("Tabella"), L.T("table • griglia • righe • colonne"), "{tab}"),
+        new(L.T("Immagine"), L.T("foto • figura • screenshot"), "{img}"),
+        new(L.T("Link a una nota"), L.T("collegamento • wikilink"), "[["),
+        new(L.T("Citazione"), L.T("quote • nota"), "> "),
+        new(L.T("Blocco di codice"), L.T("code • snippet"), "```\n\n```\n", 4),
+        new(L.T("Linea divisoria"), L.T("separatore • hr"), "---\n"),
+        new(L.T("Data di oggi"), L.T("oggi • giorno • date"), "{data}"),
     ];
 
     readonly Popup _popup = new() { AllowsTransparency = true, StaysOpen = true, Placement = PlacementMode.Bottom };
@@ -1125,10 +1192,12 @@ public sealed partial class NoteEditor : TextEditor
         if (!m.Success) return [];
         _from = line.Offset + m.Index;
         string q = m.Groups[1].Value.Trim();
+        // The link is already whole: there is nothing to suggest, and Enter must go to a new line.
+        if (MainWindow.FindNote(q) != null && Document.GetText(CaretOffset, line.EndOffset - CaretOffset).StartsWith("]]")) return [];
         var all = App.Store.Book.Folders.SelectMany(f => f.Notes.Select(n => (Folder: f.Name, Title: Notebook.OneLine(n.Title)))).Where(n => n.Title != "" && n.Title.IndexOfAny(['[', ']', '|']) < 0).ToList();
         var twice = all.GroupBy(n => n.Title, StringComparer.CurrentCultureIgnoreCase).Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet(StringComparer.CurrentCultureIgnoreCase);
         return all.Where(n => n.Title.Contains(q, StringComparison.CurrentCultureIgnoreCase)).OrderBy(n => !n.Title.StartsWith(q, StringComparison.CurrentCultureIgnoreCase)).Take(30)
-            .Select(n => new SlashItem(n.Title, n.Folder == "" ? "Senza cartella" : n.Folder, twice.Contains(n.Title) && n.Folder.IndexOfAny(['[', ']', '|']) < 0 && n.Folder != "" ? $"[[{n.Folder}/{n.Title}]]" : $"[[{n.Title}]]")).ToList();
+            .Select(n => new SlashItem(n.Title, n.Folder == "" ? L.T("Senza cartella") : n.Folder, twice.Contains(n.Title) && n.Folder.IndexOfAny(['[', ']', '|']) < 0 && n.Folder != "" ? $"[[{n.Folder}/{n.Title}]]" : $"[[{n.Title}]]")).ToList();
     }
 
     void UpdateSlash()
@@ -1198,7 +1267,7 @@ public sealed partial class NoteEditor : TextEditor
         if (item.Insert == "{tab}") { Document.Remove(at, length); InsertTable(3, 3); return; }
         if (item.Insert == "{img}") { Document.Remove(at, length); ChoosePicture(); return; }
         if (item.Insert.EndsWith("]]") && Document.GetText(CaretOffset, Math.Min(2, line.EndOffset - CaretOffset)) == "]]") length += 2;
-        string text = item.Insert.Replace("{data}", DateTime.Now.ToString("dddd d MMMM yyyy", new System.Globalization.CultureInfo("it-IT")));
+        string text = item.Insert.Replace("{data}", DateTime.Now.ToString(L.T("dddd d MMMM yyyy"), L.Culture));
         Document.Replace(at, length, text);
         CaretOffset = at + (item.Caret >= 0 ? item.Caret : text.Length);
         TextArea.Focus();

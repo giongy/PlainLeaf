@@ -1,0 +1,265 @@
+using System.Globalization;
+
+namespace SimpleNotes;
+
+/// <summary>
+/// The texts of the interface. The code names each one by its Italian wording: L.T("Annulla").
+/// The tests check that every text used in the sources is in the table, in all the languages.
+/// </summary>
+public static class L
+{
+    public static readonly string[] Codes = ["it", "en", "fr", "es"];
+    public static readonly string[] Names = ["Italiano", "English", "Français", "Español"];
+    static readonly string[] Cultures = ["it-IT", "en-US", "fr-FR", "es-ES"];
+    static int _language;
+
+    public static string Code => Codes[_language];
+    public static CultureInfo Culture => CultureInfo.GetCultureInfo(Cultures[_language]);
+
+    /// <summary>"auto" follows Windows, in English when Windows speaks another language.</summary>
+    public static void Use(string code)
+    {
+        if (!Codes.Contains(code)) code = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+        _language = Array.IndexOf(Codes, code) is >= 0 and var i ? i : 1;
+    }
+
+    public static string T(string italian) => _language > 0 && Texts.TryGetValue(italian, out var t) ? t[_language - 1] : italian;
+    public static string T(string italian, params object[] values) => string.Format(T(italian), values);
+
+    /// <summary>The button of a dialog; the "Annulla" of the table is the undo.</summary>
+    public static string Cancel => _language switch { 1 => "Cancel", 2 => "Annuler", 3 => "Cancelar", _ => "Annulla" };
+
+    /// <summary>Italian → English, French, Spanish.</summary>
+    public static readonly Dictionary<string, string[]> Texts = new()
+    {
+        // ---- general
+        ["Annulla"] = ["Undo", "Annuler", "Deshacer"],
+        ["Apri"] = ["Open", "Ouvrir", "Abrir"],
+        ["Esci"] = ["Exit", "Quitter", "Salir"],
+        ["Senza titolo"] = ["Untitled", "Sans titre", "Sin título"],
+        ["Senza cartella"] = ["No folder", "Sans dossier", "Sin carpeta"],
+        ["Appunti"] = ["Notes", "Notes", "Notas"],
+        ["Nuova nota"] = ["New note", "Nouvelle note", "Nota nueva"],
+        ["Nuova cartella"] = ["New folder", "Nouveau dossier", "Carpeta nueva"],
+        ["Rinomina cartella"] = ["Rename folder", "Renommer le dossier", "Cambiar nombre de la carpeta"],
+        ["Rinomina"] = ["Rename", "Renommer", "Cambiar nombre"],
+        ["Elimina"] = ["Delete", "Supprimer", "Eliminar"],
+        ["Canc"] = ["Del", "Suppr", "Supr"],
+        ["Sposta in"] = ["Move to", "Déplacer vers", "Mover a"],
+        ["Avvia con Windows"] = ["Start with Windows", "Lancer avec Windows", "Iniciar con Windows"],
+
+        // ---- main window
+        ["Impostazioni"] = ["Settings", "Paramètres", "Configuración"],
+        ["Nuova nota (Ctrl+N)"] = ["New note (Ctrl+N)", "Nouvelle note (Ctrl+N)", "Nota nueva (Ctrl+N)"],
+        ["Nuova cartella (Ctrl+Shift+N)"] = ["New folder (Ctrl+Shift+N)", "Nouveau dossier (Ctrl+Maj+N)", "Carpeta nueva (Ctrl+Mayús+N)"],
+        ["File delle note"] = ["Notes file", "Fichier des notes", "Archivo de notas"],
+        ["Cerca"] = ["Search", "Rechercher", "Buscar"],
+        ["Cerca (Ctrl+F)"] = ["Search (Ctrl+F)", "Rechercher (Ctrl+F)", "Buscar (Ctrl+F)"],
+        ["Cartelle e note"] = ["Folders and notes", "Dossiers et notes", "Carpetas y notas"],
+        ["Chiudi avviso"] = ["Close message", "Fermer le message", "Cerrar aviso"],
+        ["Titolo della nota"] = ["Note title", "Titre de la note", "Título de la nota"],
+        ["Testo della nota"] = ["Note text", "Texte de la note", "Texto de la nota"],
+        ["Scrivi qui, oppure / per il menu"] = ["Write here, or / for the menu", "Écrivez ici, ou / pour le menu", "Escribe aquí, o / para el menú"],
+        ["Scegli una nota oppure premi Ctrl+N per crearne una"] = ["Choose a note or press Ctrl+N to create one", "Choisissez une note ou appuyez sur Ctrl+N pour en créer une", "Elige una nota o pulsa Ctrl+N para crear una"],
+        ["La nota “{0}” non esiste."] = ["The note “{0}” does not exist.", "La note « {0} » n'existe pas.", "La nota «{0}» no existe."],
+        ["Creala"] = ["Create it", "La créer", "Crearla"],
+        ["Nota “{0}” eliminata."] = ["Note “{0}” deleted.", "Note « {0} » supprimée.", "Nota «{0}» eliminada."],
+        ["Cartella “{0}” eliminata ({1} note)."] = ["Folder “{0}” deleted (notes: {1}).", "Dossier « {0} » supprimé (notes : {1}).", "Carpeta «{0}» eliminada (notas: {1})."],
+
+        // ---- notes file
+        ["Nuovo file…"] = ["New file…", "Nouveau fichier…", "Archivo nuevo…"],
+        ["Apri file…"] = ["Open file…", "Ouvrir un fichier…", "Abrir archivo…"],
+        ["Copia altrove…"] = ["Copy elsewhere…", "Copier ailleurs…", "Copiar a otro lugar…"],
+        ["Copia note e immagini in un altro posto e continua da lì"] = ["Copies notes and pictures to another place and goes on from there", "Copie les notes et les images ailleurs et continue à partir de là", "Copia las notas y las imágenes a otro lugar y sigue desde allí"],
+        ["Mostra nella cartella"] = ["Show in folder", "Afficher dans le dossier", "Mostrar en la carpeta"],
+        ["Nuovo file di note"] = ["New notes file", "Nouveau fichier de notes", "Archivo de notas nuevo"],
+        ["Nuove note"] = ["New notes", "Nouvelles notes", "Notas nuevas"],
+        ["Apri un file di note"] = ["Open a notes file", "Ouvrir un fichier de notes", "Abrir un archivo de notas"],
+        ["Copia le note in un altro posto"] = ["Copy the notes to another place", "Copier les notes ailleurs", "Copiar las notas a otro lugar"],
+        ["Non trovo più questo file:"] = ["This file can no longer be found:", "Ce fichier est introuvable :", "Ya no se encuentra este archivo:"],
+        ["“{0}” esiste già. Lo apro così com'è, senza sovrascriverlo?"] = ["“{0}” already exists. Open it as it is, without overwriting it?", "« {0} » existe déjà. L'ouvrir tel quel, sans l'écraser ?", "«{0}» ya existe. ¿Abrirlo tal como está, sin sobrescribirlo?"],
+        ["Non trovo il file delle note: {0}. Se è su OneDrive, forse non è ancora sincronizzato."] = ["The notes file cannot be found: {0}. If it is on OneDrive, it may not be synced yet.", "Le fichier des notes est introuvable : {0}. S'il est sur OneDrive, il n'est peut-être pas encore synchronisé.", "No se encuentra el archivo de notas: {0}. Si está en OneDrive, quizá aún no se ha sincronizado."],
+        ["Scegli file…"] = ["Choose file…", "Choisir un fichier…", "Elegir archivo…"],
+        ["Crealo"] = ["Create it", "Le créer", "Crearlo"],
+        ["conflitto"] = ["conflict", "conflit", "conflicto"],
+        ["Una nota era stata modificata anche su un altro dispositivo: ho tenuto entrambe le versioni (cerca “{0}”)."] = ["A note had also been changed on another device: both versions have been kept (search for “{0}”).", "Une note avait aussi été modifiée sur un autre appareil : les deux versions ont été conservées (cherchez « {0} »).", "Una nota también se había modificado en otro dispositivo: se han guardado las dos versiones (busca «{0}»)."],
+        ["C'è un'altra copia delle note, forse creata da OneDrive: {0}. La unisco? Le note diverse vengono tenute entrambe e la copia va nel Cestino."] = ["There is another copy of the notes, perhaps made by OneDrive: {0}. Merge it? Where notes differ both are kept, and the copy goes to the Recycle Bin.", "Il existe une autre copie des notes, peut-être créée par OneDrive : {0}. La fusionner ? Si des notes diffèrent, les deux sont conservées, et la copie va dans la Corbeille.", "Hay otra copia de las notas, quizá creada por OneDrive: {0}. ¿Combinarla? Si hay notas distintas se guardan ambas, y la copia va a la Papelera."],
+        ["Unisci"] = ["Merge", "Fusionner", "Combinar"],
+        ["Non riesco a salvare, riprovo tra poco: {0}"] = ["Cannot save, trying again shortly: {0}", "Enregistrement impossible, nouvel essai dans un instant : {0}", "No se puede guardar, se volverá a intentar enseguida: {0}"],
+        ["Non riesco a salvare le ultime modifiche. Uscire lo stesso?"] = ["The latest changes cannot be saved. Exit anyway?", "Impossible d'enregistrer les dernières modifications. Quitter quand même ?", "No se pueden guardar los últimos cambios. ¿Salir de todos modos?"],
+        ["Si è verificato un errore, ma le note sono state salvate."] = ["An error occurred, but the notes have been saved.", "Une erreur s'est produite, mais les notes ont été enregistrées.", "Se ha producido un error, pero las notas se han guardado."],
+        ["Scorciatoia già usata da un altro programma: {0}. Puoi cambiarla nelle impostazioni."] = ["Shortcut already used by another program: {0}. You can change it in the settings.", "Raccourci déjà utilisé par un autre programme : {0}. Vous pouvez le changer dans les paramètres.", "Otro programa ya usa este atajo: {0}. Puedes cambiarlo en la configuración."],
+
+        // ---- settings
+        ["Nuovo…"] = ["New…", "Nouveau…", "Nuevo…"],
+        ["Apri…"] = ["Open…", "Ouvrir…", "Abrir…"],
+        ["Scorciatoie, valide in tutto Windows"] = ["Shortcuts, working anywhere in Windows", "Raccourcis, valables partout dans Windows", "Atajos, válidos en todo Windows"],
+        ["Nota rapida"] = ["Quick note", "Note rapide", "Nota rápida"],
+        ["Apri SimpleNotes"] = ["Open SimpleNotes", "Ouvrir SimpleNotes", "Abrir SimpleNotes"],
+        ["Clicca e premi la nuova combinazione. Canc per disattivarla."] = ["Click and press the new keys. Del to turn it off.", "Cliquez et appuyez sur les nouvelles touches. Suppr pour le désactiver.", "Haz clic y pulsa las teclas nuevas. Supr para desactivarlo."],
+        ["Serve Ctrl, Alt o Win"] = ["Needs Ctrl, Alt or Win", "Il faut Ctrl, Alt ou Win", "Falta Ctrl, Alt o Win"],
+        ["Già usata"] = ["Already in use", "Déjà utilisé", "Ya está en uso"],
+        ["Aspetto"] = ["Appearance", "Apparence", "Aspecto"],
+        ["Lingua"] = ["Language", "Langue", "Idioma"],
+        ["Avvio"] = ["Startup", "Démarrage", "Inicio"],
+        ["Avvia con Windows, nascosto vicino all'orologio"] = ["Start with Windows, hidden next to the clock", "Lancer avec Windows, masqué près de l'horloge", "Iniciar con Windows, oculto junto al reloj"],
+        ["auto"] = ["auto", "auto", "auto"],
+        ["chiaro"] = ["light", "clair", "claro"],
+        ["seppia"] = ["sepia", "sépia", "sepia"],
+        ["menta"] = ["mint", "menthe", "menta"],
+        ["scuro"] = ["dark", "sombre", "oscuro"],
+        ["grafite"] = ["graphite", "graphite", "grafito"],
+        ["blu notte"] = ["midnight blue", "bleu nuit", "azul noche"],
+        ["foresta"] = ["forest", "forêt", "bosque"],
+
+        // ---- quick note
+        ["Cartella: scegline una o scrivi un nome nuovo"] = ["Folder: choose one or type a new name", "Dossier : choisissez-en un ou tapez un nouveau nom", "Carpeta: elige una o escribe un nombre nuevo"],
+        ["Ctrl+Invio salva  ·  Esc chiude"] = ["Ctrl+Enter saves  ·  Esc closes", "Ctrl+Entrée enregistre  ·  Échap ferme", "Ctrl+Intro guarda  ·  Esc cierra"],
+        ["Cartella"] = ["Folder", "Dossier", "Carpeta"],
+        ["Nota rapida: la prima riga è il titolo"] = ["Quick note: the first line is the title", "Note rapide : la première ligne est le titre", "Nota rápida: la primera línea es el título"],
+        ["Nota del {0}"] = ["Note of {0}", "Note du {0}", "Nota del {0}"],
+        ["File delle note non trovato: non posso salvare"] = ["Notes file not found: cannot save", "Fichier des notes introuvable : enregistrement impossible", "No se encuentra el archivo de notas: no se puede guardar"],
+
+        // ---- formatting
+        ["Vista"] = ["View", "Affichage", "Vista"],
+        ["Formattata o Markdown"] = ["Formatted or Markdown", "Mise en forme ou Markdown", "Con formato o Markdown"],
+        ["Formattata"] = ["Formatted", "Mise en forme", "Con formato"],
+        ["Titolo"] = ["Heading", "Titre", "Título"],
+        ["Titolo {0}"] = ["Heading {0}", "Titre {0}", "Título {0}"],
+        ["Titolo o testo normale"] = ["Heading or plain text", "Titre ou texte normal", "Título o texto normal"],
+        ["Testo normale"] = ["Plain text", "Texte normal", "Texto normal"],
+        ["Testo"] = ["Text", "Texte", "Texto"],
+        ["Elenco"] = ["List", "Liste", "Lista"],
+        ["Elenco puntato"] = ["Bulleted list", "Liste à puces", "Lista con viñetas"],
+        ["Elenco numerato"] = ["Numbered list", "Liste numérotée", "Lista numerada"],
+        ["Cose da fare"] = ["To-do list", "Liste de tâches", "Lista de tareas"],
+        ["Citazione"] = ["Quote", "Citation", "Cita"],
+        ["Grassetto"] = ["Bold", "Gras", "Negrita"],
+        ["Grassetto (Ctrl+B)"] = ["Bold (Ctrl+B)", "Gras (Ctrl+B)", "Negrita (Ctrl+B)"],
+        ["Corsivo"] = ["Italic", "Italique", "Cursiva"],
+        ["Corsivo (Ctrl+I)"] = ["Italic (Ctrl+I)", "Italique (Ctrl+I)", "Cursiva (Ctrl+I)"],
+        ["Barrato"] = ["Strikethrough", "Barré", "Tachado"],
+        ["Evidenzia"] = ["Highlight", "Surligner", "Resaltar"],
+        ["Evidenzia (Ctrl+H)"] = ["Highlight (Ctrl+H)", "Surligner (Ctrl+H)", "Resaltar (Ctrl+H)"],
+        ["Codice"] = ["Code", "Code", "Código"],
+        ["Codice (Ctrl+E); con più righe selezionate, un blocco"] = ["Code (Ctrl+E); a block, when several lines are selected", "Code (Ctrl+E) ; un bloc, si plusieurs lignes sont sélectionnées", "Código (Ctrl+E); un bloque, si hay varias líneas seleccionadas"],
+        ["Link"] = ["Link", "Lien", "Enlace"],
+        ["Link (Ctrl+K)"] = ["Link (Ctrl+K)", "Lien (Ctrl+K)", "Enlace (Ctrl+K)"],
+        ["Tabella"] = ["Table", "Tableau", "Tabla"],
+        ["Inserisci tabella"] = ["Insert table", "Insérer un tableau", "Insertar tabla"],
+        ["Pulisci formattazione"] = ["Clear formatting", "Effacer la mise en forme", "Borrar formato"],
+        ["Scegli la dimensione"] = ["Choose the size", "Choisissez la taille", "Elige el tamaño"],
+        ["{0} colonne × {1} righe"] = ["{0} columns × {1} rows", "{0} colonnes × {1} lignes", "{0} columnas × {1} filas"],
+        ["Taglia"] = ["Cut", "Couper", "Cortar"],
+        ["Copia"] = ["Copy", "Copier", "Copiar"],
+        ["Incolla"] = ["Paste", "Coller", "Pegar"],
+        ["testo"] = ["text", "texte", "texto"],
+        ["Colonna {0}"] = ["Column {0}", "Colonne {0}", "Columna {0}"],
+
+        // ---- "/" menu: names, and words that find them
+        ["Immagine"] = ["Picture", "Image", "Imagen"],
+        ["Link a una nota"] = ["Link to a note", "Lien vers une note", "Enlace a una nota"],
+        ["Blocco di codice"] = ["Code block", "Bloc de code", "Bloque de código"],
+        ["Linea divisoria"] = ["Divider", "Ligne de séparation", "Línea divisoria"],
+        ["Data di oggi"] = ["Today's date", "Date du jour", "Fecha de hoy"],
+        ["h1 • titolo • grande"] = ["h1 • title • large", "h1 • titre • grand", "h1 • título • grande"],
+        ["h2 • titolo • sezione"] = ["h2 • title • section", "h2 • titre • section", "h2 • título • sección"],
+        ["h3 • titolo • paragrafo"] = ["h3 • title • paragraph", "h3 • titre • paragraphe", "h3 • título • párrafo"],
+        ["lista • punti • ul"] = ["bullets • points • ul", "points • puces • ul", "puntos • viñetas • ul"],
+        ["lista • numeri • ol"] = ["list • numbers • ol", "liste • numéros • ol", "lista • números • ol"],
+        ["todo • attività • casella • spunta"] = ["todo • tasks • checkbox", "todo • tâches • case à cocher", "todo • tareas • casilla"],
+        ["table • griglia • righe • colonne"] = ["grid • rows • columns", "table • grille • lignes • colonnes", "table • cuadrícula • filas • columnas"],
+        ["foto • figura • screenshot"] = ["photo • image • screenshot", "photo • figure • capture", "foto • figura • captura"],
+        ["collegamento • wikilink"] = ["reference • wikilink", "liaison • wikilink", "vínculo • wikilink"],
+        ["quote • nota"] = ["blockquote • remark", "quote • remarque", "quote • comentario"],
+        ["code • snippet"] = ["source • snippet", "code • snippet", "code • snippet"],
+        ["separatore • hr"] = ["separator • line • hr", "séparateur • hr", "separador • hr"],
+        ["oggi • giorno • date"] = ["today • day", "aujourd'hui • jour", "hoy • día • date"],
+        ["dddd d MMMM yyyy"] = ["dddd, MMMM d, yyyy", "dddd d MMMM yyyy", "dddd, d 'de' MMMM 'de' yyyy"],
+
+        // ---- tables
+        ["+ riga"] = ["+ row", "+ ligne", "+ fila"],
+        ["+ colonna"] = ["+ column", "+ colonne", "+ columna"],
+        ["− riga"] = ["− row", "− ligne", "− fila"],
+        ["− colonna"] = ["− column", "− colonne", "− columna"],
+        ["Elimina tabella"] = ["Delete table", "Supprimer le tableau", "Eliminar tabla"],
+        ["Aggiunge una riga sotto quella attiva"] = ["Adds a row below the current one", "Ajoute une ligne sous la ligne active", "Añade una fila debajo de la actual"],
+        ["Aggiunge una colonna a destra di quella attiva"] = ["Adds a column to the right of the current one", "Ajoute une colonne à droite de la colonne active", "Añade una columna a la derecha de la actual"],
+        ["Elimina la riga attiva"] = ["Deletes the current row", "Supprime la ligne active", "Elimina la fila actual"],
+        ["Elimina la colonna attiva"] = ["Deletes the current column", "Supprime la colonne active", "Elimina la columna actual"],
+        ["Ctrl+Z nel testo per annullare"] = ["Ctrl+Z in the text to undo", "Ctrl+Z dans le texte pour annuler", "Ctrl+Z en el texto para deshacer"],
+
+        // ---- pictures
+        ["Immagini"] = ["Pictures", "Images", "Imágenes"],
+        ["Doppio clic per aprirla, clic destro per la dimensione"] = ["Double-click to open it, right-click to change its size", "Double-clic pour l'ouvrir, clic droit pour la taille", "Doble clic para abrirla, clic derecho para el tamaño"],
+        ["Immagine non trovata: {0}"] = ["Picture not found: {0}", "Image introuvable : {0}", "No se encuentra la imagen: {0}"],
+        ["Piccola"] = ["Small", "Petite", "Pequeña"],
+        ["Media"] = ["Medium", "Moyenne", "Mediana"],
+        ["Grande"] = ["Large", "Grande", "Grande"],
+        ["Dimensione originale"] = ["Original size", "Taille d'origine", "Tamaño original"],
+        ["Togli dalla nota"] = ["Remove from the note", "Retirer de la note", "Quitar de la nota"],
+        ["Non riesco a salvare l'immagine: {0}"] = ["Cannot save the picture: {0}", "Impossible d'enregistrer l'image : {0}", "No se puede guardar la imagen: {0}"],
+
+        // ---- help
+        ["Aiuto"] = ["Help", "Aide", "Ayuda"],
+        ["Cosa puoi fare"] = ["What you can do", "Ce que vous pouvez faire", "Qué puedes hacer"],
+        ["Le note"] = ["Notes", "Les notes", "Las notas"],
+        ["crea una nota nuova"] = ["creates a new note", "crée une nouvelle note", "crea una nota nueva"],
+        ["nota rapida, da qualsiasi programma"] = ["quick note, from any program", "note rapide, depuis n'importe quel programme", "nota rápida, desde cualquier programa"],
+        ["cerca in tutte le note"] = ["searches all the notes", "cherche dans toutes les notes", "busca en todas las notas"],
+        ["Clic destro"] = ["Right-click", "Clic droit", "Clic derecho"],
+        ["su una nota o cartella: rinomina, sposta, elimina"] = ["on a note or folder: rename, move, delete", "sur une note ou un dossier : renommer, déplacer, supprimer", "en una nota o carpeta: cambiar nombre, mover, eliminar"],
+        ["Trascina"] = ["Drag", "Glisser", "Arrastrar"],
+        ["note e cartelle per riordinarle"] = ["notes and folders to rearrange them", "les notes et les dossiers pour les réorganiser", "las notas y carpetas para ordenarlas"],
+        ["Scrivere"] = ["Writing", "Écrire", "Escribir"],
+        ["su una riga vuota: titoli, elenchi, tabelle, immagini"] = ["on an empty line: headings, lists, tables, pictures", "sur une ligne vide : titres, listes, tableaux, images", "en una línea vacía: títulos, listas, tablas, imágenes"],
+        ["grassetto, corsivo, evidenziato"] = ["bold, italic, highlight", "gras, italique, surligné", "negrita, cursiva, resaltado"],
+        ["codice"] = ["code", "code", "código"],
+        ["collega un'altra nota; Ctrl+clic la apre"] = ["links another note; Ctrl+click opens it", "lie une autre note ; Ctrl+clic l'ouvre", "enlaza otra nota; Ctrl+clic la abre"],
+        ["#parola"] = ["#word", "#mot", "#palabra"],
+        ["etichetta: la trovi a sinistra, un clic filtra le note"] = ["tag: it appears on the left, one click filters the notes", "étiquette : elle apparaît à gauche, un clic filtre les notes", "etiqueta: aparece a la izquierda, un clic filtra las notas"],
+        ["incolla testo o un'immagine"] = ["pastes text or a picture", "colle du texte ou une image", "pega texto o una imagen"],
+        ["annulla l'ultima modifica"] = ["undoes the last change", "annule la dernière modification", "deshace el último cambio"],
+        ["Da sapere"] = ["Good to know", "Bon à savoir", "Conviene saber"],
+        ["Le note si salvano da sole, in un file di testo che si apre anche con il Blocco note."] = ["Notes save themselves, in a text file that Notepad can open too.", "Les notes s'enregistrent toutes seules, dans un fichier texte que le Bloc-notes peut aussi ouvrir.", "Las notas se guardan solas, en un archivo de texto que también se abre con el Bloc de notas."],
+        ["La X nasconde l'app vicino all'orologio. Per chiuderla: clic destro sull'icona, Esci."] = ["The X hides the app next to the clock. To close it: right-click the icon, Exit.", "Le X masque l'application près de l'horloge. Pour la fermer : clic droit sur l'icône, Quitter.", "La X oculta la aplicación junto al reloj. Para cerrarla: clic derecho en el icono, Salir."],
+    };
+
+    /// <summary>The first note of a new user.</summary>
+    public static string Welcome => _language switch
+    {
+        1 => Page("Notes", "Welcome", "Everything you see is in **a single** Markdown **file**: **#** is a folder, **##** is a note.",
+            "Open SimpleNotes", "Type **/** on an empty line for the menu", "Try the quick note", "Keys", "What they do", "new note", "search", "bold / italic",
+            "Write a tag such as #example to find the note from the bar on the left."),
+        2 => Page("Notes", "Bienvenue", "Tout ce que vous voyez est dans **un seul fichier** Markdown : **#** est un dossier, **##** est une note.",
+            "Ouvrir SimpleNotes", "Taper **/** sur une ligne vide pour le menu", "Essayer la note rapide", "Touches", "Effet", "nouvelle note", "rechercher", "gras / italique",
+            "Écrivez une étiquette comme #exemple pour retrouver la note depuis la barre de gauche."),
+        3 => Page("Notas", "Bienvenida", "Todo lo que ves está en **un solo archivo** Markdown: **#** es una carpeta, **##** es una nota.",
+            "Abrir SimpleNotes", "Escribir **/** en una línea vacía para ver el menú", "Probar la nota rápida", "Teclas", "Qué hacen", "nota nueva", "buscar", "negrita / cursiva",
+            "Escribe una etiqueta como #ejemplo para encontrar la nota desde la barra de la izquierda."),
+        _ => Page("Appunti", "Benvenuto", "Tutto quello che vedi sta in **un solo file** Markdown: **#** è una cartella, **##** è una nota.",
+            "Aprire SimpleNotes", "Scrivere **/** su una riga vuota per il menu", "Provare la nota rapida", "Tasto", "Cosa fa", "nuova nota", "cerca", "grassetto / corsivo",
+            "Scrivi un'etichetta come #esempio per ritrovare la nota dalla barra a sinistra."),
+    };
+
+    static string Page(string folder, string title, string intro, string open, string slash, string quick, string keys, string effect, string note, string search, string bold, string tag) => $"""
+        # {folder}
+
+        ## {title}
+
+        {intro}
+
+        - [x] {open}
+        - [ ] {slash}
+        - [ ] {quick}
+
+        | {keys} | {effect} |
+        | --- | --- |
+        | Ctrl+N | {note} |
+        | Ctrl+F | {search} |
+        | Ctrl+B / Ctrl+I | {bold} |
+
+        {tag}
+
+        """;
+}

@@ -41,7 +41,7 @@ Il file è Markdown standard (CommonMark, più tabelle, caselle e barrato di Git
 | Ctrl+F | cerca in tutte le note |
 | Ctrl+O, o il nome del file in basso a sinistra | apre, crea o cambia file di note |
 | / su una riga vuota | menu dei blocchi (tabella, elenco, codice...) |
-| Ctrl+B, Ctrl+I, Ctrl+E, Ctrl+H | grassetto, corsivo, codice, evidenziatore (`==testo==`) |
+| Ctrl+B, Ctrl+I, Ctrl+E, Ctrl+H | grassetto, corsivo, codice (un blocco, se selezioni più righe), evidenziatore (`==testo==`) |
 | Ctrl+K | link |
 | Ctrl+1…4, Ctrl+0 | titolo, testo normale |
 | Ctrl+V, o trascinando un file | inserisce un'immagine (clic destro per la dimensione) |
@@ -49,6 +49,9 @@ Il file è Markdown standard (CommonMark, più tabelle, caselle e barrato di Git
 | Ctrl+R / Canc nell'elenco | rinomina / elimina |
 | Tab, Invio in una tabella | cella a destra, cella sotto (Shift+Invio va a capo) |
 | Ctrl+clic su un link | lo apre, anche verso un'altra nota |
+| ? in basso a destra | guida rapida |
+
+Lingue: italiano, inglese, francese e spagnolo. L'app segue quella di Windows; si cambia in **Impostazioni → Lingua**.
 
 La X nasconde la finestra vicino all'orologio; per chiudere davvero: clic destro sull'icona, **Esci**.
 
@@ -69,5 +72,6 @@ Copie di sicurezza (una al giorno, ultime 30) in `%LOCALAPPDATA%\SimpleNotes\bac
 - Mentre si sviluppa: **Terminale → Esegui attività → sviluppo**. Aggiorna l'app a ogni salvataggio e usa note di prova in `.dev`; `Ctrl+R` nel terminale la riavvia (serve dopo le modifiche ai `.xaml`).
 - Creare l'exe: `Ctrl+Shift+B` in VS Code, poi scegli piccola, completa o entrambe. Da terminale: `.\pubblica.ps1`
 - `dotnet run --project tests` esegue i test su formato, unione e salvataggio
+- I testi dell'interfaccia stanno in `src/Strings.cs`, nelle quattro lingue: i test segnalano quelli non tradotti
 
 Ispirata a [Binderus](https://github.com/binderus/binderus); editor basato su [AvalonEdit](https://github.com/icsharpcode/AvalonEdit) (MIT).

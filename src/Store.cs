@@ -74,7 +74,9 @@ public sealed class Store(string path, string backupDir) : IDisposable
         return true;
     }
 
-    static string Label() => $"conflitto {DateTime.Now:yyyy-MM-dd HH.mm.ss}";
+    /// <summary>Word added to the title of the second version of a note.</summary>
+    public static string ConflictLabel = "conflitto";
+    static string Label() => $"{ConflictLabel} {DateTime.Now:yyyy-MM-dd HH.mm.ss}";
 
     /// <summary>Saves; changes found on disk are merged first, under the same file lock. Throws IOException if the file is busy.</summary>
     public bool Save(out int conflicts)

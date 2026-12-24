@@ -107,7 +107,7 @@ static class UiTests
         file = Path.Combine(home, "SimpleNotes", "Note.md");
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
         if (!reopen) File.WriteAllText(file, Sample);
-        if (!reopen) File.WriteAllText(Path.Combine(home, "settings.json"), $$"""{"File":"{{file.Replace("\\", "\\\\")}}","Theme":"scuro","QuickKey":"Ctrl+Alt+U","OpenKey":"Ctrl+Alt+P","Window":[80,60,1000,680,260]}""");
+        if (!reopen) File.WriteAllText(Path.Combine(home, "settings.json"), $$"""{"File":"{{file.Replace("\\", "\\\\")}}","Theme":"scuro","Language":"it","QuickKey":"Ctrl+Alt+U","OpenKey":"Ctrl+Alt+P","Window":[80,60,1000,680,260]}""");
 
         for (int i = 0; IdleMs() < 3000; i++)
         {
@@ -127,15 +127,20 @@ static class UiTests
         return failed;
     }
 
-    static async Task Run()
+    static void Bind()
     {
-        app.Begin(false);
         w = app.Windows.OfType<MainWindow>().First();
         ed = (NoteEditor)w.FindName("Editor");
         tree = (TreeView)w.FindName("Tree");
         title = (TextBox)w.FindName("TitleBox");
         search = (TextBox)w.FindName("Search");
         w.Topmost = true;
+    }
+
+    static async Task Run()
+    {
+        app.Begin(false);
+        Bind();
         await Idle(500);
         await Surface(w, new Point(620, 5));
         await ClickAt(w, new Point(620, 5)); // takes the foreground, wherever the test was started from
@@ -465,12 +470,38 @@ static class UiTests
             await Fresh("alfa beta"); ed.Select(5, 4); await Key(System.Windows.Input.Key.E, Ctrl); Check(Text == "alfa `beta`", "Ctrl+E", Text);
             await Fresh("alfa beta"); ed.Select(5, 4); await Click(Tool("Barrato")); Check(Text == "alfa ~~beta~~", "barrato", Text);
             await Fresh("alfa beta"); ed.Select(5, 4); await Click(Tool("Evidenzia")); Check(Text == "alfa ==beta==", "evidenzia", Text);
+            await Fresh("alfa beta"); ed.Select(5, 4); await Click(Tool("Codice")); Check(Text == "alfa `beta`", "pulsante codice", Text);
+            await Click(Tool("Codice")); Check(Text == "alfa beta", "secondo clic: lo toglie", Text);
+            await Fresh("prima\nuno\ndue\ndopo"); ed.Select(6, 7); await Click(Tool("Codice")); Check(Text == "prima\n```\nuno\ndue\n```\ndopo", "più righe: un blocco", Text);
+            Shot("codice"); await Key(System.Windows.Input.Key.Z, Ctrl); Check(Text == "prima\nuno\ndue\ndopo", "Ctrl+Z toglie il blocco", Text);
             await Fresh("alfa beta"); ed.Select(5, 4); await Key(System.Windows.Input.Key.K, Ctrl); await Type("X"); Check(Text.Contains("[beta]("), "Ctrl+K", Text);
             for (int i = 1; i <= 4; i++) { await Fresh("riga"); ed.CaretOffset = 0; await Key(System.Windows.Input.Key.D0 + i, Ctrl); Check(Text == new string('#', i) + " riga", "Ctrl+" + i, Text); }
             foreach (var (m, p) in new[] { ("Elenco puntato", "- "), ("Elenco numerato", "1. "), ("Citazione", "> ") })
             { await Fresh("riga"); ed.CaretOffset = 0; await Click(Tool("Elenco")); await Click(Menu(m)); Check(Text == p + "riga", m, Text); }
             await Fresh(""); await Click(ed, .5, .5); await Type("1. uno\ndue\n\nfine"); Check(Text == "1. uno\n2. due\nfine", "elenco numerato che continua", Text);
             await Fresh("abc"); ed.CaretOffset = 3; await Type("d"); await Key(System.Windows.Input.Key.Z, Ctrl); await Key(System.Windows.Input.Key.Y, Ctrl); Check(Text == "abcd", "Ctrl+Y ripristina", Text);
+        });
+        await Group("a capo nel testo formattato", async () =>
+        {
+            async Task Enter(string before, int caret, string after, string name)
+            {
+                await Fresh(before); ed.TextArea.Focus(); ed.CaretOffset = caret;
+                await Key(System.Windows.Input.Key.Enter); await Type("X");
+                Check(Text == after, name, Text);
+            }
+            foreach (var m in new[] { "==", "**", "*", "~~", "`" }) await Enter($"{m}prova{m}", m.Length + 5, $"{m}prova{m}\nX", "Invio a fine " + m);
+            await Enter("==prova==", 9, "==prova==\nX", "Invio dopo i simboli");
+            await Enter("==prova==", 2, "\nX==prova==", "Invio all'inizio");
+            await Enter("a ==prova e vai== b", 9, "a ==prova==\nX==e vai== b", "Invio a metà: il formato continua sotto");
+            await Key(System.Windows.Input.Key.Z, Ctrl); await Key(System.Windows.Input.Key.Z, Ctrl); Check(Text == "a ==prova e vai== b", "Ctrl+Z torna com'era", Text);
+            await Enter("**a ==bc== d**", 7, "**a ==b==**\nX**==c== d**", "Invio in due formati");
+            await Enter("- ==uno==", 7, "- ==uno==\n- X", "Invio in un elenco");
+            await Enter("vedi [[Spesa]]", 12, "vedi [[Spesa]]\nX", "Invio a fine link");
+            await Fresh("==prova=="); ed.TextArea.Focus(); ed.CaretOffset = 7; await Key(System.Windows.Input.Key.Enter, ModifierKeys.Shift); await Type("X"); Check(Text == "==prova==\nX", "Maiusc+Invio", Text);
+            await Fresh(""); await Click(ed, .5, .5); await Key(System.Windows.Input.Key.H, Ctrl); await Type("prova e vai \nX"); Check(Text == "==prova e vai==\nX", "evidenziare, scrivere, spazio e Invio", Text);
+            await Fresh("==prova lunga=="); ed.TextArea.Focus(); ed.Select(8, 5); await Key(System.Windows.Input.Key.Enter); await Type("X"); Check(Text == "==prova==\nX", "Invio con del testo selezionato", Text);
+            await Fresh("| A |\n| --- |\n| ==uno== |"); await Click(Cell(1, 0)); Cell(1, 0).CaretOffset = 5; await Key(System.Windows.Input.Key.Enter, ModifierKeys.Shift); await Type("X");
+            Check(Text.Contains("| ==uno==<br>X |"), "Maiusc+Invio in una cella", Text);
         });
         await Group("testo riscritto da Notepad", async () =>
         {
@@ -535,6 +566,48 @@ static class UiTests
             Check(App.Settings.File == three && File.ReadAllText(three) == File.ReadAllText(file), "copia altrove", App.Settings.File);
             Check(Directory.Exists(Path.Combine(Path.GetDirectoryName(three)!, "immagini")), "copia anche le immagini");
             await Click(fb); Shot("menu-file"); await Click(Menu("Prove")); await Idle(400); Check(App.Settings.File == file, "file recente", App.Settings.File);
+        });
+        await Group("guida e lingue", async () =>
+        {
+            FrameworkElement Card() => PresentationSource.CurrentSources.OfType<System.Windows.Interop.HwndSource>().Select(s => s.RootVisual).OfType<FrameworkElement>()
+                .Where(r => r != w).SelectMany(r => All<Border>(r)).FirstOrDefault(b => b.IsVisible && b.Parent is HelpPopup)!;
+            // Any text that is still in Italian although the table has a different translation.
+            string Italian(DependencyObject o) => string.Join(", ", All<TextBlock>(o).Where(t => t.IsVisible).Select(t => t.Text).Concat(All<FrameworkElement>(o).Select(e => e.ToolTip as string ?? ""))
+                .Where(t => L.Texts.ContainsKey(t) && !L.Texts[t].Contains(t)).Distinct());
+            await Click(Item("Bollette")); await Click(ed, .5, .5);
+            foreach (var (index, code) in new[] { (1, "it"), (2, "en"), (3, "fr"), (4, "es") })
+            {
+                if (code != "it")
+                {
+                    var before = Text;
+                    await Click(All<Button>(w).First(b => (string?)b.ToolTip == L.T("Impostazioni")));
+                    var s = Win<SettingsWindow>();
+                    Shot("impostazioni-" + L.Code, s);
+                    Check(L.Code == "it" || Italian(s) == "", "impostazioni tradotte: " + L.Code, Italian(s));
+                    var box = All<ComboBox>(s).Last();
+                    await Click(box); await Key(System.Windows.Input.Key.Down); await Key(System.Windows.Input.Key.Enter); await Idle(600);
+                    Bind(); await Idle(300);
+                    Check(L.Code == code && App.Settings.Language == code && app.Windows.OfType<MainWindow>().Count() == 1, "lingua cambiata: " + code, L.Code);
+                    Check(title.Text == "Bollette" && Text == before, "stessa nota aperta: " + code, title.Text);
+                    Check(Italian(w) == "", "finestra tradotta: " + code, Italian(w));
+                }
+                await Click((FrameworkElement)w.FindName("HelpButton")); await Idle(200);
+                var card = Card();
+                Check(card != null && All<TextBlock>(card).First().Text == L.T("Cosa puoi fare") && (code == "it" || Italian(card) == ""), "guida: " + code);
+                Shot("guida-" + code, card);
+                if (code == "en")
+                {
+                    await Click((FrameworkElement)w.FindName("HelpButton")); await Idle(200); Check(Card() == null, "secondo clic: si chiude");
+                    await Click((FrameworkElement)w.FindName("HelpButton")); await Idle(200); Check(Card() != null, "e si riapre");
+                }
+                await Key(System.Windows.Input.Key.Escape); await Idle(150);
+                Check(Card() == null, "Esc chiude la guida: " + code);
+                Shot("finestra-" + code);
+            }
+            await Click(ed, .5, .5); await Type("\n/tabl\n"); Check(Cell(0, 0).Text == "Columna 1", "menu / in spagnolo", Text);
+            await Key(System.Windows.Input.Key.Z, Ctrl); await Key(System.Windows.Input.Key.Escape); await Fresh("#urgente luce da fuori MIOx");
+            App.Settings.Language = "it"; app.ChangeLanguage(); await Idle(400); Bind(); await Idle(300);
+            Check(title.Text == "Bollette" && L.Code == "it", "ritorno all'italiano", title.Text);
         });
         await Group("chiusura", async () =>
         {

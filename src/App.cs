@@ -54,12 +54,11 @@ public class App : Application
         _native.TrayMenu += TrayMenu;
         _native.HotKey += k => { if (k == 1) ShowQuick(); else ShowMain(); };
         string bad = RegisterKeys();
-        SessionEnding += (_, _) => SaveNow();
+        SessionEnding += (_, _) => { SaveNow(); RememberState(); };
         DispatcherUnhandledException += (_, e) =>
         {
             e.Handled = true;
-            SaveNow();
-            MessageBox.Show(L.T("Si è verificato un errore, ma le note sono state salvate.") + "\n\n" + e.Exception.Message, "PlainLeaf");
+            Ui.Say((SaveNow() ? L.T("Si è verificato un errore, ma le note sono state salvate.") + "\n\n" : "") + e.Exception.Message);
         };
 
         if (!tray) ShowMain();
@@ -75,7 +74,7 @@ public class App : Application
     {
         var w = Main_();
         w.Show();
-        if (w.WindowState == WindowState.Minimized) w.WindowState = WindowState.Normal;
+        if (w.WindowState == WindowState.Minimized) w.WindowState = Settings.Maximized ? WindowState.Maximized : WindowState.Normal;
         w.Activate();
     }
 
@@ -108,19 +107,13 @@ public class App : Application
     void TrayMenu()
     {
         var menu = new ContextMenu { Placement = PlacementMode.MousePoint };
-        void Add(string text, string key, Action act)
-        {
-            var i = new MenuItem { Header = text, InputGestureText = key };
-            i.Click += (_, _) => act();
-            menu.Items.Add(i);
-        }
-        Add(L.T("Apri"), Settings.OpenKey, ShowMain);
-        Add(L.T("Nota rapida"), Settings.QuickKey, ShowQuick);
+        menu.Add(L.T("Apri"), Settings.OpenKey, ShowMain);
+        menu.Add(L.T("Nota rapida"), Settings.QuickKey, ShowQuick);
         var auto = new MenuItem { Header = L.T("Avvia con Windows"), IsCheckable = true, IsChecked = Settings.AutoStart };
-        auto.Click += (_, _) => { Settings.AutoStart = auto.IsChecked; if (auto.IsChecked && !Settings.AutoStart) MessageBox.Show(L.T("Windows lo ha disattivato. Riattivalo da Impostazioni di Windows → App → Avvio."), "PlainLeaf"); };
+        auto.Click += (_, _) => Ui.SetAutoStart(auto.IsChecked);
         menu.Items.Add(auto);
         menu.Items.Add(new Separator());
-        Add(L.T("Esci"), "", Quit);
+        menu.Add(L.T("Esci"), "", Quit);
         _native!.Focus(); // otherwise the menu would not close when clicking elsewhere
         menu.IsOpen = true;
     }
@@ -128,23 +121,30 @@ public class App : Application
     public void Quit()
     {
         if (!SaveNow() && MessageBox.Show(L.T("Non riesco a salvare le ultime modifiche. Uscire lo stesso?"), "PlainLeaf", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
-        _main?.RememberState();
-        Settings.Save();
+        RememberState();
         _native?.Dispose();
         Store.Dispose();
         Shutdown();
     }
 
+    void RememberState()
+    {
+        _main?.RememberState();
+        Settings.Save();
+    }
+
     // ---------- storage ----------
 
-    public bool OpenStore(string path, bool create, string? initial = null)
+    /// <summary>Opens a notes file. When it cannot be read the current one stays; quiet: without a message.</summary>
+    public bool OpenStore(string path, bool create, string? initial = null, bool quiet = false)
     {
         var next = new Store(path, Path.Combine(Settings.Home, "backup"));
         try { next.Open(create, initial ?? L.Welcome); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            if (Store != null) { MessageBox.Show(e.Message, "PlainLeaf"); return false; }
+            if (Store != null) { if (!quiet) Ui.Say(e.Message); return false; }
         }
+        _main?.RememberState();
         Store?.Dispose();
         Store = next;
         next.DiskChanged += () => Dispatcher.BeginInvoke(() => { _pull.Stop(); _pull.Start(); });
@@ -190,7 +190,8 @@ public class App : Application
     {
         try
         {
-            if (!Store.Available) { if (File.Exists(Store.FilePath)) OpenStore(Store.FilePath, false); return; }
+            // Quiet: closing a message activates the window, which would come back here without end.
+            if (!Store.Available) { if (File.Exists(Store.FilePath)) OpenStore(Store.FilePath, false, quiet: true); return; }
             bool changed = Store.Pull(out int conflicts);
             if (changed) _main?.BookChanged();
             Report(conflicts);

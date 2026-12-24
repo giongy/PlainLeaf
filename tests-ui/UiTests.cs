@@ -62,7 +62,7 @@ static class UiTests
     static NoteEditor Cell(int r, int c) => Cells[r * (Cells.Count(x => Grid.GetRow((UIElement)x.Parent) == 0)) + c];
     static TextBlock TableButton(string t) => All<TextBlock>(Table).First(b => b.Text == t);
     static FrameworkElement Item(string name) => All<TextBlock>(tree).First(t => t.Text == name);
-    static string Tree => string.Join("|", App.Store.Book.Folders.Select(f => f.Name + ":" + string.Join(",", f.Notes.Select(n => n.Title))));
+    static string Tree => string.Join("|", App.Store.Book.In(Zone.Active).Select(f => f.Name + ":" + string.Join(",", f.Notes.Select(n => n.Title))));
     static string Grid_ => string.Join("/", Text.Split('\n').Where(l => l.StartsWith('|')).Select(l => string.Join(",", l.Trim('|').Split('|').Select(c => c.Trim() is var s && s.Trim('-', ':') == "" && s != "" ? "---" : s))));
     static T Win<T>() where T : Window => app.Windows.OfType<T>().First(x => x.IsVisible);
     static MenuItem Menu(string header) => PresentationSource.CurrentSources.OfType<System.Windows.Interop.HwndSource>()
@@ -107,7 +107,7 @@ static class UiTests
         file = Path.Combine(home, "PlainLeaf", "Note.md");
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
         if (!reopen) File.WriteAllText(file, Sample);
-        if (!reopen) File.WriteAllText(Path.Combine(home, "settings.json"), $$"""{"File":"{{file.Replace("\\", "\\\\")}}","Theme":"scuro","Language":"it","QuickKey":"Ctrl+Alt+U","OpenKey":"Ctrl+Alt+P","Window":[80,60,1000,680,260]}""");
+        if (!reopen) File.WriteAllText(Path.Combine(home, "settings.json"), $$"""{"File":"{{file.Replace("\\", "\\\\")}}","Theme":"scuro","Language":"it","QuickKey":"Ctrl+Alt+U","OpenKey":"Ctrl+Alt+P","StayInTray":true,"Window":[80,60,1000,680,260]}""");
 
         for (int i = 0; IdleMs() < 3000; i++)
         {
@@ -160,6 +160,21 @@ static class UiTests
             Check(title.Text == "Bollette", "torna all'ultima nota", title.Text);
             Check(Text.Contains("ultima frase"), "testo conservato", Text);
             Check(!Theme.Dark, "tema conservato");
+            Check(w.WindowState == WindowState.Maximized, "si riapre a schermo intero", w.WindowState + "");
+            w.WindowState = WindowState.Normal; await Idle(300);
+            Check(Math.Abs(w.Width - 1000) < 2 && Math.Abs(w.Height - 680) < 2, "e torna alla misura di prima", $"{w.Width}x{w.Height}");
+            w.WindowState = WindowState.Maximized; await Idle(200); w.WindowState = WindowState.Minimized; await Idle(300);
+            app.ShowMain(); await Idle(300);
+            Check(w.WindowState == WindowState.Maximized, "da ridotta a icona torna a schermo intero", w.WindowState + "");
+            await Click(All<Button>(w).First(b => (string?)b.ToolTip == L.T("Impostazioni")));
+            var stay = All<CheckBox>(Win<SettingsWindow>()).Last();
+            Shot("chiusura", Win<SettingsWindow>());
+            await Click(stay); Check(!App.Settings.StayInTray, "opzione: la X chiude");
+            await Key(System.Windows.Input.Key.Escape);
+            await Click(ed, .5, .5); await Key(System.Windows.Input.Key.End, ModifierKeys.Control); await Type(" prima della X"); Check(Text.Contains("prima della X"), "scritto prima della X", Text);
+            app.Exit += (_, _) => { Check(File.ReadAllText(App.Settings.File).Contains("prima della X"), "la X salva e chiude l'app", File.ReadAllText(App.Settings.File)); Console.WriteLine($"{ok} ok, {failed} falliti"); };
+            w.Close(); await Idle(3000);
+            Check(false, "la X non ha chiuso l'app");
             return;
         }
 
@@ -247,6 +262,20 @@ static class UiTests
             Check(Text.EndsWith("sotto!"), "clic nello spazio vuoto sotto il testo", Text);
         });
 
+        await Group("finestra a schermo intero", async () =>
+        {
+            await Fresh("| a | b |\n| --- | --- |\n| " + string.Join(" ", Enumerable.Repeat("parola", 60)) + " | c |\n\n" + string.Join(" ", Enumerable.Repeat("parola", 120)));
+            double grid = Table.ActualWidth;
+            w.WindowState = WindowState.Maximized; await Idle(500);
+            var view = ed.TextArea.TextView;
+            double right = view.TranslatePoint(new Point(view.ActualWidth, 0), w).X, left = view.TranslatePoint(new Point(0, 0), w).X;
+            Shot("schermo-intero");
+            Check(w.ActualWidth - right < 60 && left < 360, "la nota usa tutta la larghezza", $"{left}-{right} di {w.ActualWidth}");
+            Check(Table.ActualWidth > grid + 100, "la tabella si allarga", $"{grid} → {Table.ActualWidth}");
+            w.WindowState = WindowState.Normal; await Idle(500);
+            Check(Table.ActualWidth <= view.ActualWidth + 1, "e torna stretta", $"{Table.ActualWidth} > {view.ActualWidth}");
+        });
+
         await Group("scrittura", async () =>
         {
             await Fresh("");
@@ -274,11 +303,46 @@ static class UiTests
             await Click(ed, .5, .9);
             Check(Hidden(1) == 3 && Hidden(3) == 3, "simboli nascosti fuori dalla riga attiva", $"{Hidden(1)} {Hidden(3)}");
             await Key(System.Windows.Input.Key.Up); await Key(System.Windows.Input.Key.Up);
-            Check(Hidden(3) == 2 && Hidden(1) == 3, "sulla riga attiva si vede solo il titolo", $"{Hidden(1)} {Hidden(3)}");
+            Check(Hidden(3) == 3 && Hidden(1) == 3, "nascosti anche sulla riga attiva", $"{Hidden(1)} {Hidden(3)}");
             await Key(System.Windows.Input.Key.End); await Type("!");
             Check(Text.Contains("sotto **tre**!"), "si scrive nel punto giusto", Text);
             await Key(System.Windows.Input.Key.Home); await Key(System.Windows.Input.Key.Back);
             Check(Text.Contains("due**\n## sotto"), "Backspace a inizio riga", Text);
+            async Task Head(string from, string expected, string what, params System.Windows.Input.Key[] keys)
+            {
+                await Fresh(from); await Click(ed, .5, .9);
+                ed.CaretOffset = ed.Text.IndexOf("Due") is >= 0 and var i ? i : ed.Text.Length;
+                foreach (var k in keys) await Key(k);
+                await Type("x");
+                Check(Text == expected, "titolo, " + what, Text);
+            }
+            const System.Windows.Input.Key Home = System.Windows.Input.Key.Home, Left = System.Windows.Input.Key.Left, Right = System.Windows.Input.Key.Right, Up = System.Windows.Input.Key.Up,
+                Back = System.Windows.Input.Key.Back, Del = System.Windows.Input.Key.Delete, Enter = System.Windows.Input.Key.Enter, End = System.Windows.Input.Key.End;
+            await Head("uno\n## Due", "uno\n## xDue", "si scrive a inizio riga", Home);
+            await Head("uno\n## Due", "unox\n## Due", "Sinistra va alla riga sopra", Left);
+            await Head("uno\n## Due", "uno\n## xDue", "Destra torna all'inizio", Left, Right);
+            await Head("uno\n## Due", "unoxDue", "Backspace unisce alla riga sopra", Back);
+            await Head("## Due", "xDue", "Backspace sulla prima riga: testo normale", Back);
+            await Head("uno\n## Due", "unoxDue", "Canc dalla riga sopra", Left, Del);
+            await Head("\n## Due", "## xDue", "Canc su una riga vuota sopra", Up, Del);
+            await Head("uno\n## Due", "uno\n## xue", "Canc a inizio riga", Home, Del);
+            await Head("uno\n## Due", "uno\n\n## xDue", "Invio a inizio riga", Enter);
+            await Head("uno\n## Due", "uno\n## Due\nx", "Invio alla fine", End, Enter);
+            await Head("## **Due**", "**xDue**", "Backspace prima del grassetto", Back);
+            await Head("uno\n## ", "uno\nx", "Invio su un titolo vuoto", Enter);
+            await Fresh("uno\n## Due"); await Click(ed, .5, .9);
+            ed.Select(4, 6); await Key(System.Windows.Input.Key.B, ModifierKeys.Control);
+            Check(Text == "uno\n## **Due**", "grassetto su tutta la riga del titolo", Text);
+            ed.Select(4, ed.Text.Length - 4); await Type("Tre");
+            Check(Text == "uno\n## Tre", "scrivere sopra il titolo selezionato", Text);
+            await Key(Left, ModifierKeys.Shift); await Key(Home); await Key(Left, ModifierKeys.Shift); await Key(Del);
+            Check(Text == "unoTre", "Maiusc+Sinistra seleziona anche l'a capo", Text);
+            await Fresh("uno\n## Due"); await Click(ed, .5, .9); await Key(Home); await Key(Back, ModifierKeys.Shift);
+            Check(Text == "unoDue", "Maiusc+Backspace come Backspace", Text);
+            await Fresh("- voce"); await Click(ed, .5, .5); await Key(End);
+            Check(ed.TextArea.TextView.GetVisualLine(1)!.Elements.Any(e => e.GetType().Name == "FormattedTextElement"), "il pallino resta anche sulla riga attiva");
+            await Fresh("#### Accesso:\n`nome`\n\n- voce"); await Click(ed, .5, .9); ed.CaretOffset = 8; await Idle(200); Shot("titolo-attivo");
+            await Fresh("# Uno **due**\n## sotto **tre**!\n\nultima"); await Click(ed, .5, .9);
             ed.Select(ed.Text.IndexOf("ultima"), 6);
             await Key(System.Windows.Input.Key.H, ModifierKeys.Control);
             Check(Text.EndsWith("==ultima=="), "Ctrl+H evidenzia", Text);
@@ -604,6 +668,9 @@ static class UiTests
             Check(Tree.Contains("|Casa/Conti:"), "nuova sottocartella dal menu", Tree);
             await Click(Item("Conti")); await Key(System.Windows.Input.Key.N, Ctrl); await Type("Gas\ntesto gas"); await Idle(150);
             Check(Tree.Contains("Casa/Conti:Gas") && Disk.Contains("# Casa/Conti\n\n## Gas\n\ntesto gas"), "nota nella sottocartella, nel file", Tree);
+            await Key(System.Windows.Input.Key.F, Ctrl); await Type("testo gas"); await Key(System.Windows.Input.Key.Down);
+            Check(title.Text == "Gas" && tree.SelectedItem is TreeViewItem { Tag: Note }, "Giù dalla ricerca apre la nota, non la sottocartella", title.Text);
+            await Click(search); await Key(System.Windows.Input.Key.Escape);
             await Drag(Item("Gabriele"), Item("Conti")); Check(Tree.Contains("Casa/Conti:Gabriele,Gas"), "trascinare una nota nella sottocartella", Tree);
             Shot("sottocartelle");
             var going = Drag(Item("Scuola"), Item("Casa")); bool seen = false;
@@ -621,6 +688,36 @@ static class UiTests
             string before = Tree; await Click(Item("Home")); await Key(System.Windows.Input.Key.Delete); Check(!Tree.Contains("Home"), "eliminare anche le sottocartelle", Tree);
             await Click(All<Button>(w).First(b => b.Content?.ToString() == "Annulla")); Check(Tree == before, "Annulla le riporta", Tree);
             App.Store.Book.Folders = Notebook.Parse(kept).Folders; w.BookChanged(); app.Touch(); await Idle(200); Check(Tree == start, "situazione di partenza", Tree);
+        });
+        await Group("barra laterale", async () =>
+        {
+            Border Row(string name) => All<Border>(w).First(b => b.IsVisible && System.Windows.Automation.AutomationProperties.GetName(b) == name);
+            string Shown() => string.Join(",", tree.Items.Cast<TreeViewItem>().SelectMany(i => i.Tag is Note n ? [n.Title] : i.Items.Cast<TreeViewItem>().Select(x => x.Tag is Note m ? m.Title : "[]")));
+            var kept = Disk; // also saves: changes still in memory would be merged with the file below
+            File.WriteAllText(file, "# Uno\n\n## alfa\n\ntesto a\n\n## beta\n\n# Due\n\n## gamma\n\nvedi\n"); await Idle(1800);
+            await Click(Row("Tutte le note")); Shot("barra"); Check(Shown() == "alfa,beta,gamma", "tutte le note", Shown());
+            await Click(Item("beta"), right: true); await Click(Menu("Aggiungi ai preferiti")); await Click(Row("Preferiti"));
+            Check(Shown() == "beta" && Disk.Contains("## beta ★"), "preferiti, anche nel file", Disk);
+            await Click(Row("Tutte le note")); await Drag(Item("alfa"), Row("Preferiti")); await Click(Row("Preferiti"));
+            Check(Shown() == "alfa,beta", "trascinare sui preferiti", Shown());
+            bool Named(string name) => All<TextBlock>(Row(name)).Any(t => t.IsVisible && t.Text == name);
+            Check(Named("Preferiti") && !Named("Tutte le note"), "solo il filtro attivo mostra il nome");
+            Check(!All<Border>(w).Any(b => b.IsVisible && System.Windows.Automation.AutomationProperties.GetName(b) == "Senza cartella"), "senza note sciolte il filtro non si vede");
+            await Click(Row("Tutte le note")); await Click(Item("gamma"), right: true); await Click(Menu("Sposta in")); await Idle(400); await Click(Menu("Senza cartella"));
+            await Click(Row("Senza cartella")); Check(Shown() == "gamma" && Disk.StartsWith("## gamma"), "senza cartella", Disk);
+            await Key(System.Windows.Input.Key.N, Ctrl); await Type("sciolta"); Check(App.Store.Book.Folders[0].Name == "" && App.Store.Book.Folders[0].Notes[0].Title == "sciolta", "nota nuova senza cartella", Disk);
+            await Click(Row("Tutte le note")); await Click(Item("beta"), right: true); await Click(Menu("Archivia"));
+            Check(!Shown().Contains("beta") && Disk.Contains("# Archivio/Uno\n\n## beta ★"), "archivia", Disk);
+            await Click(Row("Archivio")); Shot("archivio"); Check(Shown() == "beta", "nell'archivio", Shown());
+            await Click(Item("beta"), right: true); await Click(Menu("Ripristina")); await Click(Row("Tutte le note")); Check(Shown().EndsWith("beta,alfa"), "ripristina", Shown());
+            await Click(Item("alfa")); await Key(System.Windows.Input.Key.Delete); Check(Disk.Contains("# Cestino/Uno\n\n## alfa ★\n\ntesto a"), "eliminata: va nel cestino", Disk);
+            await Click(All<Button>(w).First(b => b.IsVisible && b.Content?.ToString() == "Annulla")); Check(Shown().EndsWith("beta,alfa") && !Disk.Contains("Cestino"), "Annulla la riporta al suo posto", Disk);
+            await Drag(Item("Uno"), Row("Cestino")); Check(!Shown().Contains("alfa") && Disk.Contains("# Cestino/Uno\n\n## beta"), "trascinare una cartella nel cestino", Disk);
+            await Click(Row("Cestino")); Shot("cestino"); Check(Shown() == "beta,alfa", "nel cestino", Shown());
+            await Click(Item("alfa")); await Key(System.Windows.Input.Key.Delete); Check(!Disk.Contains("alfa"), "dal cestino: per sempre", Disk);
+            await Click(Row("Cestino"), right: true); var clearing = Click(Menu("Svuota il cestino")); await Idle(700); await Key(System.Windows.Input.Key.Left, anyWindow: true); await Key(System.Windows.Input.Key.Enter, anyWindow: true); await clearing; await Idle(300);
+            Check(!Disk.Contains("Cestino"), "svuota il cestino", Disk);
+            File.WriteAllText(file, kept); await Idle(1800); await Click(Row("Tutte le note"));
         });
         await Group("guida e lingue", async () =>
         {
@@ -667,7 +764,7 @@ static class UiTests
         await Group("chiusura", async () =>
         {
             App.Settings.Theme = "chiaro"; Theme.Apply("chiaro"); await Idle(500);
-            await Click(Item("Bollette")); await Click(ed, .5, .9); await Type(" ultima frase"); // left unsaved: Quit must save it
+            await Click(Item("Bollette")); await Click(ed, .5, .9); await Type(" ultima frase"); w.WindowState = WindowState.Maximized; await Idle(300); // left unsaved: Quit must save it
         });
     }
 }

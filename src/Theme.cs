@@ -62,9 +62,9 @@ public static class Theme
         };
         var app = Application.Current;
         app.ThemeMode = Dark ? ThemeMode.Dark : ThemeMode.Light;
+        var own = Variants.GetValueOrDefault(mode);
         foreach (var (key, light, dark) in Palette)
         {
-            var own = Variants.GetValueOrDefault(mode);
             string? changed = own?.GetValueOrDefault(key) ?? (key == "Sel" ? own?["Hover"] : key == "Link" ? own?["Accent"] : null);
             var brush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(changed ?? (Dark ? dark : light)));
             brush.Freeze();

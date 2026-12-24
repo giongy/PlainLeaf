@@ -113,6 +113,7 @@ Tables you fill in cell by cell, with Tab and Enter
 Checklists to tick with a click
 The / menu to insert headings, lists, tables and pictures from the keyboard
 Folders and subfolders, rearranged by dragging
+Favorites, archive and trash
 Tags anywhere in the text, to filter the notes with one click
 Search in all the notes at once
 Links between notes
@@ -198,6 +199,7 @@ Tabelle da compilare cella per cella, con Tab e Invio
 Elenchi di cose da fare da spuntare con un clic
 Il menu / per inserire titoli, elenchi, tabelle e immagini dalla tastiera
 Cartelle e sottocartelle, da riordinare trascinando
+Preferiti, archivio e cestino
 Etichette in qualsiasi punto del testo, per filtrare le note con un clic
 Ricerca in tutte le note insieme
 Link tra una nota e l'altra
@@ -283,6 +285,7 @@ Tablas que se rellenan celda a celda, con Tab e Intro
 Listas de tareas que se marcan con un clic
 El menú / para insertar títulos, listas, tablas e imágenes desde el teclado
 Carpetas y subcarpetas, que se ordenan arrastrando
+Favoritos, archivo y papelera
 Etiquetas en cualquier punto del texto, para filtrar las notas con un clic
 Búsqueda en todas las notas a la vez
 Enlaces entre notas
@@ -368,6 +371,7 @@ Tableaux à remplir cellule par cellule, avec Tab et Entrée
 Listes de tâches à cocher d'un clic
 Le menu / pour insérer titres, listes, tableaux et images depuis le clavier
 Dossiers et sous-dossiers, à réorganiser en les glissant
+Favoris, archives et corbeille
 Étiquettes n'importe où dans le texte, pour filtrer les notes d'un clic
 Recherche dans toutes les notes à la fois
 Liens entre les notes

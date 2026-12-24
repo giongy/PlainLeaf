@@ -97,9 +97,9 @@ public sealed partial class NoteEditor : TextEditor
             if (!_loading) UserEdited?.Invoke();
             UpdateSlash();
         };
-        TextArea.Caret.PositionChanged += (_, _) => { UpdateSlash(); UpdateActiveLine(); };
+        TextArea.Caret.PositionChanged += (_, _) => { SkipHeadSign(); UpdateSlash(); UpdateActiveLine(); };
         TextArea.GotKeyboardFocus += (_, e) => { if (e.NewFocus != TextArea) TextArea.Caret.Hide(); }; // a cell has the focus: one caret is enough
-        TextArea.GotKeyboardFocus += (_, _) => Dispatcher.BeginInvoke(UpdateActiveLine); // never at once: focus also moves in the middle of a layout pass, when a focused table goes away
+        TextArea.GotKeyboardFocus += (_, _) => Dispatcher.BeginInvoke(() => { SkipHeadSign(); UpdateActiveLine(); }); // never at once: focus also moves in the middle of a layout pass, when a focused table goes away
         TextArea.LostKeyboardFocus += (_, _) => Dispatcher.BeginInvoke(UpdateActiveLine);
         PreviewMouseLeftButtonDown += FollowLink;
         AllowDrop = true;
@@ -341,7 +341,7 @@ public sealed partial class NoteEditor : TextEditor
             if (Find(offset) is not { } f || f.Offset != offset) return null;
             var box = new TextBlock
             {
-                Text = f.On ? "\uE73A" : "\uE739", FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"),
+                Text = f.On ? "\uE73A" : "\uE739", FontFamily = Ui.Icons,
                 FontSize = 16, Cursor = Cursors.Hand, Margin = new Thickness(0, 0, 1, -3), Background = Brushes.Transparent
             };
             box.SetResourceReference(TextBlock.ForegroundProperty, f.On ? "Accent" : "Dim");
@@ -421,12 +421,11 @@ public sealed partial class NoteEditor : TextEditor
         };
         host.MouseRightButtonDown += (_, e) => e.Handled = true;
         var menu = new ContextMenu();
-        void Add(string text, Action act) { var i = new MenuItem { Header = text }; i.Click += (_, _) => act(); menu.Items.Add(i); }
         foreach (var (name, width) in new[] { (L.T("Piccola"), "|200"), (L.T("Media"), "|400"), (L.T("Grande"), "|700"), (L.T("Dimensione originale"), "") })
-            Add(name, () => Replace($"![{m.Groups["alt"].Value}{width}]({m.Groups["img"].Value})"));
+            menu.Add(name, "", () => Replace($"![{m.Groups["alt"].Value}{width}]({m.Groups["img"].Value})"));
         menu.Items.Add(new Separator());
-        Add(L.T("Apri"), Open);
-        Add(L.T("Togli dalla nota"), () => Replace(""));
+        menu.Add(L.T("Apri"), "", Open);
+        menu.Add(L.T("Togli dalla nota"), "", () => Replace(""));
         host.ContextMenu = menu;
         return host;
     }
@@ -439,7 +438,7 @@ public sealed partial class NoteEditor : TextEditor
             if (data == null || !App.Store.Available || Images.From(data) is not { } text) return false;
             TextArea.Selection.ReplaceSelectionWithText(text);
         }
-        catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException) { MessageBox.Show(L.T("Non riesco a salvare l'immagine: {0}", e.Message), "PlainLeaf"); }
+        catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException or NotSupportedException) { Ui.Say(L.T("Non riesco a salvare l'immagine: {0}", e.Message)); }
         return true;
     }
 
@@ -451,7 +450,7 @@ public sealed partial class NoteEditor : TextEditor
 
     void ChoosePicture()
     {
-        var d = new Microsoft.Win32.OpenFileDialog { Filter = L.T("Immagini") + "|*.png;*.jpg;*.jpeg;*.gif;*.bmp;*.webp;*.tif;*.tiff", Multiselect = true };
+        var d = new Microsoft.Win32.OpenFileDialog { Filter = Images.Filter, Multiselect = true };
         if (d.ShowDialog(Window.GetWindow(this)) == true) InsertPictures(new DataObject(DataFormats.FileDrop, d.FileNames));
         TextArea.Focus();
     }
@@ -460,7 +459,7 @@ public sealed partial class NoteEditor : TextEditor
 
     int _shownLine = -1;
 
-    /// <summary>The line being written shows headings, bullets and links as Markdown; -1 when the editor has no focus.</summary>
+    /// <summary>The line being written shows links, checkbox dashes and dividers as Markdown; -1 when the editor has no focus.</summary>
     int ActiveLine => TextArea.IsKeyboardFocused ? TextArea.Caret.Line : -1;
 
     void UpdateActiveLine()
@@ -475,7 +474,7 @@ public sealed partial class NoteEditor : TextEditor
     {
         var list = new List<(int, int, string)>();
         if (RuleRx().IsMatch(s)) { list.Add((0, s.Length, "")); return list; }
-        if (HeadRx().Match(s) is { Success: true } h && h.Length < s.Length) list.Add((0, h.Length, ""));
+        if (HeadRx().Match(s) is { Success: true } h && h.Groups[2].Length > 0) list.Add((0, h.Length, ""));
         else if (CheckRx().Match(s) is { Success: true } c && ListRx().Match(s) is { } cl && !char.IsDigit(cl.Groups[2].Value[0])) list.Add((cl.Groups[2].Index, c.Groups[1].Length - cl.Groups[2].Index, ""));
         else if (ListRx().Match(s) is { Success: true } l && !char.IsDigit(l.Groups[2].Value[0])) list.Add((l.Groups[2].Index, 1, "•"));
 
@@ -499,6 +498,61 @@ public sealed partial class NoteEditor : TextEditor
         return list;
     }
 
+    /// <summary>Length of the hidden "## " that starts the line; 0 when there is none.</summary>
+    int HeadSign(DocumentLine line) =>
+        !_raw && !_cell && !IsCode(line.LineNumber) && HeadRx().Match(Document.GetText(line)) is { Success: true } h && h.Groups[2].Length > 0 ? h.Length : 0;
+
+    bool _free;
+
+    /// <summary>The caret never stays before a hidden heading sign: what is typed there would break the heading.</summary>
+    void SkipHeadSign()
+    {
+        if (_free || _loading || _raw || _cell || Document == null || SelectionLength > 0) return;
+        var line = Document.GetLineByOffset(CaretOffset);
+        int head = HeadSign(line);
+        if (CaretOffset < line.Offset + head) CaretOffset = line.Offset + head;
+    }
+
+    /// <summary>A selection inside a heading leaves out its hidden sign.</summary>
+    void TrimHeadSign()
+    {
+        int from = SelectionStart, to = from + SelectionLength;
+        var line = Document.GetLineByOffset(from);
+        int text = line.Offset + HeadSign(line);
+        if (from < text && text < to && to <= line.EndOffset) Select(text, to - text);
+    }
+
+    /// <summary>Left from the first letter of a heading: over the hidden sign, to the line above.</summary>
+    bool LeftOfHeading(ModifierKeys mod)
+    {
+        var line = Document.GetLineByOffset(CaretOffset);
+        int head = HeadSign(line), at = CaretOffset;
+        if (head == 0 || SelectionLength > 0 || at != line.Offset + head) return false;
+        if (line.PreviousLine is not { } above) return true;
+        if (!mod.HasFlag(ModifierKeys.Shift))
+        {
+            _free = true;
+            CaretOffset = line.Offset;
+            _free = false;
+            return false; // the normal key goes on from there
+        }
+        if (InTable(above)) return true;
+        CaretOffset = above.EndOffset;
+        TextArea.Selection = ICSharpCode.AvalonEdit.Editing.Selection.Create(TextArea, at, above.EndOffset);
+        return true;
+    }
+
+    /// <summary>Backspace before the first letter of a heading: takes away the empty line above, or joins the text to that line, or makes it plain text.</summary>
+    void JoinHeadingUp(DocumentLine line, int head)
+    {
+        var above = line.PreviousLine;
+        if (line.Length == head || above == null || InTable(above) || IsCode(above.LineNumber)) Document.Remove(line.Offset, head);
+        else if (above.Length == 0) Document.Remove(above.Offset, above.TotalLength);
+        else Document.Remove(above.EndOffset, above.DelimiterLength + head);
+        SkipHeadSign();
+        TextArea.Caret.BringCaretToView();
+    }
+
     static Group InnerText(Match m) => new[] { "bt", "st", "ht", "it" }.Select(n => m.Groups[n]).First(g => g.Success);
 
     sealed class HiddenElement(int length) : VisualLineElement(1, length)
@@ -515,10 +569,12 @@ public sealed partial class NoteEditor : TextEditor
             base.StartGeneration(context);
             var line = context.VisualLine.FirstDocumentLine;
             _line = line.Offset;
+            string text = context.Document.GetText(line);
+            bool active = line.LineNumber == ed.ActiveLine;
             _items = ed._raw || ed.IsCode(line.LineNumber) || ed._tables.Exists(t => t.Start.Offset == line.Offset) ? []
-                : !ed._cell && line.LineNumber != ed.ActiveLine ? Markers(context.Document.GetText(line))
-                // On the line being written only headings, bullets and links show their signs.
-                : Spans(context.Document.GetText(line)).Where(x => x.Mark != "link" || line.LineNumber != ed.ActiveLine).SelectMany(x => new[] { (Start: x.Start, Length: x.InnerStart - x.Start, Show: ""), (Start: x.InnerEnd, Length: x.End - x.InnerEnd, Show: "") }).Order().ToList();
+                : !ed._cell && !active ? Markers(text)
+                // On the line being written links, checkbox dashes and dividers show their signs.
+                : (ed._cell || RuleRx().IsMatch(text) || CheckRx().IsMatch(text) ? [] : Markers(text).Take(1).Where(x => x.Show != "" || x.Start == 0 && x.Length == ed.HeadSign(line))).Concat(Spans(text).Where(x => x.Mark != "link" || !active).SelectMany(x => new[] { (Start: x.Start, Length: x.InnerStart - x.Start, Show: ""), (Start: x.InnerEnd, Length: x.End - x.InnerEnd, Show: "") })).Order().ToList();
         }
         public override int GetFirstInterestedOffset(int startOffset)
         {
@@ -619,7 +675,7 @@ public sealed partial class NoteEditor : TextEditor
             if (ed.IsCode(line.LineNumber))
             {
                 Paint(0, s.Length, font: Mono, size: size - 1.5);
-                if (s.TrimStart().StartsWith("```") || s.TrimStart().StartsWith("~~~")) { Paint(0, s.Length, "Dim"); return; }
+                if (s.TrimStart().StartsWith("```", StringComparison.Ordinal) || s.TrimStart().StartsWith("~~~", StringComparison.Ordinal)) { Paint(0, s.Length, "Dim"); return; }
                 foreach (Match m in CodeRx().Matches(s))
                     Paint(m.Index, m.Length, m.Groups["com"].Success ? "Dim" : m.Groups["str"].Success ? "Str" : m.Groups["num"].Success ? "Num" : "Kw");
                 return;
@@ -694,7 +750,9 @@ public sealed partial class NoteEditor : TextEditor
     /// <summary>Text typed right before or after a table goes on its own line instead of inside the hidden Markdown.</summary>
     void OnEntering(object sender, TextCompositionEventArgs e)
     {
-        if (e.Text.Length == 0 || !TextArea.Selection.IsEmpty) return;
+        if (e.Text.Length == 0) return;
+        if (TextArea.Selection.IsEmpty) SkipHeadSign(); else TrimHeadSign();
+        if (!TextArea.Selection.IsEmpty) return;
         int at = CaretOffset;
         var t = _tables.Find(t => t.Start.Offset == at || t.End == at);
         if (t == null) return;
@@ -709,10 +767,11 @@ public sealed partial class NoteEditor : TextEditor
         if (_popup.IsOpen && SlashKey(e.Key)) { e.Handled = true; return; }
         var mod = Keyboard.Modifiers;
         var key = e.Key == Key.System ? e.SystemKey : e.Key;
-        if (mod == ModifierKeys.None && key is Key.Back or Key.Delete) e.Handled = mod == ModifierKeys.None && DeleteVisible(key == Key.Back);
+        if (mod == ModifierKeys.None && key is Key.Back or Key.Delete || mod == ModifierKeys.Shift && key == Key.Back) e.Handled = DeleteVisible(key == Key.Back);
         else if (_cell && (key is Key.Enter or Key.Tab or Key.Up or Key.Down || mod == ModifierKeys.Control && key is >= Key.D0 and <= Key.D4)) return; // the table moves between cells
         else if (mod is ModifierKeys.None or ModifierKeys.Shift && key == Key.Enter) e.Handled = NewLine();
         else if (mod is ModifierKeys.None or ModifierKeys.Shift && key == Key.Tab) e.Handled = IndentList(mod == ModifierKeys.Shift);
+        else if (key == Key.Left && (mod & ModifierKeys.Alt) == 0) e.Handled = LeftOfHeading(mod);
         else if (mod == ModifierKeys.None && key is Key.Up or Key.Down) e.Handled = EnterTable(key == Key.Down);
         else if (mod == ModifierKeys.Control && key == Key.B) { Wrap("**"); e.Handled = true; }
         else if (mod == ModifierKeys.Control && key == Key.I) { Wrap("*"); e.Handled = true; }
@@ -728,10 +787,8 @@ public sealed partial class NoteEditor : TextEditor
         var menu = new ContextMenu();
         void Add(string text, string key, Action act, bool needsSelection = false)
         {
-            var i = new MenuItem { Header = text, InputGestureText = key };
-            i.Click += (_, _) => { TextArea.Focus(); act(); };
+            var i = menu.Add(text, key, () => { TextArea.Focus(); act(); });
             if (needsSelection) menu.Opened += (_, _) => i.IsEnabled = SelectionLength > 0;
-            menu.Items.Add(i);
         }
         Add(L.T("Taglia"), "Ctrl+X", Cut, true);
         Add(L.T("Copia"), "Ctrl+C", Copy, true);
@@ -758,6 +815,7 @@ public sealed partial class NoteEditor : TextEditor
             if (InTableCell) TextArea.Focus();
             _raw = value;
             Rescan();
+            SkipHeadSign();
             TextArea.TextView.Redraw();
         }
     }
@@ -840,26 +898,36 @@ public sealed partial class NoteEditor : TextEditor
         if (to > line.EndOffset || IsCode(line.LineNumber) || InTable(line)) return false;
         string s = Document.GetText(line);
         var spans = Spans(s).Where(x => x.Mark != "link").ToList();
-        if (spans.Count == 0) return false;
+        int head = HeadSign(line), a = from - line.Offset, b = to - line.Offset;
+        if (a != b && a < head && head < b && b < s.Length) a = head;
+        else if (spans.Count == 0 && (a != b || (back ? a > head : head <= a && a < s.Length))) return false;
         var sign = new bool[s.Length];
         foreach (var x in spans)
         {
             Array.Fill(sign, true, x.Start, x.InnerStart - x.Start);
             Array.Fill(sign, true, x.InnerEnd, x.End - x.InnerEnd);
         }
-        int a = from - line.Offset, b = to - line.Offset;
         if (a == b)
         {
             if (back)
             {
-                while (a > 0 && sign[a - 1]) a--;
+                while (a > head && sign[a - 1]) a--;
+                if (head > 0 && a <= head) { JoinHeadingUp(line, head); return true; }
                 if (a == 0) { CaretOffset = line.Offset; return false; } // join with the line above
                 b = a--;
                 if (a > 0 && char.IsLowSurrogate(s[a])) a--;
             }
             else
             {
+                b = Math.Max(b, head);
                 while (b < s.Length && sign[b]) b++;
+                if (b == s.Length && line.NextLine is { } below && HeadSign(below) is > 0 and var sign2)
+                {
+                    if (s == "") Document.Remove(line.Offset, line.TotalLength);
+                    else Document.Remove(line.EndOffset, line.DelimiterLength + sign2);
+                    SkipHeadSign();
+                    return true;
+                }
                 if (b == s.Length) { CaretOffset = line.EndOffset; return false; }
                 a = b++;
                 if (b < s.Length && char.IsLowSurrogate(s[b])) b++;
@@ -900,6 +968,7 @@ public sealed partial class NoteEditor : TextEditor
     public void Wrap(string mark)
     {
         if (FocusedCell is { } cell) { cell.Wrap(mark); return; }
+        TrimHeadSign();
         int start = SelectionStart, end = start + SelectionLength;
         DocumentLine first = Document.GetLineByOffset(start), last = Document.GetLineByOffset(end);
         if (first == last)
@@ -1086,6 +1155,16 @@ public sealed partial class NoteEditor : TextEditor
         using (Document.RunUpdate()) // one step for Ctrl+Z
         {
             bool split = SplitMarks();
+            var line = Document.GetLineByOffset(CaretOffset);
+            int head = HeadSign(line);
+            if (SelectionLength == 0 && head > 0 && CaretOffset <= line.Offset + head)
+            {
+                // At the start of a heading the new line goes above it; an empty heading becomes plain text.
+                if (line.Length == head) Document.Remove(line.Offset, head);
+                else Document.Insert(line.Offset, "\n");
+                TextArea.Caret.BringCaretToView();
+                return true;
+            }
             if (Keyboard.Modifiers == ModifierKeys.None && ContinueList()) return true;
             if (split) TextArea.PerformTextInput("\n");
             return split;
@@ -1193,8 +1272,8 @@ public sealed partial class NoteEditor : TextEditor
         _from = line.Offset + m.Index;
         string q = m.Groups[1].Value.Trim();
         // The link is already whole: there is nothing to suggest, and Enter must go to a new line.
-        if (MainWindow.FindNote(q) != null && Document.GetText(CaretOffset, line.EndOffset - CaretOffset).StartsWith("]]")) return [];
-        var all = App.Store.Book.Folders.SelectMany(f => f.Notes.Select(n => (Folder: f.Name, Title: Notebook.OneLine(n.Title)))).Where(n => n.Title != "" && n.Title.IndexOfAny(['[', ']', '|']) < 0).ToList();
+        if (MainWindow.FindNote(q) != null && Document.GetText(CaretOffset, line.EndOffset - CaretOffset).StartsWith("]]", StringComparison.Ordinal)) return [];
+        var all = App.Store.Book.In(Zone.Active).SelectMany(f => f.Notes.Select(n => (Folder: f.Name, Title: Notebook.OneLine(n.Title)))).Where(n => n.Title != "" && n.Title.IndexOfAny(['[', ']', '|']) < 0).ToList();
         var twice = all.GroupBy(n => n.Title, StringComparer.CurrentCultureIgnoreCase).Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet(StringComparer.CurrentCultureIgnoreCase);
         return all.Where(n => n.Title.Contains(q, StringComparison.CurrentCultureIgnoreCase)).OrderBy(n => !n.Title.StartsWith(q, StringComparison.CurrentCultureIgnoreCase)).Take(30)
             .Select(n => new SlashItem(n.Title, n.Folder == "" ? L.T("Senza cartella") : n.Folder, twice.Contains(n.Title) && n.Folder.IndexOfAny(['[', ']', '|']) < 0 && n.Folder != "" ? $"[[{n.Folder}/{n.Title}]]" : $"[[{n.Title}]]")).ToList();
@@ -1266,7 +1345,7 @@ public sealed partial class NoteEditor : TextEditor
         int at = _from, length = CaretOffset - at;
         if (item.Insert == "{tab}") { Document.Remove(at, length); InsertTable(3, 3); return; }
         if (item.Insert == "{img}") { Document.Remove(at, length); ChoosePicture(); return; }
-        if (item.Insert.EndsWith("]]") && Document.GetText(CaretOffset, Math.Min(2, line.EndOffset - CaretOffset)) == "]]") length += 2;
+        if (item.Insert.EndsWith("]]", StringComparison.Ordinal) && Document.GetText(CaretOffset, Math.Min(2, line.EndOffset - CaretOffset)) == "]]") length += 2;
         string text = item.Insert.Replace("{data}", DateTime.Now.ToString(L.T("dddd d MMMM yyyy"), L.Culture));
         Document.Replace(at, length, text);
         CaretOffset = at + (item.Caret >= 0 ? item.Caret : text.Length);

@@ -95,16 +95,13 @@ public class SettingsWindow : Window
         };
         _panel.Children.Add(language);
 
-        Label(L.T("Avvio"));
+        Label(L.T("Avvio e chiusura"));
         var auto = new CheckBox { Content = L.T("Avvia con Windows, nascosto vicino all'orologio"), IsChecked = Settings.AutoStart };
-        auto.Click += (_, _) =>
-        {
-            bool on = auto.IsChecked == true;
-            Settings.AutoStart = on;
-            auto.IsChecked = Settings.AutoStart;
-            if (on && auto.IsChecked == false) MessageBox.Show(this, L.T("Windows lo ha disattivato. Riattivalo da Impostazioni di Windows → App → Avvio."), "PlainLeaf");
-        };
+        auto.Click += (_, _) => auto.IsChecked = Ui.SetAutoStart(auto.IsChecked == true, this);
         _panel.Children.Add(auto);
+        var stay = new CheckBox { Content = L.T("Quando chiudo la finestra, resta attivo vicino all'orologio"), IsChecked = s.StayInTray, ToolTip = L.T("Così le scorciatoie, come la nota rapida, funzionano sempre") };
+        stay.Click += (_, _) => { s.StayInTray = stay.IsChecked == true; s.Save(); };
+        _panel.Children.Add(stay);
         PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) Close(); };
     }
 
@@ -188,7 +185,7 @@ public class QuickWindow : Window
     /// <summary>The folders to choose from; in an empty file, the one that would be created.</summary>
     public static List<string> Folders()
     {
-        var names = App.Store.Book.Folders.Select(f => f.Name).Where(n => n != "").Distinct().ToList();
+        var names = App.Store.Book.In(Zone.Active).Select(f => f.Name).Where(n => n != "").Distinct().ToList();
         return names.Count > 0 ? names : [L.T("Appunti")];
     }
 
@@ -218,7 +215,7 @@ public class QuickWindow : Window
         int nl = text.IndexOf('\n');
         string first = nl < 0 ? text : text[..nl];
         string title = Notebook.OneLine(first.TrimStart('#', ' '));
-        if (title.Length is > 0 and <= 80 && !first.StartsWith('|') && !first.StartsWith("```") && !first.StartsWith("- "))
+        if (title.Length is > 0 and <= 80 && !first.StartsWith('|') && !first.StartsWith("```", StringComparison.Ordinal) && !first.StartsWith("- ", StringComparison.Ordinal))
             return new Note { Title = title, Body = nl < 0 ? "" : text[(nl + 1)..].Trim('\n') };
         return new Note { Title = L.T("Nota del {0}", DateTime.Now.ToString("dd/MM/yyyy HH:mm")), Body = text };
     }
@@ -230,8 +227,7 @@ public class QuickWindow : Window
         string name = Notebook.OneLine(_folder.Text);
         if (name == "") name = L.T("Appunti");
         var book = App.Store.Book;
-        var folder = book.Folders.Find(f => f.Name.Equals(name, StringComparison.CurrentCultureIgnoreCase));
-        if (folder == null) book.Folders.Add(folder = new Folder { Name = name });
+        var folder = book.FindFolder(name) ?? book.Need(name);
         folder.Notes.Insert(0, Make(_editor.Text));
         App.Current.Touch();
         App.Current.SaveNow();

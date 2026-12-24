@@ -69,6 +69,19 @@ public static class L
         ["Nota “{0}” eliminata."] = ["Note “{0}” deleted.", "Note « {0} » supprimée.", "Nota «{0}» eliminada."],
         ["Cartella “{0}” eliminata ({1} note)."] = ["Folder “{0}” deleted (notes: {1}).", "Dossier « {0} » supprimé (notes : {1}).", "Carpeta «{0}» eliminada (notas: {1})."],
 
+        // ---- side bar
+        ["Tutte le note"] = ["All notes", "Toutes les notes", "Todas las notas"],
+        ["Preferiti"] = ["Favorites", "Favoris", "Favoritos"],
+        ["Archivio"] = ["Archive", "Archives", "Archivo"],
+        ["Cestino"] = ["Trash", "Corbeille", "Papelera"],
+        ["Archivia"] = ["Archive", "Archiver", "Archivar"],
+        ["Ripristina"] = ["Restore", "Restaurer", "Restaurar"],
+        ["Elimina per sempre"] = ["Delete forever", "Supprimer définitivement", "Eliminar para siempre"],
+        ["Aggiungi ai preferiti"] = ["Add to favorites", "Ajouter aux favoris", "Añadir a favoritos"],
+        ["Togli dai preferiti"] = ["Remove from favorites", "Retirer des favoris", "Quitar de favoritos"],
+        ["Svuota il cestino"] = ["Empty the trash", "Vider la corbeille", "Vaciar la papelera"],
+        ["Eliminare per sempre le note nel cestino ({0})?"] = ["Delete the notes in the trash forever ({0})?", "Supprimer définitivement les notes de la corbeille ({0}) ?", "¿Eliminar para siempre las notas de la papelera ({0})?"],
+
         // ---- notes file
         ["Nuovo file…"] = ["New file…", "Nouveau fichier…", "Archivo nuevo…"],
         ["Apri file…"] = ["Open file…", "Ouvrir un fichier…", "Abrir archivo…"],
@@ -106,7 +119,9 @@ public static class L
         ["Proposta a ogni nota rapida; lì puoi sceglierne un'altra"] = ["Suggested for every quick note; you can pick another one there", "Proposé à chaque note rapide ; vous pouvez y en choisir un autre", "Se propone en cada nota rápida; ahí puedes elegir otra"],
         ["Aspetto"] = ["Appearance", "Apparence", "Aspecto"],
         ["Lingua"] = ["Language", "Langue", "Idioma"],
-        ["Avvio"] = ["Startup", "Démarrage", "Inicio"],
+        ["Avvio e chiusura"] = ["Starting and closing", "Démarrage et fermeture", "Inicio y cierre"],
+        ["Quando chiudo la finestra, resta attivo vicino all'orologio"] = ["When I close the window, keep running next to the clock", "Quand je ferme la fenêtre, rester actif près de l'horloge", "Al cerrar la ventana, seguir activo junto al reloj"],
+        ["Così le scorciatoie, come la nota rapida, funzionano sempre"] = ["So the shortcuts, such as the quick note, always work", "Ainsi les raccourcis, comme la note rapide, fonctionnent toujours", "Así los atajos, como la nota rápida, funcionan siempre"],
         ["Avvia con Windows, nascosto vicino all'orologio"] = ["Start with Windows, hidden next to the clock", "Lancer avec Windows, masqué près de l'horloge", "Iniciar con Windows, oculto junto al reloj"],
         ["auto"] = ["auto", "auto", "auto"],
         ["chiaro"] = ["light", "clair", "claro"],
@@ -213,7 +228,7 @@ public static class L
         ["nota rapida, da qualsiasi programma"] = ["quick note, from any program", "note rapide, depuis n'importe quel programme", "nota rápida, desde cualquier programa"],
         ["cerca in tutte le note"] = ["searches all the notes", "cherche dans toutes les notes", "busca en todas las notas"],
         ["Clic destro"] = ["Right-click", "Clic droit", "Clic derecho"],
-        ["su note e cartelle: sottocartella, rinomina, sposta, elimina"] = ["on notes and folders: subfolder, rename, move, delete", "sur les notes et dossiers : sous-dossier, renommer, déplacer, supprimer", "en notas y carpetas: subcarpeta, cambiar nombre, mover, eliminar"],
+        ["su note e cartelle: preferiti, rinomina, sposta, archivia, elimina"] = ["on notes and folders: favorites, rename, move, archive, delete", "sur les notes et dossiers : favoris, renommer, déplacer, archiver, supprimer", "en notas y carpetas: favoritos, cambiar nombre, mover, archivar, eliminar"],
         ["Trascina"] = ["Drag", "Glisser", "Arrastrar"],
         ["note e cartelle per riordinarle"] = ["notes and folders to rearrange them", "les notes et les dossiers pour les réorganiser", "las notas y carpetas para ordenarlas"],
         ["Scrivere"] = ["Writing", "Écrire", "Escribir"],
@@ -227,8 +242,15 @@ public static class L
         ["annulla l'ultima modifica"] = ["undoes the last change", "annule la dernière modification", "deshace el último cambio"],
         ["Da sapere"] = ["Good to know", "Bon à savoir", "Conviene saber"],
         ["Le note si salvano da sole, in un file di testo che si apre anche con il Blocco note."] = ["Notes save themselves, in a text file that Notepad can open too.", "Les notes s'enregistrent toutes seules, dans un fichier texte que le Bloc-notes peut aussi ouvrir.", "Las notas se guardan solas, en un archivo de texto que también se abre con el Bloc de notas."],
+        ["La nota rapida funziona finché l'app è aperta. Per averla sempre pronta, scegli nelle impostazioni di lasciare l'app vicino all'orologio."] = ["The quick note works while the app is open. To have it always ready, choose in the settings to keep the app next to the clock.", "La note rapide fonctionne tant que l'application est ouverte. Pour l'avoir toujours prête, choisissez dans les paramètres de garder l'application près de l'horloge.", "La nota rápida funciona mientras la aplicación está abierta. Para tenerla siempre lista, elige en la configuración dejar la aplicación junto al reloj."],
         ["La X nasconde l'app vicino all'orologio. Per chiuderla: clic destro sull'icona, Esci."] = ["The X hides the app next to the clock. To close it: right-click the icon, Exit.", "Le X masque l'application près de l'horloge. Pour la fermer : clic droit sur l'icône, Quitter.", "La X oculta la aplicación junto al reloj. Para cerrarla: clic derecho en el icono, Salir."],
     };
+
+    // Names of the folders of the file that hold archived and deleted notes: known in every language, or a PC in another one would show them as normal.
+    public static readonly string[] ArchiveNames = ["Archivio", .. Texts["Archivio"]];
+    public static readonly string[] TrashNames = ["Cestino", .. Texts["Cestino"]];
+    /// <summary>The one of the four that is in the language of the interface.</summary>
+    public static string Own(string[] names) => names[_language];
 
     /// <summary>The first note of a new user.</summary>
     public static string Welcome => _language switch

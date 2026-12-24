@@ -1,9 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
-using System.Windows.Input;
 using System.Windows.Markup;
-using System.Windows.Media;
 
 namespace PlainLeaf;
 
@@ -55,7 +53,7 @@ public class HelpPopup : Popup
         Row("Ctrl+N", L.T("crea una nota nuova"));
         if (App.Settings.QuickKey != "") Row(App.Settings.QuickKey, L.T("nota rapida, da qualsiasi programma"));
         Row("Ctrl+F", L.T("cerca in tutte le note"));
-        Row(L.T("Clic destro"), L.T("su note e cartelle: sottocartella, rinomina, sposta, elimina"));
+        Row(L.T("Clic destro"), L.T("su note e cartelle: preferiti, rinomina, sposta, archivia, elimina"));
         Row(L.T("Trascina"), L.T("note e cartelle per riordinarle"));
         Text(L.T("Scrivere"), 14, 14);
         Row("/", L.T("su una riga vuota: titoli, elenchi, tabelle, immagini"));
@@ -67,7 +65,8 @@ public class HelpPopup : Popup
         Row("Ctrl+Z", L.T("annulla l'ultima modifica"));
         Text(L.T("Da sapere"), 14, 14);
         Text(L.T("Le note si salvano da sole, in un file di testo che si apre anche con il Blocco note."), 13, 4, false);
-        Text(L.T("La X nasconde l'app vicino all'orologio. Per chiuderla: clic destro sull'icona, Esci."), 13, 6, false);
+        Text(App.Settings.StayInTray ? L.T("La X nasconde l'app vicino all'orologio. Per chiuderla: clic destro sull'icona, Esci.")
+            : L.T("La nota rapida funziona finché l'app è aperta. Per averla sempre pronta, scegli nelle impostazioni di lasciare l'app vicino all'orologio."), 13, 6, false);
     }
 
     static TextBlock Block(string text, double size, bool bold, string colour)

@@ -29,6 +29,14 @@ Chi usava l'app quando si chiamava SimpleNotes ritrova impostazioni e note: al p
 ## Inglese         ← nota nella sottocartella
 ```
 
+Preferiti, archivio e cestino stanno nello stesso file, così arrivano anche sugli altri dispositivi:
+
+| Nel file | Nell'app |
+| --- | --- |
+| `## Spesa ★` | nota tra i **Preferiti** |
+| `# Archivio/Casa` | note archiviate che erano in Casa |
+| `# Cestino/Casa` | note eliminate da Casa: restano nel file finché non svuoti il cestino (clic destro su **Cestino**) |
+
 Il file è Markdown standard (CommonMark, più tabelle, caselle e barrato di GitHub), leggibile con qualsiasi viewer. Le abbreviazioni dell'app vengono tradotte quando salva:
 
 | Nell'app | Nel file |
@@ -62,9 +70,9 @@ La nota rapida propone la cartella scelta in **Impostazioni → Cartella delle n
 
 Lingue: italiano, inglese, francese e spagnolo. L'app segue quella di Windows; si cambia in **Impostazioni → Lingua**.
 
-La X nasconde la finestra vicino all'orologio; per chiudere davvero: clic destro sull'icona, **Esci**.
+La X chiude l'app. Per avere le scorciatoie sempre pronte, attiva **Impostazioni → Quando chiudo la finestra, resta attivo vicino all'orologio**: allora la X nasconde soltanto, e per chiudere davvero c'è **Esci** nel clic destro sull'icona.
 
-I simboli di grassetto, corsivo, barrato, codice ed evidenziato sono sempre nascosti; quelli di titoli, elenchi e link si vedono solo sulla riga in cui si scrive. Per vederli tutti: **Vista → Markdown**.
+I simboli di grassetto, corsivo, barrato, codice, evidenziato e titoli sono sempre nascosti. Quelli di link, caselle e linee divisorie si vedono solo sulla riga in cui si scrive. Per vederli tutti: **Vista → Markdown**.
 
 ## Immagini
 
@@ -73,7 +81,7 @@ Stanno nella cartella `immagini` accanto al file delle note: va sincronizzata in
 ## Sincronizzazione
 
 Prima di ogni salvataggio l'app rilegge il file e unisce le modifiche nota per nota. Se la stessa nota è cambiata su due dispositivi, tiene entrambe le versioni.
-Copie di sicurezza (una al giorno, ultime 30) in `%LOCALAPPDATA%\PlainLeaf\backup`; con la versione dello Store, in `%LOCALAPPDATA%\Packages\lsgag.PlainLeaf…\LocalState\backup`.
+Copie di sicurezza (una al giorno per ogni file di note, ultime 30) in `%LOCALAPPDATA%\PlainLeaf\backup`; con la versione dello Store, in `%LOCALAPPDATA%\Packages\lsgag.PlainLeaf…\LocalState\backup`.
 
 ## Sviluppo
 

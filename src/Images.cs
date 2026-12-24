@@ -13,6 +13,9 @@ public static class Images
     static readonly string[] Extensions = [".png", ".jpg", ".jpeg", ".gif", ".bmp", ".webp", ".tif", ".tiff"];
     static readonly Dictionary<string, ImageSource?> Cache = [];
 
+    /// <summary>For the dialog that chooses pictures.</summary>
+    public static string Filter => L.T("Immagini") + "|*" + string.Join(";*", Extensions);
+
     static string Root => Path.GetDirectoryName(App.Store.FilePath)!;
     public static bool IsImage(string file) => Extensions.Contains(Path.GetExtension(file).ToLowerInvariant());
 

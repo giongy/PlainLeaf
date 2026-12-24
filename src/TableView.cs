@@ -242,8 +242,6 @@ public sealed partial class TableView : StackPanel
 
     public int RowCount => _rows.Count;
 
-    public void SetCell(int row, int col, string text) => _boxes[row][col].Document.Text = text;
-
     public void InsertRow(int at)
     {
         at = Math.Max(at, 1);

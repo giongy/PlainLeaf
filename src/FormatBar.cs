@@ -1,7 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
-using System.Windows.Input;
 using System.Windows.Media;
 
 namespace PlainLeaf;
@@ -12,7 +11,6 @@ public sealed class FormatBar : WrapPanel
     NoteEditor _ed = null!;
     readonly TextBlock _heading = new() { Text = L.T("Testo"), FontSize = 13, FontWeight = FontWeights.SemiBold, MinWidth = 36, TextAlignment = TextAlignment.Center };
     readonly Dictionary<string, Border> _marks = [];
-    static readonly FontFamily Icons = new("Segoe Fluent Icons, Segoe MDL2 Assets");
 
     public void Attach(NoteEditor editor)
     {
@@ -41,7 +39,7 @@ public sealed class FormatBar : WrapPanel
         Update();
     }
 
-    static TextBlock Icon(string glyph) => new() { Text = glyph, FontFamily = Icons, FontSize = 15 };
+    static TextBlock Icon(string glyph) => new() { Text = glyph, FontFamily = Ui.Icons, FontSize = 15 };
 
     void Gap() => Children.Add(new Border { Width = 10 });
 
@@ -52,7 +50,7 @@ public sealed class FormatBar : WrapPanel
         var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Children = { content } };
         if (arrow)
         {
-            var a = new TextBlock { Text = "\uE70D", FontFamily = Icons, FontSize = 9, Margin = new Thickness(7, 1, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+            var a = new TextBlock { Text = "\uE70D", FontFamily = Ui.Icons, FontSize = 9, Margin = new Thickness(7, 1, 0, 0), VerticalAlignment = VerticalAlignment.Center };
             a.SetResourceReference(TextBlock.ForegroundProperty, "Dim");
             row.Children.Add(a);
         }
@@ -92,11 +90,7 @@ public sealed class FormatBar : WrapPanel
         if (_ed.InTableCell) return; // titles, lists and tables do not exist inside a cell
         var menu = new ContextMenu { PlacementTarget = under, Placement = PlacementMode.Bottom };
         foreach (var (text, key, on, act) in items)
-        {
-            var i = new MenuItem { Header = text, InputGestureText = key, IsChecked = on };
-            i.Click += (_, _) => { act(); _ed.TextArea.Focus(); };
-            menu.Items.Add(i);
-        }
+            menu.Add(text, key, () => { act(); _ed.TextArea.Focus(); }).IsChecked = on;
         menu.IsOpen = true;
     }
 

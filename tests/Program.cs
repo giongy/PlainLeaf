@@ -87,6 +87,27 @@ var keep = Notebook.Parse(B); var open = keep.Folders[0].Notes[0];
 keep.Merge(Notebook.Parse(B), Notebook.Parse(B.Replace("1", "9")), "x");
 Eq(true, ReferenceEquals(open, keep.Folders[0].Notes[0]) && open.Body == "9", "open note keeps identity");
 
+const string S = "# F  uno\n\n## a  b\n\n1\n\n## c\n\n2\n"; // more spaces in the titles, as other editors may leave
+Eq("# F uno\n\n## a b\n\n1x\n\n## c\n\n2y\n", Merge(S, S.Replace("1", "1x"), S.Replace("2", "2y"), out c), "double spaces: no second folder");
+
+// ---- favourites, archive, trash
+const string Z = "# Casa\n\n## a ★\n\n1\n\n## b\n\n2\n\n# Casa/Bollette\n\n## c\n\n3\n";
+nb = Notebook.Parse(Z);
+Eq("a True", nb.Folders[0].Notes[0].Title + " " + nb.Folders[0].Notes[0].Favorite, "star read"); Eq(Z, nb.Serialize(), "star written");
+Eq("# F\n\n## a ★\n\n1x\n\n## b ★\n\n2\n", Merge(B, B.Replace("1", "1x").Replace("## a", "## a ★"), B.Replace("## b", "## b ★"), out c), "stars from both sides"); Eq(0, c, "a star is not a conflict");
+Eq("# F\n\n## a\n\n1\n\n## b\n\n2x\n", Merge(B.Replace("## a", "## a ★"), B.Replace("## a", "## a ★").Replace("2", "2x"), B, out c), "star taken away by them");
+var na = nb.Folders[0].Notes[0]; var nc = nb.Folders[1].Notes[0];
+nb.Send(na, Zone.Archive); nb.Send(nc, Zone.Trash);
+Eq("# Casa\n\n## b\n\n2\n\n# Casa/Bollette\n\n# Archivio/Casa\n\n## a ★\n\n1\n\n# Cestino/Casa/Bollette\n\n## c\n\n3\n", nb.Serialize(), "archive and trash in the file");
+Eq("b", string.Join(",", nb.NotesIn(Zone.Active).Select(n => n.Title)), "active notes");
+nb.Send(na, Zone.Active); nb.Send(nc, Zone.Active); Eq(Z, nb.Serialize(), "back where they were");
+nb.Send(nb.Folders[0], Zone.Archive); Eq("Archivio/Casa,Archivio/Casa/Bollette", string.Join(",", nb.Folders.Select(f => f.Name)), "a whole folder in the archive");
+nb.Send(nb.Folders[0], Zone.Active); Eq(Z, nb.Serialize(), "and back");
+nb = Notebook.Parse("## sola\n\nx\n\n# Casa\n\n## a\n"); nb.Send(nb.Folders[0].Notes[0], Zone.Trash); nb.Send(nb.Folders[0].Notes[0], Zone.Trash);
+Eq("# Casa\n\n# Cestino\n\n## sola\n\nx\n\n# Cestino/Casa\n\n## a\n", nb.Serialize(), "a note without folder");
+nb.Send(nb.Folders[1], Zone.Active); Eq("# Casa|Cestino/Casa", "# " + string.Join("|", nb.Folders.Where(f => f.Name != "").Select(f => f.Name)), "the untitled group goes alone");
+L.Use("en"); nb.Send(nb.NotesIn(Zone.Active).First(), Zone.Trash); Eq(false, nb.Folders.Any(f => f.Name.StartsWith("Trash")), "one trash, in the language of who made it"); L.Use("it");
+
 // Random edits: every text written by either side must survive unless deliberately deleted or replaced.
 var rnd = new Random(1);
 for (int round = 0; round < 3000; round++)
@@ -156,7 +177,22 @@ s1.Save(out _); Eq(true, File.ReadAllText(file).Contains("due"), "blank file res
 File.WriteAllText(Path.Combine(dir, "Note-PC2.md"), "# F\n\n## a\n\nuno\n\n## z\n\nzeta\n");
 Eq(1, s1.ConflictCopies().Length, "conflict copy found"); s1.Absorb(s1.ConflictCopies()[0]); s1.Save(out _);
 Eq("a,z,b", string.Join(",", s1.Book.Folders[0].Notes.Select(n => n.Title)), "absorbed");
-s1.Dispose(); s2.Dispose(); Directory.Delete(dir, true);
+s1.Dispose(); s2.Dispose();
+
+// Two notes files opened on the same day: a daily backup for each.
+string second = Path.Combine(dir, "Altre.md");
+File.WriteAllText(second, "# Seconda\n\n## x\n");
+var s3 = new Store(second, Path.Combine(dir, "bak")); s3.Open(false); s3.Dispose();
+Eq(true, Directory.GetFiles(Path.Combine(dir, "bak"), "giorno-*.md").Any(f => File.ReadAllText(f).Contains("Seconda")), "a daily backup for every notes file");
+
+// A file of an old program, not in UTF-8: accents are read, and survive the first save.
+string ansi = Path.Combine(dir, "Ansi.md");
+File.WriteAllBytes(ansi, System.Text.Encoding.Latin1.GetBytes("# Città\r\n\r\n## Perché\r\n\r\nè così\r\n"));
+var s4 = new Store(ansi, Path.Combine(dir, "bak")); s4.Open(false);
+Eq("Città Perché è così", $"{s4.Book.Folders[0].Name} {s4.Book.Folders[0].Notes[0].Title} {s4.Book.Folders[0].Notes[0].Body}", "ANSI file");
+s4.Book.Folders[0].Notes[0].Body += "!"; s4.MarkDirty(); s4.Save(out c); s4.Dispose();
+Eq("# Città\r\n\r\n## Perché\r\n\r\nè così!\r\n", File.ReadAllText(ansi), "ANSI file saved as UTF-8");
+Directory.Delete(dir, true);
 
 Console.WriteLine($"{passed} ok, {failed} falliti");
 return failed;

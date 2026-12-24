@@ -20,6 +20,9 @@ public class Settings
     public string LastFolder { get; set; } = "";
     public string LastNote { get; set; } = "";
     public double[]? Window { get; set; }
+    public bool Maximized { get; set; }
+    /// <summary>The X hides the window and the program stays next to the clock, ready for its shortcuts; otherwise the X closes it.</summary>
+    public bool StayInTray { get; set; }
 
     /// <summary>Per-device data. PLAINLEAF_HOME lets tests run without touching the real settings.</summary>
     public static readonly string? TestHome = Environment.GetEnvironmentVariable("PLAINLEAF_HOME");
@@ -74,7 +77,9 @@ public class Settings
         try
         {
             Directory.CreateDirectory(Home);
-            System.IO.File.WriteAllText(FilePath, JsonSerializer.Serialize(this, SettingsJson.Default.Settings));
+            // Through a second file: an interrupted write must not lose which notes file was open.
+            System.IO.File.WriteAllText(FilePath + ".tmp", JsonSerializer.Serialize(this, SettingsJson.Default.Settings));
+            System.IO.File.Move(FilePath + ".tmp", FilePath, true);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }

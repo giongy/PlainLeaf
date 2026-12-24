@@ -1,4 +1,3 @@
-using System.Text;
 using System.Text.RegularExpressions;
 
 namespace PlainLeaf;
@@ -8,7 +7,12 @@ public class Note
 {
     public string Title = "";
     public string Body = "";
+    /// <summary>In the file, a star after the title.</summary>
+    public bool Favorite;
 }
+
+/// <summary>Where a folder is: "Archivio/Casa" holds the archived notes of "Casa", "Cestino/Casa" the deleted ones.</summary>
+public enum Zone { Active, Archive, Trash }
 
 public class Folder
 {
@@ -26,6 +30,75 @@ public class Folder
 public partial class Notebook
 {
     public List<Folder> Folders = [];
+
+    public IEnumerable<Note> Notes => Folders.SelectMany(f => f.Notes);
+
+    // ---------- archive and trash: ordinary folders of the file, with a name known to the app ----------
+
+    public static Zone ZoneOf(string folder)
+    {
+        string head = folder.Split('/')[0];
+        bool In(string[] names) => names.Contains(head, StringComparer.OrdinalIgnoreCase);
+        return In(L.ArchiveNames) ? Zone.Archive : In(L.TrashNames) ? Zone.Trash : Zone.Active;
+    }
+
+    /// <summary>"Archivio/Casa" → "Casa": the folder the notes come from.</summary>
+    public static string Origin(string folder) => ZoneOf(folder) == Zone.Active ? folder : folder.IndexOf('/') is > 0 and var i ? folder[(i + 1)..] : "";
+
+    public IEnumerable<Folder> In(Zone zone) => Folders.Where(f => ZoneOf(f.Name) == zone);
+    public IEnumerable<Note> NotesIn(Zone zone) => In(zone).SelectMany(f => f.Notes);
+
+    /// <summary>The folder with this name, made if missing: untitled first, archive and trash last.</summary>
+    public Folder Need(string name)
+    {
+        if (Folders.Find(f => f.Name == name) is { } known) return known;
+        var made = new Folder { Name = name };
+        Folders.Insert(name == "" ? 0 : ZoneOf(name) == Zone.Active ? EndOfActive : Folders.Count, made);
+        return made;
+    }
+
+    int EndOfActive => Folders.FindIndex(f => ZoneOf(f.Name) != Zone.Active) is >= 0 and var i ? i : Folders.Count;
+
+    /// <summary>What goes with a folder. In archive and trash the untitled group stands for itself alone.</summary>
+    public List<Folder> WithSubfolders(Folder f) =>
+        ZoneOf(f.Name) == Zone.Active ? Subfolders(f).Prepend(f).ToList()
+        : Origin(f.Name) == "" ? [f] : Folders.Where(x => x == f || x.Name.StartsWith(f.Name + "/", StringComparison.Ordinal)).ToList();
+
+    /// <summary>Takes a note out of its folder. A folder that is there only for its notes, untitled or of archive and trash, goes when empty.</summary>
+    public void Take(Note n)
+    {
+        if (FolderOf(n) is not { } f) return;
+        f.Notes.Remove(n);
+        if (f.Notes.Count == 0 && (f.Name == "" || ZoneOf(f.Name) != Zone.Active)) Folders.Remove(f);
+    }
+
+    string NameIn(Zone zone, string folder)
+    {
+        string origin = Origin(folder);
+        if (zone == Zone.Active) return origin;
+        // The name already in the file, perhaps written in another language.
+        string head = In(zone).FirstOrDefault()?.Name.Split('/')[0] ?? L.Own(zone == Zone.Archive ? L.ArchiveNames : L.TrashNames);
+        return origin == "" ? head : head + "/" + origin;
+    }
+
+    /// <summary>Archives, throws away or (Zone.Active) puts back in the folder it came from.</summary>
+    public void Send(Note n, Zone zone)
+    {
+        if (FolderOf(n) is not { } from) return;
+        Take(n);
+        Need(NameIn(zone, from.Name)).Notes.Insert(0, n);
+    }
+
+    /// <summary>The same for a whole folder with its subfolders. The folder itself is replaced, not renamed: it can be put back as it was.</summary>
+    public void Send(Folder folder, Zone zone)
+    {
+        var block = WithSubfolders(folder);
+        Folders.RemoveAll(block.Contains);
+        foreach (var f in block)
+            if (f.Notes.Count > 0 || zone == Zone.Active) Need(NameIn(zone, f.Name)).Notes.InsertRange(0, f.Notes);
+    }
+
+    public Folder? FindFolder(string name) => Folders.Find(f => f.Name.Equals(name, StringComparison.CurrentCultureIgnoreCase));
 
     [GeneratedRegex(@"^(#{1,6})(?:[ \t]+(.*))?$")]
     private static partial Regex HeadingRx();
@@ -107,7 +180,7 @@ public partial class Notebook
         return m.Groups["slug"].Success && !label.Contains('|') && LinkSlug(label) == m.Groups["slug"].Value ? $"[[{label}]]" : m.Value;
     });
 
-    static bool EndsWithBreak(string s) => s.EndsWith("  ") && s.Trim() != "";
+    static bool EndsWithBreak(string s) => s.EndsWith("  ", StringComparison.Ordinal) && s.Trim() != "";
 
     /// <summary>Lines of code or of a leading "---" metadata block: never touched.</summary>
     static bool[] Verbatim(string[] lines, bool unclosedIsCode, out string? open)
@@ -184,7 +257,7 @@ public partial class Notebook
         {
             var m = code[i] ? Match.Empty : HeadingRx().Match(lines[i]);
             int level = m.Success ? m.Groups[1].Length : 0;
-            string title = SpaceRx().Replace(m.Groups[2].Value, " ").Trim();
+            string title = OneLine(SpaceRx().Replace(m.Groups[2].Value, " "));
             if (level == 1)
             {
                 EndFolder();
@@ -196,7 +269,8 @@ public partial class Notebook
             else if (level == 2)
             {
                 EndNote();
-                note = new Note { Title = title };
+                bool star = title.EndsWith(Star);
+                note = new Note { Title = star ? title[..^1].TrimEnd() : title, Favorite = star };
                 explicitNote = true;
             }
             else buf.Add(level > 2 ? lines[i][2..] : lines[i]);
@@ -204,6 +278,8 @@ public partial class Notebook
         EndFolder();
         return nb;
     }
+
+    public const char Star = '★';
 
     public string Serialize()
     {
@@ -216,7 +292,7 @@ public partial class Notebook
             {
                 var note = folder.Notes[n];
                 string body = ToFile(note.Body);
-                if (n > 0 || note.Title != "" || body == "") blocks.Add(("## " + OneLine(note.Title)).TrimEnd());
+                if (n > 0 || note.Title != "" || note.Favorite || body == "") blocks.Add(("## " + OneLine(note.Title)).TrimEnd() + (note.Favorite ? " " + Star : ""));
                 if (body != "") blocks.Add(body);
             }
         }
@@ -261,7 +337,7 @@ public partial class Notebook
         RenameFolderTo(block, parent == null ? name : parent.Name + "/" + name);
         Folders.RemoveAll(block.Contains);
         var last = parent == null ? null : Subfolders(parent).LastOrDefault() ?? parent;
-        int at = before != null ? Folders.IndexOf(before) : last != null ? Folders.IndexOf(last) + 1 : Folders.Count;
+        int at = before != null ? Folders.IndexOf(before) : last != null ? Folders.IndexOf(last) + 1 : EndOfActive;
         Folders.InsertRange(at, block);
         return true;
     }
@@ -300,7 +376,9 @@ public partial class Notebook
     {
         if (Serialize() == @base.Serialize()) { Adopt(theirs); return 0; }
 
-        var b = @base.Flat().ToDictionary(x => x.Key, x => ToFile(x.Note.Body));
+        var baseFlat = @base.Flat();
+        var b = baseFlat.ToDictionary(x => x.Key, x => ToFile(x.Note.Body));
+        var stars = baseFlat.Where(x => x.Note.Favorite).Select(x => x.Key).ToHashSet();
         var theirFlat = theirs.Flat();
         var t = theirFlat.ToDictionary(x => x.Key, x => x.Note);
         var mineFlat = Flat();
@@ -316,6 +394,7 @@ public partial class Notebook
                 if (old != null && m == old) folder.Notes.Remove(note); // deleted by them, untouched by me
                 continue;
             }
+            if (their.Favorite != stars.Contains(key)) note.Favorite = their.Favorite; // changed by them
             string th = ToFile(their.Body);
             if (m == th || th == old) continue;
             if (m == old) { note.Body = their.Body; continue; }
@@ -340,7 +419,7 @@ public partial class Notebook
             int at = folder.Notes.IndexOf(note);
             int pos = at == 0 ? 0 : target.Notes.FindIndex(n => n.Title == folder.Notes[at - 1].Title) + 1;
             if (at > 0 && pos == 0) pos = target.Notes.Count;
-            target.Notes.Insert(pos, new Note { Title = note.Title, Body = note.Body });
+            target.Notes.Insert(pos, new Note { Title = note.Title, Body = note.Body, Favorite = note.Favorite });
         }
         return conflicts;
     }
@@ -369,6 +448,7 @@ public partial class Notebook
             {
                 if (!notes.TryGetValue(flat[n], out var mine)) return n;
                 if (ToFile(mine.Body) != ToFile(n.Body)) mine.Body = n.Body;
+                mine.Favorite = n.Favorite;
                 return mine;
             }).ToList();
             result.Add(f);

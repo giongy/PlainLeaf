@@ -31,7 +31,7 @@ public static class Files
     {
         if (!App.Current.SaveNow()) return false;
         if (File.Exists(path)) return App.Current.OpenStore(path, false);
-        MessageBox.Show(L.T("Non trovo più questo file:") + "\n" + path, "PlainLeaf");
+        Ui.Say(L.T("Non trovo più questo file:") + "\n" + path);
         App.Settings.Recent.Remove(path);
         App.Settings.Save();
         return false;
@@ -48,7 +48,7 @@ public static class Files
             Images.CopyFolder(Current, d.FileName);
             File.Copy(Current, d.FileName);
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { MessageBox.Show(owner, e.Message, "PlainLeaf"); return false; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Ui.Say(e.Message, owner); return false; }
         return App.Current.OpenStore(d.FileName, false);
     }
 

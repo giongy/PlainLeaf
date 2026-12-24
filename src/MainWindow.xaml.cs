@@ -30,6 +30,8 @@ public partial class MainWindow : Window
             var screen = new Rect(SystemParameters.VirtualScreenLeft, SystemParameters.VirtualScreenTop, SystemParameters.VirtualScreenWidth, SystemParameters.VirtualScreenHeight);
             if (screen.Contains(new Point(x + 60, y + 20))) { WindowStartupLocation = WindowStartupLocation.Manual; Left = x; Top = y; }
         }
+        if (App.Settings.Maximized) WindowState = WindowState.Maximized;
+        StateChanged += (_, _) => { if (WindowState != WindowState.Minimized) App.Settings.Maximized = WindowState == WindowState.Maximized; };
         Editor.UserEdited += () =>
         {
             if (_note == null) return;
@@ -45,6 +47,7 @@ public partial class MainWindow : Window
         TitleBox.LostKeyboardFocus += (_, _) => UpdateLinks();
         _tagTimer.Tick += (_, _) => { _tagTimer.Stop(); RefreshTags(); };
         PreviewKeyDown += Shortcuts;
+        MakeViews();
         Activated += (_, _) => App.Current.PullNow();
         Deactivated += (_, _) => App.Current.SaveNow();
         BookChanged();
@@ -57,13 +60,12 @@ public partial class MainWindow : Window
     protected override void OnClosing(CancelEventArgs e)
     {
         if (_discarded) return;
-        // The X keeps the program ready next to the clock; "Esci" in its menu really quits.
-        e.Cancel = true;
+        e.Cancel = true; // hidden, or closed by Quit once everything is saved
+        if (!App.Settings.StayInTray || System.Diagnostics.Debugger.IsAttached) { Dispatcher.BeginInvoke(App.Current.Quit); return; }
         App.Current.SaveNow();
         RememberState();
         App.Settings.Save();
-        if (System.Diagnostics.Debugger.IsAttached) Dispatcher.BeginInvoke(App.Current.Quit); // from VS Code: end the session
-        else Hide();
+        Hide();
     }
 
     public void RememberState()
@@ -79,6 +81,7 @@ public partial class MainWindow : Window
     public void FileChanged()
     {
         HideBar(); // its buttons, such as "Annulla", belong to the previous file
+        _note = null; // before anything looks for it in the new file
         ClearFilter();
         BookChanged();
     }
@@ -86,21 +89,16 @@ public partial class MainWindow : Window
     void FileMenu(object sender, RoutedEventArgs e)
     {
         var menu = new ContextMenu { PlacementTarget = FileButton, Placement = System.Windows.Controls.Primitives.PlacementMode.Top };
-        void Add(string text, string key, Action act, string? tip = null, bool on = false)
-        {
-            var i = new MenuItem { Header = text.Replace("_", "__"), InputGestureText = key, ToolTip = tip, IsChecked = on };
-            i.Click += (_, _) => act();
-            menu.Items.Add(i);
-        }
-        Add(L.T("Nuovo file…"), "", () => Files.New(this));
-        Add(L.T("Apri file…"), "Ctrl+O", () => Files.Open(this));
-        Add(L.T("Copia altrove…"), "", () => Files.CopyTo(this), L.T("Copia note e immagini in un altro posto e continua da lì"));
-        Add(L.T("Mostra nella cartella"), "", Files.ShowInFolder);
+        menu.Add(L.T("Nuovo file…"), "", () => Files.New(this));
+        menu.Add(L.T("Apri file…"), "Ctrl+O", () => Files.Open(this));
+        menu.Add(L.T("Copia altrove…"), "", () => Files.CopyTo(this)).ToolTip = L.T("Copia note e immagini in un altro posto e continua da lì");
+        menu.Add(L.T("Mostra nella cartella"), "", Files.ShowInFolder);
         menu.Items.Add(new Separator());
         foreach (var f in App.Settings.Recent.ToList())
         {
             bool same = App.Settings.Recent.Count(x => Path.GetFileName(x) == Path.GetFileName(f)) > 1; // same name: tell them apart by folder
-            Add(Path.GetFileNameWithoutExtension(f) + (same ? "  (" + Path.GetFileName(Path.GetDirectoryName(f)) + ")" : ""), "", () => { if (f != App.Settings.File) Files.Switch(f); }, f, f == App.Settings.File);
+            var i = menu.Add(Path.GetFileNameWithoutExtension(f) + (same ? "  (" + Path.GetFileName(Path.GetDirectoryName(f)) + ")" : ""), "", () => { if (f != App.Settings.File) Files.Switch(f); });
+            (i.ToolTip, i.IsChecked) = (f, f == App.Settings.File);
         }
         menu.IsOpen = true;
     }
@@ -108,10 +106,9 @@ public partial class MainWindow : Window
     /// <summary>The notebook changed outside the editor (load, sync, merge).</summary>
     public void BookChanged()
     {
-        bool ok = App.Store.Available;
         FileButton.Content = Path.GetFileNameWithoutExtension(App.Store.FilePath);
         FileButton.ToolTip = App.Store.FilePath;
-        if (!ok)
+        if (!App.Store.Available)
             ShowBar(L.T("Non trovo il file delle note: {0}. Se è su OneDrive, forse non è ancora sincronizzato.", App.Store.FilePath),
                 (L.T("Scegli file…"), () => Files.Open(this)), (L.T("Crealo"), () => { HideBar(); App.Current.OpenStore(App.Store.FilePath, true); }));
         if (_note != null && Book.FolderOf(_note) != null)
@@ -120,7 +117,7 @@ public partial class MainWindow : Window
         }
         else
         {
-            var all = Book.Folders.SelectMany(f => f.Notes.Select(n => (f, n))).ToList();
+            var all = Book.Folders.OrderBy(f => Notebook.ZoneOf(f.Name)).SelectMany(f => f.Notes.Select(n => (f, n))).ToList();
             string title = _note?.Title ?? App.Settings.LastNote;
             Open(all.Find(p => p.n.Title == title && p.f.Name == App.Settings.LastFolder).n ?? all.FirstOrDefault().n);
         }
@@ -144,9 +141,9 @@ public partial class MainWindow : Window
     void TitleChanged(object sender, TextChangedEventArgs e)
     {
         if (_loading || _note == null) return;
-        _note.Title = Notebook.OneLine(TitleBox.Text);
+        _note.Title = Notebook.OneLine(TitleBox.Text).TrimEnd(Notebook.Star, ' '); // at the end it would mark a favourite
         App.Current.Touch();
-        if (Find(_note) is { } item) item.Header = NoteHeader(_note, Book.FolderOf(_note) is { } f && Book.Parent(f) != null ? 1 : 0);
+        if (Find(_note) is { } item) item.Header = NoteHeader(_note, item.Parent is not TreeViewItem folder ? -1 : folder.Parent is TreeViewItem ? 1 : 0);
     }
 
     // ---------- links between notes ----------
@@ -160,11 +157,11 @@ public partial class MainWindow : Window
         _renaming = null;
         string now = r.Note.Title;
         if (now == r.Old || now == "" || r.Old == "" || now.IndexOfAny(['[', ']', '|']) >= 0 || Book.FolderOf(r.Note) == null) return;
-        if (Book.Folders.SelectMany(f => f.Notes).Any(n => n.Title.Equals(r.Old, StringComparison.CurrentCultureIgnoreCase))) return; // the old title is still in use
+        if (Book.Notes.Any(n => n.Title.Equals(r.Old, StringComparison.CurrentCultureIgnoreCase))) return; // the old title is still in use
         var rx = new System.Text.RegularExpressions.Regex(@"(?<=\[\[(?:[^\]\[|]+/)?)" + System.Text.RegularExpressions.Regex.Escape(r.Old) + @"(?=\]\]|\|[^\]\[]+\]\])", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
         string oldSlug = "](#" + Notebook.Slug(r.Old) + ")", newSlug = "](#" + Notebook.Slug(now) + ")";
         bool any = false;
-        foreach (var n in Book.Folders.SelectMany(f => f.Notes))
+        foreach (var n in Book.Notes)
         {
             string body = rx.Replace(n.Body, _ => now).Replace(oldSlug, newSlug);
             if (body == n.Body) continue;
@@ -177,7 +174,7 @@ public partial class MainWindow : Window
 
     public static Note? FindNote(string link)
     {
-        var all = Book.Folders.SelectMany(f => f.Notes.Select(n => (F: f, N: n))).ToList();
+        var all = Book.In(Zone.Active).Concat(Book.In(Zone.Archive)).SelectMany(f => f.Notes.Select(n => (F: f, N: n))).ToList();
         bool Is(string a, string b) => a.Equals(b, StringComparison.CurrentCultureIgnoreCase);
         if (link.StartsWith('#')) return all.Find(p => Notebook.Slug(p.N.Title) == link[1..].ToLowerInvariant()).N; // standard anchor
         return all.Find(p => Is(p.N.Title, link)).N
@@ -189,8 +186,12 @@ public partial class MainWindow : Window
     {
         if (FindNote(link) is { } n)
         {
-            if (_tag != null || Search.Text != "") ClearFilter();
-            if (Book.FolderOf(n) is { } f) Expand(f);
+            ClearFilter();
+            if (Book.FolderOf(n) is { } f)
+            {
+                if (Notebook.ZoneOf(f.Name) == Zone.Archive) _view = View.Archive;
+                Expand(f);
+            }
             Open(n);
             RefreshTree();
             return;
@@ -219,7 +220,7 @@ public partial class MainWindow : Window
         var p = new DockPanel { Margin = new Thickness(0, 1, 0, 1), HorizontalAlignment = HorizontalAlignment.Left };
         // The items of a tree may grow without limit: hold them to its width, less their indent and the scroll bar.
         p.SetBinding(MaxWidthProperty, new Binding("ActualWidth") { RelativeSource = new RelativeSource(RelativeSourceMode.FindAncestor, typeof(TreeView), 1), Converter = new Less((bold ? 47 : 67) + 20 * depth) });
-        var icon = new TextBlock { Text = glyph, FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"), Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
+        var icon = new TextBlock { Text = glyph, FontFamily = Ui.Icons, Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
         icon.SetResourceReference(TextBlock.ForegroundProperty, bold ? "Accent" : "Dim");
         var label = new TextBlock { Text = text, FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal, TextTrimming = TextTrimming.CharacterEllipsis };
         label.SetResourceReference(TextBlock.ForegroundProperty, "Fg");
@@ -238,7 +239,127 @@ public partial class MainWindow : Window
         public object ConvertBack(object v, Type t, object p, System.Globalization.CultureInfo c) => throw new NotSupportedException();
     }
 
-    static FrameworkElement NoteHeader(Note n, int depth) => Header("\uE8A5", OrElse(n.Title, L.T("Senza titolo")), false, depth);
+    static FrameworkElement NoteHeader(Note n, int depth) => Header("\uE8A5", OrElse(n.Title, L.T("Senza titolo")), false, depth, n.Favorite ? "★" : "");
+
+    // ---------- views: what the list shows ----------
+
+    enum View { All, Favorites, Loose, Archive, Trash }
+    View _view;
+    readonly Dictionary<View, (Border Row, TextBlock Name, TextBlock Count)> _views = [];
+
+    void MakeViews()
+    {
+        void Make(View view, string glyph, string text, Panel to)
+        {
+            var icon = new TextBlock { Text = glyph, FontFamily = Ui.Icons, FontSize = 14, VerticalAlignment = VerticalAlignment.Center };
+            icon.SetResourceReference(TextBlock.ForegroundProperty, "Accent");
+            var name = new TextBlock { Text = text, Margin = new Thickness(9, 0, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis };
+            name.SetResourceReference(TextBlock.ForegroundProperty, "Fg");
+            var count = new TextBlock { FontSize = 12, Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+            count.SetResourceReference(TextBlock.ForegroundProperty, "Dim");
+            DockPanel.SetDock(count, Dock.Right);
+            var row = new Border { Child = new DockPanel { Children = { icon, count, name } }, CornerRadius = new CornerRadius(5), Padding = new Thickness(10, 4, 10, 5), Cursor = Cursors.Hand, AllowDrop = true };
+            System.Windows.Automation.AutomationProperties.SetName(row, text);
+            row.MouseEnter += (_, _) => { if (_view != view) row.SetResourceReference(Border.BackgroundProperty, "Hover"); };
+            row.MouseLeave += (_, _) => PaintViews();
+            row.MouseLeftButtonUp += (_, _) => Show(view);
+            row.DragOver += (_, e) => { e.Effects = CanDrop(view) ? DragDropEffects.Move : DragDropEffects.None; e.Handled = true; if (CanDrop(view)) row.SetResourceReference(Border.BackgroundProperty, "Hover"); };
+            row.DragLeave += (_, _) => PaintViews();
+            row.Drop += (_, e) => { e.Handled = true; if (CanDrop(view)) DropOn(view); PaintViews(); };
+            if (view == View.Trash) row.MouseRightButtonUp += (_, e) =>
+            {
+                e.Handled = true;
+                var menu = new ContextMenu { PlacementTarget = row };
+                menu.Add(L.T("Svuota il cestino"), "", EmptyTrash).IsEnabled = Book.In(Zone.Trash).Any();
+                menu.IsOpen = true;
+            };
+            to.Children.Add(row);
+            _views[view] = (row, name, count);
+            if (to == ViewsTop) row.ToolTip = text; // only an icon while it is not the one shown
+        }
+        Make(View.All, "\uE8A9", L.T("Tutte le note"), ViewsTop);
+        Make(View.Favorites, "\uE734", L.T("Preferiti"), ViewsTop);
+        Make(View.Loose, "\uE7C3", L.T("Senza cartella"), ViewsTop);
+        Make(View.Archive, "\uE7B8", L.T("Archivio"), ViewsBottom);
+        Make(View.Trash, "\uE74D", L.T("Cestino"), ViewsBottom);
+    }
+
+    void PaintViews()
+    {
+        foreach (var (view, (row, name, count)) in _views)
+        {
+            if (view == _view) row.SetResourceReference(Border.BackgroundProperty, "Sel"); else row.Background = Brushes.Transparent;
+            if (row.Parent == ViewsTop) name.Visibility = count.Visibility = view == _view ? Visibility.Visible : Visibility.Collapsed;
+        }
+        _views[View.Loose].Row.Visibility = _view == View.Loose || NotesOf(View.Loose).Any() ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    /// <summary>The notes of a view. For all, archive and trash the list shows them inside their folders.</summary>
+    static IEnumerable<Note> NotesOf(View view) => view switch
+    {
+        View.Favorites => Book.NotesIn(Zone.Active).Where(n => n.Favorite),
+        View.Loose => Book.Folders.Where(f => f.Name == "").SelectMany(f => f.Notes),
+        View.Archive => Book.NotesIn(Zone.Archive),
+        View.Trash => Book.NotesIn(Zone.Trash),
+        _ => Book.NotesIn(Zone.Active)
+    };
+
+    void Show(View view)
+    {
+        _view = view;
+        RefreshTags();
+        RefreshTree();
+    }
+
+    bool CanDrop(View view) => _dragged switch
+    {
+        Note n => view switch
+        {
+            View.Favorites => !n.Favorite,
+            View.Loose => Book.FolderOf(n)?.Name != "",
+            View.Archive or View.Trash => Book.FolderOf(n) is { } f && Notebook.ZoneOf(f.Name) != ZoneOf(view),
+            _ => false
+        },
+        Folder f => view is View.Archive or View.Trash && Notebook.ZoneOf(f.Name) != ZoneOf(view),
+        _ => false
+    };
+
+    static Zone ZoneOf(View view) => view switch { View.Archive => Zone.Archive, View.Trash => Zone.Trash, _ => Zone.Active };
+
+    void DropOn(View view)
+    {
+        if (view == View.Trash) Delete(_dragged);
+        else if (view == View.Archive) Send(_dragged, Zone.Archive);
+        else if (_dragged is Note n) { if (view == View.Favorites) Star(n); else MoveTo(n, Book.Need(""), 0); }
+    }
+
+    void Star(Note n)
+    {
+        n.Favorite = !n.Favorite;
+        App.Current.Touch();
+        RefreshTree();
+    }
+
+    /// <summary>To the archive, or back where it was.</summary>
+    void Send(object? target, Zone zone)
+    {
+        if (target is Note n) Book.Send(n, zone);
+        else if (target is Folder f) Book.Send(f, zone);
+        else return;
+        App.Current.Touch();
+        RefreshTags();
+        RefreshTree();
+    }
+
+    void EmptyTrash()
+    {
+        int count = Book.NotesIn(Zone.Trash).Count();
+        if (MessageBox.Show(this, L.T("Eliminare per sempre le note nel cestino ({0})?", count), "PlainLeaf", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+        HideBar(); // its "Annulla" could be about one of these notes
+        bool open = _note != null && Book.NotesIn(Zone.Trash).Contains(_note);
+        Book.Folders.RemoveAll(f => Notebook.ZoneOf(f.Name) == Zone.Trash);
+        AfterDelete(open ? _note : null);
+    }
 
     string[] Terms => Search.Text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
 
@@ -264,8 +385,21 @@ public partial class MainWindow : Window
         bool filtering = terms.Length > 0 || _tag != null;
         _loading = true;
         Tree.Items.Clear();
-        foreach (var f in Book.Folders.Where(f => Book.Parent(f) == null))
-            if (FolderItem(f, 0) is { } item) Tree.Items.Add(item);
+        if (_view is View.Favorites or View.Loose)
+        {
+            foreach (var n in NotesOf(_view))
+                if (Book.FolderOf(n) is { } f && (!filtering || Matches(f, n, terms)))
+                {
+                    var item = NoteItem(n, -1);
+                    item.ToolTip = FolderPath(f);
+                    Tree.Items.Add(item);
+                }
+        }
+        else
+            foreach (var f in Book.In(ZoneOf(_view)).Where(f => _view != View.All || Book.Parent(f) == null))
+                if (FolderItem(f, 0) is { } item) Tree.Items.Add(item);
+        foreach (var (view, (_, _, count)) in _views) count.Text = NotesOf(view).Count() is > 0 and var c ? c.ToString() : "";
+        PaintViews();
         Tree.UpdateLayout(); // items selected before they are laid out are ignored
         if (select != null && Find(select) is { } found) { found.IsSelected = true; found.BringIntoView(); }
         _loading = false;
@@ -273,23 +407,25 @@ public partial class MainWindow : Window
         // Subfolders come before the notes. Null when nothing inside matches the search.
         TreeViewItem? FolderItem(Folder f, int depth)
         {
-            var subs = depth > 0 ? [] : Book.Subfolders(f).Select(s => FolderItem(s, 1)).OfType<TreeViewItem>().ToList();
+            var subs = depth > 0 || _view != View.All ? [] : Book.Subfolders(f).Select(s => FolderItem(s, 1)).OfType<TreeViewItem>().ToList();
             var notes = f.Notes.Where(n => !filtering || Matches(f, n, terms)).ToList();
             if (filtering && notes.Count == 0 && subs.Count == 0) return null;
-            string name = OrElse(Book.ShortName(f), L.T("Senza cartella"));
+            string name = OrElse(_view == View.All ? Book.ShortName(f) : Notebook.Origin(f.Name), L.T("Senza cartella"));
             int count = notes.Count + subs.Sum(s => s.Items.Count);
             var fi = new TreeViewItem { Tag = f, IsExpanded = filtering || f.Expanded, Header = Header("\uE8B7", name, true, depth, count.ToString()) };
             System.Windows.Automation.AutomationProperties.SetName(fi, name);
             fi.Expanded += (_, e) => { if (e.Source == fi && !filtering) f.Expanded = true; };
             fi.Collapsed += (_, e) => { if (e.Source == fi && !filtering) f.Expanded = false; };
             foreach (var s in subs) fi.Items.Add(s);
-            foreach (var n in notes)
-            {
-                var ni = new TreeViewItem { Tag = n, Header = NoteHeader(n, depth) };
-                System.Windows.Automation.AutomationProperties.SetName(ni, OrElse(n.Title, L.T("Senza titolo")));
-                fi.Items.Add(ni);
-            }
+            foreach (var n in notes) fi.Items.Add(NoteItem(n, depth));
             return fi;
+        }
+
+        static TreeViewItem NoteItem(Note n, int depth)
+        {
+            var ni = new TreeViewItem { Tag = n, Header = NoteHeader(n, depth) };
+            System.Windows.Automation.AutomationProperties.SetName(ni, OrElse(n.Title, L.T("Senza titolo")));
+            return ni;
         }
     }
 
@@ -297,7 +433,9 @@ public partial class MainWindow : Window
     static IEnumerable<TreeViewItem> Under(ItemsControl c) => c.Items.Cast<TreeViewItem>().SelectMany(i => Under(i).Prepend(i));
 
     object? Selected => (Tree.SelectedItem as TreeViewItem)?.Tag;
-    Folder? SelectedFolder => Selected as Folder ?? (_note != null ? Book.FolderOf(_note) : null) ?? Book.Folders.FirstOrDefault();
+    /// <summary>Where a new note goes.</summary>
+    Folder? SelectedFolder => _view == View.Loose ? Book.Need("")
+        : (Selected as Folder ?? (_note != null ? Book.FolderOf(_note) : null)) is { } f && Notebook.ZoneOf(f.Name) == Zone.Active ? f : Book.In(Zone.Active).FirstOrDefault();
 
     void TreeSelected(object sender, RoutedPropertyChangedEventArgs<object> e)
     {
@@ -306,7 +444,7 @@ public partial class MainWindow : Window
 
     void RefreshTags()
     {
-        var tags = Book.Folders.SelectMany(f => f.Notes).SelectMany(n => Notebook.Tags(n.Body)).GroupBy(t => t).OrderByDescending(g => g.Count()).ThenBy(g => g.Key).Select(g => g.Key).ToList();
+        var tags = Book.NotesIn(ZoneOf(_view)).SelectMany(n => Notebook.Tags(n.Body)).GroupBy(t => t).OrderByDescending(g => g.Count()).ThenBy(g => g.Key).Select(g => g.Key).ToList();
         bool dropped = _tag != null && !tags.Contains(_tag);
         if (dropped) _tag = null;
         string line = string.Join(" ", tags) + "|" + _tag;
@@ -342,9 +480,9 @@ public partial class MainWindow : Window
     void SearchKey(object sender, KeyEventArgs e)
     {
         if (e.Key == Key.Escape) { Search.Text = ""; Editor.TextArea.Focus(); e.Handled = true; }
-        else if (e.Key is Key.Enter or Key.Down && Tree.Items.Count > 0 && ((TreeViewItem)Tree.Items[0]!).Items.Count > 0)
+        else if (e.Key is Key.Enter or Key.Down && Under(Tree).FirstOrDefault(i => i.Tag is Note) is { } first)
         {
-            var first = (TreeViewItem)((TreeViewItem)Tree.Items[0]!).Items[0]!;
+            for (var up = first.Parent as TreeViewItem; up != null; up = up.Parent as TreeViewItem) up.IsExpanded = true;
             Tree.UpdateLayout();
             first.IsSelected = true;
             first.Focus();
@@ -374,6 +512,7 @@ public partial class MainWindow : Window
     void ClearFilter()
     {
         _tag = null;
+        _view = View.All;
         Search.Text = "";
         RefreshTags();
     }
@@ -382,7 +521,7 @@ public partial class MainWindow : Window
     {
         if (!App.Store.Available) return;
         ClearFilter();
-        if (folder == null) Book.Folders.Add(folder = new Folder { Name = L.T("Appunti") });
+        folder ??= Book.Need(L.T("Appunti"));
         var note = new Note { Title = title ?? L.T("Nuova nota") };
         folder.Notes.Insert(0, note);
         Expand(folder);
@@ -399,9 +538,9 @@ public partial class MainWindow : Window
     {
         if (!App.Store.Available || Prompt.Ask(this, parent == null ? L.T("Nuova cartella") : L.T("Nuova sottocartella"), "") is not { Length: > 0 } name) return;
         ClearFilter();
-        var f = new Folder { Name = name };
-        Book.Folders.Add(f);
-        if (parent != null) { MoveFolder(f, parent); return; }
+        if (Book.Folders.Find(x => x.Name == (parent == null ? name : parent.Name + "/" + name)) is { } known) { Expand(known); RefreshTree(known); return; }
+        var f = parent == null ? Book.Need(name) : new Folder { Name = name };
+        if (parent != null) { Book.Folders.Add(f); MoveFolder(f, parent); return; }
         App.Current.Touch();
         RefreshTree(f);
     }
@@ -409,7 +548,7 @@ public partial class MainWindow : Window
     void Rename(object? target)
     {
         if (target is Note n) { Open(n); TitleBox.Focus(); TitleBox.SelectAll(); }
-        else if (target is Folder f && Prompt.Ask(this, L.T("Rinomina cartella"), Book.ShortName(f)) is { Length: > 0 } name)
+        else if (target is Folder f && _view == View.All && Prompt.Ask(this, L.T("Rinomina cartella"), Book.ShortName(f)) is { Length: > 0 } name)
         {
             KeepQuickFolder(() => Book.RenameFolder(f, name));
             App.Current.Touch();
@@ -420,7 +559,7 @@ public partial class MainWindow : Window
     /// <summary>The folder of quick notes stays the chosen one when its name or its parent's changes.</summary>
     static void KeepQuickFolder(Action change)
     {
-        var quick = App.Settings.QuickFolder == "" ? null : Book.Folders.Find(f => f.Name.Equals(App.Settings.QuickFolder, StringComparison.CurrentCultureIgnoreCase));
+        var quick = App.Settings.QuickFolder == "" ? null : Book.FindFolder(App.Settings.QuickFolder);
         change();
         if (quick == null || quick.Name == App.Settings.QuickFolder) return;
         App.Settings.QuickFolder = quick.Name;
@@ -432,13 +571,12 @@ public partial class MainWindow : Window
         if (target is Note n && Book.FolderOf(n) is { } folder)
         {
             int at = folder.Notes.IndexOf(n);
-            folder.Notes.Remove(n);
+            if (Notebook.ZoneOf(folder.Name) == Zone.Trash) Book.Take(n); else Book.Send(n, Zone.Trash);
             AfterDelete(n);
             ShowBar(L.T("Nota “{0}” eliminata.", OrElse(n.Title, L.T("Senza titolo"))), (L.T("Annulla"), () =>
             {
-                // The folder object may be gone after a sync: look it up again.
-                var back = Book.Folders.Contains(folder) ? folder : Book.Folders.Find(x => x.Name == folder.Name);
-                if (back == null) Book.Folders.Add(back = new Folder { Name = folder.Name });
+                Book.Take(n);
+                var back = Book.Folders.Contains(folder) ? folder : Book.Need(folder.Name); // the folder object may be gone after a sync
                 back.Notes.Insert(Math.Min(at, back.Notes.Count), n);
                 Restored(n);
             }));
@@ -446,11 +584,12 @@ public partial class MainWindow : Window
         else if (target is Folder f)
         {
             string path = FolderPath(f);
-            var gone = Book.Subfolders(f).Prepend(f).Select(x => (Folder: x, At: Book.Folders.IndexOf(x))).OrderBy(x => x.At).ToList();
-            Book.Folders.RemoveAll(x => gone.Exists(g => g.Folder == x));
+            var gone = Book.WithSubfolders(f).Select(x => (Folder: x, At: Book.Folders.IndexOf(x))).OrderBy(x => x.At).ToList();
+            if (Notebook.ZoneOf(f.Name) == Zone.Trash) Book.Folders.RemoveAll(x => gone.Exists(g => g.Folder == x)); else Book.Send(f, Zone.Trash);
             AfterDelete(gone.Exists(g => g.Folder.Notes.Contains(_note!)) ? _note : null);
             ShowBar(L.T("Cartella “{0}” eliminata ({1} note).", path, gone.Sum(g => g.Folder.Notes.Count)), (L.T("Annulla"), () =>
             {
+                foreach (var n in gone.SelectMany(g => g.Folder.Notes)) Book.Take(n);
                 foreach (var (folder, at) in gone) Book.Folders.Insert(Math.Min(at, Book.Folders.Count), folder);
                 Restored(gone.SelectMany(g => g.Folder.Notes).FirstOrDefault());
             }));
@@ -460,7 +599,7 @@ public partial class MainWindow : Window
     void AfterDelete(Note? gone)
     {
         App.Current.Touch();
-        if (gone != null && gone == _note) Open(Book.Folders.SelectMany(x => x.Notes).FirstOrDefault());
+        if (gone != null && gone == _note) Open(Book.NotesIn(Zone.Active).FirstOrDefault());
         RefreshTags();
         RefreshTree();
     }
@@ -479,7 +618,7 @@ public partial class MainWindow : Window
         var from = Book.FolderOf(n);
         if (from == null) return;
         int old = from.Notes.IndexOf(n);
-        from.Notes.RemoveAt(old);
+        if (from == target) from.Notes.RemoveAt(old); else Book.Take(n);
         if (from == target && old < index) index--;
         target.Notes.Insert(Math.Clamp(index, 0, target.Notes.Count), n);
         Expand(target);
@@ -506,35 +645,42 @@ public partial class MainWindow : Window
     {
         var item = ItemAt(e.OriginalSource);
         var menu = new ContextMenu();
-        void Add(string text, string key, Action act, ItemsControl? to = null)
-        {
-            var i = new MenuItem { Header = text.Replace("_", "__"), InputGestureText = key };
-            i.Click += (_, _) => act();
-            (to ?? menu).Items.Add(i);
-        }
         if (item != null) { item.IsSelected = true; item.Focus(); }
         switch (item?.Tag)
         {
+            case Folder f when _view != View.All:
+                menu.Add(L.T("Ripristina"), "", () => Send(f, Zone.Active));
+                menu.Add(_view == View.Trash ? L.T("Elimina per sempre") : L.T("Elimina"), L.T("Canc"), () => Delete(f));
+                break;
             case Folder f:
-                Add(L.T("Nuova nota"), "Ctrl+N", () => NewNote(f));
+                menu.Add(L.T("Nuova nota"), "Ctrl+N", () => NewNote(f));
                 var parent = Book.Parent(f);
-                if (parent == null && f.Name != "") Add(L.T("Nuova sottocartella"), "", () => NewFolder(f));
-                Add(L.T("Rinomina"), "Ctrl+R", () => Rename(f));
+                if (parent == null && f.Name != "") menu.Add(L.T("Nuova sottocartella"), "", () => NewFolder(f));
+                menu.Add(L.T("Rinomina"), "Ctrl+R", () => Rename(f));
                 var into = new MenuItem { Header = L.T("Sposta in") };
-                if (parent != null) Add(L.T("Primo livello"), "", () => MoveFolder(f, null), into);
-                foreach (var x in Book.Folders.Where(x => x != parent && Book.CanMove(f, x))) Add(x.Name, "", () => MoveFolder(f, x), into);
+                if (parent != null) into.Add(L.T("Primo livello"), "", () => MoveFolder(f, null));
+                foreach (var x in Book.In(Zone.Active).Where(x => x != parent && Book.CanMove(f, x))) into.Add(x.Name, "", () => MoveFolder(f, x));
                 if (into.Items.Count > 0) menu.Items.Add(into);
-                Add(L.T("Elimina"), L.T("Canc"), () => Delete(f));
+                if (f.Notes.Count > 0 || Book.Subfolders(f).Count > 0) menu.Add(L.T("Archivia"), "", () => Send(f, Zone.Archive));
+                menu.Add(L.T("Elimina"), L.T("Canc"), () => Delete(f));
                 break;
             case Note n:
-                Add(L.T("Rinomina"), "Ctrl+R", () => Rename(n));
+                menu.Add(L.T("Rinomina"), "Ctrl+R", () => Rename(n));
                 var move = new MenuItem { Header = L.T("Sposta in") };
-                foreach (var f in Book.Folders.Where(f => !f.Notes.Contains(n))) Add(FolderPath(f), "", () => MoveTo(n, f, 0), move);
+                foreach (var f in Book.In(Zone.Active).Where(f => !f.Notes.Contains(n))) move.Add(FolderPath(f), "", () => MoveTo(n, f, 0));
+                if (!Book.Folders.Exists(f => f.Name == "")) move.Add(L.T("Senza cartella"), "", () => MoveTo(n, Book.Need(""), 0));
                 if (move.Items.Count > 0) menu.Items.Add(move);
-                Add(L.T("Elimina"), L.T("Canc"), () => Delete(n));
+                var zone = Book.FolderOf(n) is { } home ? Notebook.ZoneOf(home.Name) : Zone.Active;
+                if (zone == Zone.Active)
+                {
+                    menu.Add(n.Favorite ? L.T("Togli dai preferiti") : L.T("Aggiungi ai preferiti"), "", () => Star(n));
+                    menu.Add(L.T("Archivia"), "", () => Send(n, Zone.Archive));
+                }
+                else menu.Add(L.T("Ripristina"), "", () => Send(n, Zone.Active));
+                menu.Add(zone == Zone.Trash ? L.T("Elimina per sempre") : L.T("Elimina"), L.T("Canc"), () => Delete(n));
                 break;
             default:
-                Add(L.T("Nuova cartella"), "Ctrl+Shift+N", NewFolder);
+                menu.Add(L.T("Nuova cartella"), "Ctrl+Shift+N", NewFolder);
                 break;
         }
         menu.PlacementTarget = Tree;
@@ -570,7 +716,7 @@ public partial class MainWindow : Window
     {
         var item = ItemAt(e.OriginalSource);
         var target = item?.Tag;
-        if (_dragged == null || target == _dragged) return null;
+        if (_view != View.All || _dragged == null || target == _dragged) return null;
         if (_dragged is Note)
             return target switch
             {
@@ -641,6 +787,7 @@ public partial class MainWindow : Window
         var place = PlaceAt(e);
         Mark(null);
         if (place is not { } p) return;
+        e.Handled = true;
         if (_dragged is Note n) MoveTo(n, p.Folder!, p.Before is Note t ? p.Folder!.Notes.IndexOf(t) : 0);
         else if (_dragged is Folder f) MoveFolder(f, p.Folder, p.Before as Folder);
     }
@@ -694,7 +841,7 @@ public partial class MainWindow : Window
     void OpenSettings(object sender, RoutedEventArgs e)
     {
         var s = new SettingsWindow { Owner = this };
-        if (s.ShowDialog() == true && App.Store.Available) { HideBar(); BookChanged(); }
+        s.ShowDialog();
         if (s.LanguageChanged) App.Current.ChangeLanguage();
     }
 

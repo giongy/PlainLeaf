@@ -18,7 +18,7 @@ chiusa); icona e riquadro con `packaging\make-icon.ps1`.
    manifesto. Nel programma resta «PlainLeaf».
 2. **Identità del pacchetto**: i tre valori di *Product management → Product identity* devono coincidere con quelli di
    [`packaging/AppxManifest.xml`](../packaging/AppxManifest.xml). `Publisher` e `PublisherDisplayName` sono quelli
-   dell'account, già giusti per SmartClip; `Name` (`lsgag.PlainLeafMarkdownNotes`) è **previsto, da confermare**. Se è
+   dell'account, già giusti per SmartClip; `Name` è `lsgag.PlainLeafMarkdownNotes`, confermato il 24/12/2026. Se un giorno fosse
    diverso si corregge e si rilancia `packaging\pack.ps1`.
 3. **Nuovo invio**, sezione per sezione come qui sotto. *Packages*: trascina il `.msix`.
 4. *Store listings → Import listings → Import folder* → `store\upload\PlainLeaf-listing`. Se Partner Center rifiuta il

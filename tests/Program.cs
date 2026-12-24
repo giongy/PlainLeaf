@@ -57,6 +57,22 @@ Both("uno\ndue\n\ntre\n- a\n- b\nsotto\n> q\n> r\n# T\nx", "uno  \ndue\n\ntre\n-
 Eq("testo\n***\naltro", Notebook.ToFile("testo\n---\naltro"), "rule under text is not a heading");
 Eq(Notebook.ToFile("a\nb"), Notebook.ToFile("a  \nb   "), "trailing spaces do not count as changes");
 
+// ---- subfolders
+{
+    var b = Notebook.Parse("# Casa\n\n## Spesa\n\n# Casa/Bollette\n\n## Luce\n\n# Lavoro\n\n# Entrate/Uscite\n\n## x\n");
+    string Shape() => string.Join("|", b.Folders.Select(f => (b.Parent(f) == null ? "" : ">") + b.ShortName(f)));
+    Folder F(string name) => b.Folders.First(f => f.Name == name);
+    Eq("Casa|>Bollette|Lavoro|Entrate/Uscite", Shape(), "a folder is inside another only when that one exists");
+    b.RenameFolder(F("Casa"), "Home"); Eq("Home,Home/Bollette,Lavoro,Entrate/Uscite", string.Join(",", b.Folders.Select(f => f.Name)), "renaming takes the subfolders along");
+    b.RenameFolder(F("Home/Bollette"), "Conti"); Eq("Home|>Conti|Lavoro|Entrate/Uscite", Shape(), "renaming a subfolder");
+    Eq(false, b.MoveFolder(F("Home"), F("Lavoro")), "a folder with subfolders cannot go inside another"); Eq(false, b.MoveFolder(F("Lavoro"), F("Home/Conti")), "no third level");
+    b.MoveFolder(F("Home"), null, F("Entrate/Uscite")); Eq("Lavoro|Home|>Conti|Entrate/Uscite", Shape(), "moved with its subfolders");
+    b.MoveFolder(F("Lavoro"), F("Home")); Eq("Home|>Conti|>Lavoro|Entrate/Uscite", Shape(), "moved inside");
+    b.MoveFolder(F("Home/Lavoro"), F("Home"), F("Home/Conti")); Eq("Home|>Lavoro|>Conti|Entrate/Uscite", Shape(), "moved among the subfolders");
+    b.MoveFolder(F("Home/Conti"), null); Eq("Home|>Lavoro|Entrate/Uscite|Conti", Shape(), "back to the first level");
+    Eq(b.Serialize(), Notebook.Parse(b.Serialize()).Serialize(), "subfolders in the file"); Eq("Luce", F("Conti").Notes[0].Title, "notes follow the folder");
+}
+
 // ---- merge
 const string B = "# F\n\n## a\n\n1\n\n## b\n\n2\n";
 Eq("# F\n\n## a\n\n1x\n\n## b\n\n2y\n", Merge(B, B.Replace("1", "1x"), B.Replace("2", "2y"), out int c), "different notes"); Eq(0, c, "no conflict");

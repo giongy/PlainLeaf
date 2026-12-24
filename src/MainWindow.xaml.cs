@@ -146,7 +146,7 @@ public partial class MainWindow : Window
         if (_loading || _note == null) return;
         _note.Title = Notebook.OneLine(TitleBox.Text);
         App.Current.Touch();
-        if (Find(_note) is { } item) item.Header = NoteHeader(_note);
+        if (Find(_note) is { } item) item.Header = NoteHeader(_note, Book.FolderOf(_note) is { } f && Book.Parent(f) != null ? 1 : 0);
     }
 
     // ---------- links between notes ----------
@@ -161,7 +161,7 @@ public partial class MainWindow : Window
         string now = r.Note.Title;
         if (now == r.Old || now == "" || r.Old == "" || now.IndexOfAny(['[', ']', '|']) >= 0 || Book.FolderOf(r.Note) == null) return;
         if (Book.Folders.SelectMany(f => f.Notes).Any(n => n.Title.Equals(r.Old, StringComparison.CurrentCultureIgnoreCase))) return; // the old title is still in use
-        var rx = new System.Text.RegularExpressions.Regex(@"(?<=\[\[(?:[^\]\[|/]+/)?)" + System.Text.RegularExpressions.Regex.Escape(r.Old) + @"(?=\]\]|\|[^\]\[]+\]\])", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        var rx = new System.Text.RegularExpressions.Regex(@"(?<=\[\[(?:[^\]\[|]+/)?)" + System.Text.RegularExpressions.Regex.Escape(r.Old) + @"(?=\]\]|\|[^\]\[]+\]\])", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
         string oldSlug = "](#" + Notebook.Slug(r.Old) + ")", newSlug = "](#" + Notebook.Slug(now) + ")";
         bool any = false;
         foreach (var n in Book.Folders.SelectMany(f => f.Notes))
@@ -190,7 +190,7 @@ public partial class MainWindow : Window
         if (FindNote(link) is { } n)
         {
             if (_tag != null || Search.Text != "") ClearFilter();
-            if (Book.FolderOf(n) is { } f) f.Expanded = true;
+            if (Book.FolderOf(n) is { } f) Expand(f);
             Open(n);
             RefreshTree();
             return;
@@ -214,11 +214,11 @@ public partial class MainWindow : Window
 
     static string OrElse(string s, string fallback) => s == "" ? fallback : s;
 
-    static FrameworkElement Header(string glyph, string text, bool bold, string extra = "")
+    static FrameworkElement Header(string glyph, string text, bool bold, int depth, string extra = "")
     {
         var p = new DockPanel { Margin = new Thickness(0, 1, 0, 1), HorizontalAlignment = HorizontalAlignment.Left };
         // The items of a tree may grow without limit: hold them to its width, less their indent and the scroll bar.
-        p.SetBinding(MaxWidthProperty, new Binding("ActualWidth") { RelativeSource = new RelativeSource(RelativeSourceMode.FindAncestor, typeof(TreeView), 1), Converter = new Less(bold ? 47 : 67) });
+        p.SetBinding(MaxWidthProperty, new Binding("ActualWidth") { RelativeSource = new RelativeSource(RelativeSourceMode.FindAncestor, typeof(TreeView), 1), Converter = new Less((bold ? 47 : 67) + 20 * depth) });
         var icon = new TextBlock { Text = glyph, FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"), Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
         icon.SetResourceReference(TextBlock.ForegroundProperty, bold ? "Accent" : "Dim");
         var label = new TextBlock { Text = text, FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal, TextTrimming = TextTrimming.CharacterEllipsis };
@@ -238,7 +238,7 @@ public partial class MainWindow : Window
         public object ConvertBack(object v, Type t, object p, System.Globalization.CultureInfo c) => throw new NotSupportedException();
     }
 
-    static FrameworkElement NoteHeader(Note n) => Header("\uE8A5", OrElse(n.Title, L.T("Senza titolo")), false);
+    static FrameworkElement NoteHeader(Note n, int depth) => Header("\uE8A5", OrElse(n.Title, L.T("Senza titolo")), false, depth);
 
     string[] Terms => Search.Text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
 
@@ -248,6 +248,15 @@ public partial class MainWindow : Window
         return terms.All(t => n.Title.Contains(t, StringComparison.CurrentCultureIgnoreCase) || n.Body.Contains(t, StringComparison.CurrentCultureIgnoreCase) || f.Name.Contains(t, StringComparison.CurrentCultureIgnoreCase));
     }
 
+    /// <summary>"Casa › Bollette".</summary>
+    static string FolderPath(Folder f) => Book.Parent(f) is { } p ? p.Name + " › " + Book.ShortName(f) : OrElse(f.Name, L.T("Senza cartella"));
+
+    static void Expand(Folder f)
+    {
+        f.Expanded = true;
+        if (Book.Parent(f) is { } p) p.Expanded = true;
+    }
+
     public void RefreshTree(object? select = null)
     {
         select ??= _note;
@@ -255,28 +264,37 @@ public partial class MainWindow : Window
         bool filtering = terms.Length > 0 || _tag != null;
         _loading = true;
         Tree.Items.Clear();
-        foreach (var f in Book.Folders)
+        foreach (var f in Book.Folders.Where(f => Book.Parent(f) == null))
+            if (FolderItem(f, 0) is { } item) Tree.Items.Add(item);
+        Tree.UpdateLayout(); // items selected before they are laid out are ignored
+        if (select != null && Find(select) is { } found) { found.IsSelected = true; found.BringIntoView(); }
+        _loading = false;
+
+        // Subfolders come before the notes. Null when nothing inside matches the search.
+        TreeViewItem? FolderItem(Folder f, int depth)
         {
+            var subs = depth > 0 ? [] : Book.Subfolders(f).Select(s => FolderItem(s, 1)).OfType<TreeViewItem>().ToList();
             var notes = f.Notes.Where(n => !filtering || Matches(f, n, terms)).ToList();
-            if (filtering && notes.Count == 0) continue;
-            var fi = new TreeViewItem { Tag = f, IsExpanded = filtering || f.Expanded, Header = Header("\uE8B7", OrElse(f.Name, L.T("Senza cartella")), true, notes.Count.ToString()) };
-            System.Windows.Automation.AutomationProperties.SetName(fi, OrElse(f.Name, L.T("Senza cartella")));
+            if (filtering && notes.Count == 0 && subs.Count == 0) return null;
+            string name = OrElse(Book.ShortName(f), L.T("Senza cartella"));
+            int count = notes.Count + subs.Sum(s => s.Items.Count);
+            var fi = new TreeViewItem { Tag = f, IsExpanded = filtering || f.Expanded, Header = Header("\uE8B7", name, true, depth, count.ToString()) };
+            System.Windows.Automation.AutomationProperties.SetName(fi, name);
             fi.Expanded += (_, e) => { if (e.Source == fi && !filtering) f.Expanded = true; };
             fi.Collapsed += (_, e) => { if (e.Source == fi && !filtering) f.Expanded = false; };
+            foreach (var s in subs) fi.Items.Add(s);
             foreach (var n in notes)
             {
-                var ni = new TreeViewItem { Tag = n, Header = NoteHeader(n) };
+                var ni = new TreeViewItem { Tag = n, Header = NoteHeader(n, depth) };
                 System.Windows.Automation.AutomationProperties.SetName(ni, OrElse(n.Title, L.T("Senza titolo")));
                 fi.Items.Add(ni);
             }
-            Tree.Items.Add(fi);
+            return fi;
         }
-        Tree.UpdateLayout(); // items selected before they are laid out are ignored
-        if (select != null && Find(select) is { } item) { item.IsSelected = true; item.BringIntoView(); }
-        _loading = false;
     }
 
-    TreeViewItem? Find(object tag) => Tree.Items.Cast<TreeViewItem>().SelectMany(f => f.Items.Cast<TreeViewItem>().Prepend(f)).FirstOrDefault(i => i.Tag == tag);
+    TreeViewItem? Find(object tag) => Under(Tree).FirstOrDefault(i => i.Tag == tag);
+    static IEnumerable<TreeViewItem> Under(ItemsControl c) => c.Items.Cast<TreeViewItem>().SelectMany(i => Under(i).Prepend(i));
 
     object? Selected => (Tree.SelectedItem as TreeViewItem)?.Tag;
     Folder? SelectedFolder => Selected as Folder ?? (_note != null ? Book.FolderOf(_note) : null) ?? Book.Folders.FirstOrDefault();
@@ -367,7 +385,7 @@ public partial class MainWindow : Window
         if (folder == null) Book.Folders.Add(folder = new Folder { Name = L.T("Appunti") });
         var note = new Note { Title = title ?? L.T("Nuova nota") };
         folder.Notes.Insert(0, note);
-        folder.Expanded = true;
+        Expand(folder);
         App.Current.Touch();
         Open(note);
         RefreshTree();
@@ -375,12 +393,15 @@ public partial class MainWindow : Window
         TitleBox.SelectAll();
     }
 
-    void NewFolder()
+    void NewFolder() => NewFolder(null);
+
+    void NewFolder(Folder? parent)
     {
-        if (!App.Store.Available || Prompt.Ask(this, L.T("Nuova cartella"), "") is not { Length: > 0 } name) return;
+        if (!App.Store.Available || Prompt.Ask(this, parent == null ? L.T("Nuova cartella") : L.T("Nuova sottocartella"), "") is not { Length: > 0 } name) return;
         ClearFilter();
         var f = new Folder { Name = name };
         Book.Folders.Add(f);
+        if (parent != null) { MoveFolder(f, parent); return; }
         App.Current.Touch();
         RefreshTree(f);
     }
@@ -388,9 +409,9 @@ public partial class MainWindow : Window
     void Rename(object? target)
     {
         if (target is Note n) { Open(n); TitleBox.Focus(); TitleBox.SelectAll(); }
-        else if (target is Folder f && Prompt.Ask(this, L.T("Rinomina cartella"), f.Name) is { Length: > 0 } name)
+        else if (target is Folder f && Prompt.Ask(this, L.T("Rinomina cartella"), Book.ShortName(f)) is { Length: > 0 } name)
         {
-            f.Name = name;
+            Book.RenameFolder(f, name);
             App.Current.Touch();
             RefreshTree(f);
         }
@@ -414,13 +435,14 @@ public partial class MainWindow : Window
         }
         else if (target is Folder f)
         {
-            int at = Book.Folders.IndexOf(f);
-            Book.Folders.Remove(f);
-            AfterDelete(f.Notes.Contains(_note!) ? _note : null);
-            ShowBar(L.T("Cartella “{0}” eliminata ({1} note).", OrElse(f.Name, L.T("Senza cartella")), f.Notes.Count), (L.T("Annulla"), () =>
+            string path = FolderPath(f);
+            var gone = Book.Subfolders(f).Prepend(f).Select(x => (Folder: x, At: Book.Folders.IndexOf(x))).OrderBy(x => x.At).ToList();
+            Book.Folders.RemoveAll(x => gone.Exists(g => g.Folder == x));
+            AfterDelete(gone.Exists(g => g.Folder.Notes.Contains(_note!)) ? _note : null);
+            ShowBar(L.T("Cartella “{0}” eliminata ({1} note).", path, gone.Sum(g => g.Folder.Notes.Count)), (L.T("Annulla"), () =>
             {
-                Book.Folders.Insert(Math.Min(at, Book.Folders.Count), f);
-                Restored(f.Notes.FirstOrDefault());
+                foreach (var (folder, at) in gone) Book.Folders.Insert(Math.Min(at, Book.Folders.Count), folder);
+                Restored(gone.SelectMany(g => g.Folder.Notes).FirstOrDefault());
             }));
         }
     }
@@ -450,7 +472,7 @@ public partial class MainWindow : Window
         from.Notes.RemoveAt(old);
         if (from == target && old < index) index--;
         target.Notes.Insert(Math.Clamp(index, 0, target.Notes.Count), n);
-        target.Expanded = true;
+        Expand(target);
         App.Current.Touch();
         RefreshTree();
     }
@@ -485,13 +507,19 @@ public partial class MainWindow : Window
         {
             case Folder f:
                 Add(L.T("Nuova nota"), "Ctrl+N", () => NewNote(f));
+                var parent = Book.Parent(f);
+                if (parent == null && f.Name != "") Add(L.T("Nuova sottocartella"), "", () => NewFolder(f));
                 Add(L.T("Rinomina"), "Ctrl+R", () => Rename(f));
+                var into = new MenuItem { Header = L.T("Sposta in") };
+                if (parent != null) Add(L.T("Primo livello"), "", () => MoveFolder(f, null), into);
+                foreach (var x in Book.Folders.Where(x => x != parent && Book.CanMove(f, x))) Add(x.Name, "", () => MoveFolder(f, x), into);
+                if (into.Items.Count > 0) menu.Items.Add(into);
                 Add(L.T("Elimina"), L.T("Canc"), () => Delete(f));
                 break;
             case Note n:
                 Add(L.T("Rinomina"), "Ctrl+R", () => Rename(n));
                 var move = new MenuItem { Header = L.T("Sposta in") };
-                foreach (var f in Book.Folders.Where(f => !f.Notes.Contains(n))) Add(OrElse(f.Name, L.T("Senza cartella")), "", () => MoveTo(n, f, 0), move);
+                foreach (var f in Book.Folders.Where(f => !f.Notes.Contains(n))) Add(FolderPath(f), "", () => MoveTo(n, f, 0), move);
                 if (move.Items.Count > 0) menu.Items.Add(move);
                 Add(L.T("Elimina"), L.T("Canc"), () => Delete(n));
                 break;
@@ -521,33 +549,98 @@ public partial class MainWindow : Window
         var d = e.GetPosition(Tree) - _down;
         if (Math.Abs(d.X) < 6 && Math.Abs(d.Y) < 6) return;
         DragDrop.DoDragDrop(Tree, new DataObject("SimpleNotes", _dragged), DragDropEffects.Move);
+        Mark(null);
         _dragged = null;
+    }
+
+    /// <summary>Where a drop would go: inside a folder, or before a note or folder. Folder: the one that receives it (null: first level).</summary>
+    readonly record struct Place(Folder? Folder, object? Before, object? Mark, bool Into);
+
+    Place? PlaceAt(DragEventArgs e)
+    {
+        var item = ItemAt(e.OriginalSource);
+        var target = item?.Tag;
+        if (_dragged == null || target == _dragged) return null;
+        if (_dragged is Note)
+            return target switch
+            {
+                Folder f => new Place(f, null, f, true),
+                Note t when Book.FolderOf(t) is { } tf => new Place(tf, t, t, false),
+                _ => null
+            };
+        var src = (Folder)_dragged;
+        if (target == null) return new Place(null, null, null, false); // the empty space below: last, at the first level
+        bool onNote = target is Note;
+        var dst = target as Folder ?? Book.FolderOf((Note)target)!;
+        if (dst == src || Book.Parent(dst) == src) return null;
+        // The upper part of a folder means "before it", the rest "inside it".
+        var header = (FrameworkElement)item!.Header;
+        bool upper = !onNote && e.GetPosition(header).Y < header.ActualHeight * .35;
+        if (!upper && Book.CanMove(src, dst)) return new Place(dst, null, dst, true);
+        var parent = Book.Parent(dst);
+        return Book.CanMove(src, parent) ? new Place(parent, dst, dst, false) : null;
+    }
+
+    DropMark? _mark;
+
+    void Mark(Place? place)
+    {
+        if (_mark is { } old) { if (place != null && old.Target == place.Value.Mark && old.Into == place.Value.Into) return; old.Remove(); _mark = null; }
+        if (place?.Mark is { } tag && Find(tag)?.Header is FrameworkElement header) _mark = DropMark.On(header, tag, place.Value.Into);
+    }
+
+    /// <summary>Line above an item, or frame around the folder that will receive what is being dragged.</summary>
+    sealed class DropMark : System.Windows.Documents.Adorner
+    {
+        public object Target;
+        public bool Into;
+        System.Windows.Documents.AdornerLayer? _layer;
+
+        DropMark(UIElement on, object tag, bool into) : base(on) { Target = tag; Into = into; IsHitTestVisible = false; }
+
+        public static DropMark On(FrameworkElement header, object tag, bool into)
+        {
+            var mark = new DropMark(header, tag, into) { _layer = System.Windows.Documents.AdornerLayer.GetAdornerLayer(header) };
+            mark._layer?.Add(mark);
+            return mark;
+        }
+
+        public void Remove() => _layer?.Remove(this);
+
+        protected override void OnRender(DrawingContext dc)
+        {
+            var pen = new Pen(Theme.Get("Accent"), 2);
+            var size = AdornedElement.RenderSize;
+            if (Into) dc.DrawRoundedRectangle(null, pen, new Rect(-5, -3, size.Width + 12, size.Height + 6), 5, 5);
+            else dc.DrawLine(pen, new Point(-4, -4), new Point(Math.Max(size.Width, 120), -4));
+        }
     }
 
     void TreeDragOver(object sender, DragEventArgs e)
     {
-        e.Effects = _dragged != null && ItemAt(e.OriginalSource) != null ? DragDropEffects.Move : DragDropEffects.None;
+        var place = PlaceAt(e);
+        Mark(place);
+        e.Effects = place != null ? DragDropEffects.Move : DragDropEffects.None;
         e.Handled = true;
     }
 
+    void TreeDragLeave(object sender, DragEventArgs e) => Mark(null);
+
     void TreeDrop(object sender, DragEventArgs e)
     {
-        var target = ItemAt(e.OriginalSource)?.Tag;
-        if (target == null || target == _dragged) return;
-        if (_dragged is Note n)
-        {
-            if (target is Folder f) MoveTo(n, f, 0);
-            else if (target is Note t && Book.FolderOf(t) is { } tf) MoveTo(n, tf, tf.Notes.IndexOf(t));
-        }
-        else if (_dragged is Folder src)
-        {
-            var dst = target as Folder ?? Book.FolderOf((Note)target);
-            if (dst == null || dst == src) return;
-            Book.Folders.Remove(src);
-            Book.Folders.Insert(Book.Folders.IndexOf(dst), src);
-            App.Current.Touch();
-            RefreshTree(src);
-        }
+        var place = PlaceAt(e);
+        Mark(null);
+        if (place is not { } p) return;
+        if (_dragged is Note n) MoveTo(n, p.Folder!, p.Before is Note t ? p.Folder!.Notes.IndexOf(t) : 0);
+        else if (_dragged is Folder f) MoveFolder(f, p.Folder, p.Before as Folder);
+    }
+
+    void MoveFolder(Folder f, Folder? parent, Folder? before = null)
+    {
+        if (!Book.MoveFolder(f, parent, before)) return;
+        if (parent != null) parent.Expanded = true;
+        App.Current.Touch();
+        RefreshTree(f);
     }
 
     // ---------- message bar ----------

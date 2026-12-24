@@ -234,6 +234,44 @@ public partial class Notebook
 
     public Folder? FolderOf(Note n) => Folders.Find(f => f.Notes.Contains(n));
 
+    // ---------- subfolders: "Casa/Bollette" is inside "Casa", when there is a "Casa" ----------
+
+    /// <summary>The folder that contains this one. One level only: a folder with a parent is never a parent itself.</summary>
+    public Folder? Parent(Folder f) =>
+        Folders.Where(p => p != f && p.Name != "" && f.Name.StartsWith(p.Name + "/", StringComparison.Ordinal)).MinBy(p => p.Name.Length);
+
+    public List<Folder> Subfolders(Folder f) => Folders.Where(x => Parent(x) == f).ToList();
+
+    /// <summary>The name without the parent.</summary>
+    public string ShortName(Folder f) => Parent(f) is { } p ? f.Name[(p.Name.Length + 1)..] : f.Name;
+
+    public void RenameFolder(Folder f, string name)
+    {
+        RenameFolderTo(Subfolders(f).Prepend(f).ToList(), Parent(f) is { } p ? p.Name + "/" + name : name);
+    }
+
+    public bool CanMove(Folder f, Folder? parent) => parent == null || parent != f && parent.Name != "" && f.Name != "" && Parent(parent) == null && Subfolders(f).Count == 0;
+
+    /// <summary>Moves a folder, with its subfolders, into another one or (null) to the first level; before a given folder, or last.</summary>
+    public bool MoveFolder(Folder f, Folder? parent, Folder? before = null)
+    {
+        if (before == f || !CanMove(f, parent)) return false;
+        var block = Subfolders(f).Prepend(f).ToList();
+        string name = ShortName(f);
+        RenameFolderTo(block, parent == null ? name : parent.Name + "/" + name);
+        Folders.RemoveAll(block.Contains);
+        var last = parent == null ? null : Subfolders(parent).LastOrDefault() ?? parent;
+        int at = before != null ? Folders.IndexOf(before) : last != null ? Folders.IndexOf(last) + 1 : Folders.Count;
+        Folders.InsertRange(at, block);
+        return true;
+    }
+
+    static void RenameFolderTo(List<Folder> block, string name)
+    {
+        int old = block[0].Name.Length;
+        foreach (var x in block) x.Name = name + x.Name[old..];
+    }
+
     // ---------- merge ----------
 
     readonly record struct Key(string Folder, string Title, int Occurrence);

@@ -21,6 +21,10 @@ Metti l'exe in una cartella definitiva prima di attivare "Avvia con Windows".
 #mate testo...      ← le etichette si scrivono ovunque
 
 ### Verifica        ← titolo dentro la nota (nell'app è "# Verifica")
+
+# Scuola/Lingue   ← sottocartella di Scuola (un livello solo)
+
+## Inglese         ← nota nella sottocartella
 ```
 
 Il file è Markdown standard (CommonMark, più tabelle, caselle e barrato di GitHub), leggibile con qualsiasi viewer. Le abbreviazioni dell'app vengono tradotte quando salva:
@@ -47,6 +51,7 @@ Il file è Markdown standard (CommonMark, più tabelle, caselle e barrato di Git
 | Ctrl+V, o trascinando un file | inserisce un'immagine (clic destro per la dimensione) |
 | `[[` | link a un'altra nota |
 | Ctrl+R / Canc nell'elenco | rinomina / elimina |
+| trascinare una cartella | su un'altra: diventa sua sottocartella; sul bordo alto: si sposta prima di quella |
 | Tab, Invio in una tabella | cella a destra, cella sotto (Shift+Invio va a capo) |
 | Ctrl+clic su un link | lo apre, anche verso un'altra nota |
 | ? in basso a destra | guida rapida |

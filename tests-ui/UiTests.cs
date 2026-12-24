@@ -349,7 +349,7 @@ static class UiTests
             Check(Tree.EndsWith("|Lavoro:Riunione"), "nota nella cartella appena creata", Tree);
             await Drag(Item("Compiti"), Item("Casa"));
             Check(Tree.Contains("Casa:Compiti,Spesa"), "trascinare una nota in una cartella", Tree);
-            await Drag(Item("Lavoro"), Item("Scuola"));
+            await Drag(Item("Lavoro"), Item("Scuola"), .1);
             Check(Tree.StartsWith("Lavoro:Riunione|Scuola"), "trascinare una cartella", Tree);
             await Click(Item("Casa")); await Key(System.Windows.Input.Key.R, ModifierKeys.Control); await Type("Casa mia\n");
             Check(Tree.Contains("|Casa mia:"), "Ctrl+R rinomina la cartella", Tree);
@@ -566,6 +566,32 @@ static class UiTests
             Check(App.Settings.File == three && File.ReadAllText(three) == File.ReadAllText(file), "copia altrove", App.Settings.File);
             Check(Directory.Exists(Path.Combine(Path.GetDirectoryName(three)!, "immagini")), "copia anche le immagini");
             await Click(fb); Shot("menu-file"); await Click(Menu("Prove")); await Idle(400); Check(App.Settings.File == file, "file recente", App.Settings.File);
+        });
+        await Group("sottocartelle", async () =>
+        {
+            string start = Tree;
+            var kept = App.Store.Book.Serialize();
+            await Click(Item("Casa"), right: true); await Click(Menu("Nuova sottocartella")); await Idle(200); await Type("Conti\n");
+            Check(Tree.Contains("|Casa/Conti:"), "nuova sottocartella dal menu", Tree);
+            await Click(Item("Conti")); await Key(System.Windows.Input.Key.N, Ctrl); await Type("Gas\ntesto gas"); await Idle(150);
+            Check(Tree.Contains("Casa/Conti:Gas") && Disk.Contains("# Casa/Conti\n\n## Gas\n\ntesto gas"), "nota nella sottocartella, nel file", Tree);
+            await Drag(Item("Gabriele"), Item("Conti")); Check(Tree.Contains("Casa/Conti:Gabriele,Gas"), "trascinare una nota nella sottocartella", Tree);
+            Shot("sottocartelle");
+            var going = Drag(Item("Scuola"), Item("Casa")); bool seen = false;
+            while (!going.IsCompleted) { if (!seen && All<System.Windows.Documents.Adorner>(w).Any(a => a.GetType().Name == "DropMark")) { seen = true; Shot("trascina"); } await Task.Delay(10); }
+            await going; Check(seen, "durante il trascinamento si vede dove andrà");
+            Check(Tree.Contains("|Casa/Scuola:") && !Tree.StartsWith("Scuola"), "trascinare una cartella dentro un'altra", Tree);
+            await Drag(Item("Scuola"), Item("Conti"), .1); Check(Tree.IndexOf("Casa/Scuola") < Tree.IndexOf("Casa/Conti"), "riordinare le sottocartelle", Tree);
+            await Click(Item("Scuola"), right: true); await Click(Menu("Sposta in")); await Idle(400); await Click(Menu("Primo livello"));
+            Check(Tree.Contains("|Scuola:"), "riportarla al primo livello dal menu", Tree);
+            await Drag(Item("Casa"), Item("Scuola")); Check(!Tree.Contains("Scuola/Casa"), "niente terzo livello", Tree);
+            await Click(Item("Casa")); await Key(System.Windows.Input.Key.R, Ctrl); await Idle(200); await Type("Home\n"); Check(Tree.Contains("Home/Conti:") && !Tree.Contains("Casa"), "rinominare la cartella principale", Tree);
+            await Click(Item("Conti")); await Key(System.Windows.Input.Key.R, Ctrl); await Idle(200); await Type("Spese\n"); Check(Tree.Contains("Home/Spese:"), "rinominare la sottocartella", Tree);
+            await Key(System.Windows.Input.Key.F, Ctrl); await Type("testo gas"); Check(tree.Items.Count == 1 && All<TextBlock>(tree).Any(t => t.Text == "Gas"), "la ricerca trova dentro le sottocartelle");
+            await Key(System.Windows.Input.Key.Escape); await Idle(100);
+            string before = Tree; await Click(Item("Home")); await Key(System.Windows.Input.Key.Delete); Check(!Tree.Contains("Home"), "eliminare anche le sottocartelle", Tree);
+            await Click(All<Button>(w).First(b => b.Content?.ToString() == "Annulla")); Check(Tree == before, "Annulla le riporta", Tree);
+            App.Store.Book.Folders = Notebook.Parse(kept).Folders; w.BookChanged(); app.Touch(); await Idle(200); Check(Tree == start, "situazione di partenza", Tree);
         });
         await Group("guida e lingue", async () =>
         {

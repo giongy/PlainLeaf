@@ -55,7 +55,7 @@ public class HelpPopup : Popup
         Row("Ctrl+N", L.T("crea una nota nuova"));
         if (App.Settings.QuickKey != "") Row(App.Settings.QuickKey, L.T("nota rapida, da qualsiasi programma"));
         Row("Ctrl+F", L.T("cerca in tutte le note"));
-        Row(L.T("Clic destro"), L.T("su una nota o cartella: rinomina, sposta, elimina"));
+        Row(L.T("Clic destro"), L.T("su note e cartelle: sottocartella, rinomina, sposta, elimina"));
         Row(L.T("Trascina"), L.T("note e cartelle per riordinarle"));
         Text(L.T("Scrivere"), 14, 14);
         Row("/", L.T("su una riga vuota: titoli, elenchi, tabelle, immagini"));

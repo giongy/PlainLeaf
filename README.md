@@ -58,6 +58,8 @@ Il file è Markdown standard (CommonMark, più tabelle, caselle e barrato di Git
 | Ctrl+clic su un link | lo apre, anche verso un'altra nota |
 | ? in basso a destra | guida rapida |
 
+La nota rapida propone la cartella scelta in **Impostazioni → Cartella delle note rapide**; si può cambiare per la singola nota.
+
 Lingue: italiano, inglese, francese e spagnolo. L'app segue quella di Windows; si cambia in **Impostazioni → Lingua**.
 
 La X nasconde la finestra vicino all'orologio; per chiudere davvero: clic destro sull'icona, **Esci**.

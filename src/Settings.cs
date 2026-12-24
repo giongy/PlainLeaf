@@ -15,6 +15,7 @@ public class Settings
     public string Language { get; set; } = "auto";
     public string QuickKey { get; set; } = "Ctrl+Alt+N";
     public string OpenKey { get; set; } = "Ctrl+Alt+M";
+    /// <summary>Folder proposed for quick notes, chosen in the settings; "" = the first one.</summary>
     public string QuickFolder { get; set; } = "";
     public string LastFolder { get; set; } = "";
     public string LastNote { get; set; } = "";

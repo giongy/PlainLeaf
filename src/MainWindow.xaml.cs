@@ -411,10 +411,20 @@ public partial class MainWindow : Window
         if (target is Note n) { Open(n); TitleBox.Focus(); TitleBox.SelectAll(); }
         else if (target is Folder f && Prompt.Ask(this, L.T("Rinomina cartella"), Book.ShortName(f)) is { Length: > 0 } name)
         {
-            Book.RenameFolder(f, name);
+            KeepQuickFolder(() => Book.RenameFolder(f, name));
             App.Current.Touch();
             RefreshTree(f);
         }
+    }
+
+    /// <summary>The folder of quick notes stays the chosen one when its name or its parent's changes.</summary>
+    static void KeepQuickFolder(Action change)
+    {
+        var quick = App.Settings.QuickFolder == "" ? null : Book.Folders.Find(f => f.Name.Equals(App.Settings.QuickFolder, StringComparison.CurrentCultureIgnoreCase));
+        change();
+        if (quick == null || quick.Name == App.Settings.QuickFolder) return;
+        App.Settings.QuickFolder = quick.Name;
+        App.Settings.Save();
     }
 
     public void Delete(object? target)
@@ -637,7 +647,9 @@ public partial class MainWindow : Window
 
     void MoveFolder(Folder f, Folder? parent, Folder? before = null)
     {
-        if (!Book.MoveFolder(f, parent, before)) return;
+        bool moved = false;
+        KeepQuickFolder(() => moved = Book.MoveFolder(f, parent, before));
+        if (!moved) return;
         if (parent != null) parent.Expanded = true;
         App.Current.Touch();
         RefreshTree(f);

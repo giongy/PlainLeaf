@@ -102,6 +102,8 @@ public static class L
         ["Clicca e premi la nuova combinazione. Canc per disattivarla."] = ["Click and press the new keys. Del to turn it off.", "Cliquez et appuyez sur les nouvelles touches. Suppr pour le désactiver.", "Haz clic y pulsa las teclas nuevas. Supr para desactivarlo."],
         ["Serve Ctrl, Alt o Win"] = ["Needs Ctrl, Alt or Win", "Il faut Ctrl, Alt ou Win", "Falta Ctrl, Alt o Win"],
         ["Già usata"] = ["Already in use", "Déjà utilisé", "Ya está en uso"],
+        ["Cartella delle note rapide"] = ["Folder for quick notes", "Dossier des notes rapides", "Carpeta de las notas rápidas"],
+        ["Proposta a ogni nota rapida; lì puoi sceglierne un'altra"] = ["Suggested for every quick note; you can pick another one there", "Proposé à chaque note rapide ; vous pouvez y en choisir un autre", "Se propone en cada nota rápida; ahí puedes elegir otra"],
         ["Aspetto"] = ["Appearance", "Apparence", "Aspecto"],
         ["Lingua"] = ["Language", "Langue", "Idioma"],
         ["Avvio"] = ["Startup", "Démarrage", "Inicio"],

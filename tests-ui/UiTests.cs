@@ -432,14 +432,34 @@ static class UiTests
             var key = All<TextBox>(s).First(t => t.Text == "Ctrl+Alt+U");
             await Click(key); await Key(System.Windows.Input.Key.Y, ModifierKeys.Control | ModifierKeys.Shift);
             Check(App.Settings.QuickKey == "Ctrl+Shift+Y" && key.Text == "Ctrl+Shift+Y", "cambiare scorciatoia", key.Text);
-            await Click(All<ComboBox>(s).First()); await Key(System.Windows.Input.Key.Up); await Key(System.Windows.Input.Key.Enter);
+            var folder = All<ComboBox>(s).First();
+            var names = App.Store.Book.Folders.Select(f => f.Name).Where(n => n != "").ToList();
+            Check((string)folder.SelectedItem == names[0], "note rapide: senza scelta, la prima cartella", folder.SelectedItem + "");
+            await Click(folder); await Key(System.Windows.Input.Key.Down); await Key(System.Windows.Input.Key.Enter);
+            Check(names.Count > 1 && App.Settings.QuickFolder == names[1], "note rapide: cartella scelta", App.Settings.QuickFolder);
+            await Click(All<ComboBox>(s).ElementAt(1)); await Key(System.Windows.Input.Key.Up); await Key(System.Windows.Input.Key.Enter);
             Check(!Theme.Dark, "tema chiaro"); Shot("impostazioni", s);
             await Key(System.Windows.Input.Key.Escape);
             Check(!app.Windows.OfType<SettingsWindow>().Any(), "Esc chiude");
             await Idle(200); Shot("chiaro");
             await Key(System.Windows.Input.Key.Y, ModifierKeys.Control | ModifierKeys.Shift); await Idle(300);
             Check(app.Windows.OfType<QuickWindow>().Any(q => q.IsVisible), "la scorciatoia nuova funziona");
+            ComboBox Quick() => All<ComboBox>(Win<QuickWindow>()).First();
+            Check(Quick().Text == names[1], "nota rapida: propone la cartella scelta", Quick().Text);
+            Shot("rapida-cartella", Win<QuickWindow>());
+            // Another folder for one note only: the choice in the settings stays.
+            await Type("Solo questa"); Quick().Text = names[0];
+            await Key(System.Windows.Input.Key.Enter, ModifierKeys.Control);
+            Check(App.Store.Book.Folders.First(f => f.Name == names[0]).Notes[0].Title == "Solo questa", "nota rapida in un'altra cartella");
+            await Key(System.Windows.Input.Key.Y, ModifierKeys.Control | ModifierKeys.Shift); await Idle(300);
+            Check(Quick().Text == names[1], "la volta dopo torna quella scelta", Quick().Text);
             await Key(System.Windows.Input.Key.Escape);
+            await Click(Item(names[1])); await Key(System.Windows.Input.Key.R, ModifierKeys.Control); await Idle(200);
+            await Type("Rinominata"); await Key(System.Windows.Input.Key.Enter); await Idle(200);
+            Check(App.Settings.QuickFolder == "Rinominata", "la scelta segue la cartella rinominata", App.Settings.QuickFolder);
+            await Click(Item("Rinominata")); await Key(System.Windows.Input.Key.R, ModifierKeys.Control); await Idle(200);
+            await Type(names[1]); await Key(System.Windows.Input.Key.Enter); await Idle(200);
+            Check(App.Settings.QuickFolder == names[1], "e torna al nome di prima", App.Settings.QuickFolder);
         });
 
         await Group("icona vicino all'orologio", async () =>

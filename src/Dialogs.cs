@@ -72,6 +72,13 @@ public class SettingsWindow : Window
         KeyRow(L.T("Nota rapida"), () => s.QuickKey, v => s.QuickKey = v);
         KeyRow(L.T("Apri PlainLeaf"), () => s.OpenKey, v => s.OpenKey = v);
 
+        Label(L.T("Cartella delle note rapide"));
+        var folders = QuickWindow.Folders();
+        var folder = new ComboBox { ItemsSource = folders, SelectedItem = QuickWindow.DefaultFolder(folders), MinWidth = 240, MaxWidth = 440, HorizontalAlignment = HorizontalAlignment.Left, ToolTip = L.T("Proposta a ogni nota rapida; lì puoi sceglierne un'altra") };
+        System.Windows.Automation.AutomationProperties.SetName(folder, L.T("Cartella delle note rapide"));
+        folder.SelectionChanged += (_, _) => { s.QuickFolder = (string)folder.SelectedItem; s.Save(); };
+        _panel.Children.Add(folder);
+
         Label(L.T("Aspetto"));
         var theme = new ComboBox { ItemsSource = Theme.Names.Select(L.T).ToList(), SelectedIndex = Math.Max(0, Array.IndexOf(Theme.Names, s.Theme)), MinWidth = 140, HorizontalAlignment = HorizontalAlignment.Left };
         theme.SelectionChanged += (_, _) => { s.Theme = Theme.Names[theme.SelectedIndex]; s.Save(); Theme.Apply(s.Theme); };
@@ -178,10 +185,23 @@ public class QuickWindow : Window
     bool _discarded;
     public void Discard() { _discarded = true; Close(); }
 
+    /// <summary>The folders to choose from; in an empty file, the one that would be created.</summary>
+    public static List<string> Folders()
+    {
+        var names = App.Store.Book.Folders.Select(f => f.Name).Where(n => n != "").Distinct().ToList();
+        return names.Count > 0 ? names : [L.T("Appunti")];
+    }
+
+    /// <summary>The folder chosen in the settings; the first one if there is no choice or it is not in this file.</summary>
+    public static string DefaultFolder(List<string> folders) =>
+        folders.Find(n => n.Equals(App.Settings.QuickFolder, StringComparison.CurrentCultureIgnoreCase)) ?? folders[0];
+
     public void Open()
     {
-        _folder.ItemsSource = App.Store.Book.Folders.Select(f => f.Name).Where(n => n != "").Distinct().ToList();
-        if (!IsVisible) _folder.Text = App.Settings.QuickFolder != "" ? App.Settings.QuickFolder : App.Store.Book.Folders.FirstOrDefault(f => f.Name != "")?.Name ?? L.T("Appunti");
+        var folders = Folders();
+        string text = IsVisible ? _folder.Text : DefaultFolder(folders);
+        _folder.ItemsSource = folders;
+        _folder.Text = text;
         _hint.Text = L.T("Ctrl+Invio salva  ·  Esc chiude");
         Show();
         Activate();
@@ -213,8 +233,6 @@ public class QuickWindow : Window
         var folder = book.Folders.Find(f => f.Name.Equals(name, StringComparison.CurrentCultureIgnoreCase));
         if (folder == null) book.Folders.Add(folder = new Folder { Name = name });
         folder.Notes.Insert(0, Make(_editor.Text));
-        App.Settings.QuickFolder = folder.Name;
-        App.Settings.Save();
         App.Current.Touch();
         App.Current.SaveNow();
         App.Current.NotebookChanged();

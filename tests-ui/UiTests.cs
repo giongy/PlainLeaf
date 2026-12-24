@@ -1,5 +1,5 @@
 // Drives the real app with real mouse and keyboard, on throw-away notes.
-// Run with: dotnet run --project tests-ui -c Release [-- group]        (do not touch the PC for about a minute)
+// Run with: dotnet run --project tests-ui -c Release [-- group]        (do not touch the PC for about two minutes)
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -20,6 +20,8 @@ static class UiTests
     static string file = "", shots = "";
     static int ok, failed;
     static string only = ""; // optional: run just the groups whose name contains this
+    static readonly bool reopen = Environment.GetEnvironmentVariable("SIMPLENOTES_REOPEN") == "1"; // second start, on what the first one left
+    const string Sample = "# Scuola\n\n## Gabriele\n\n#mate testo\n\n## Alessandro\n\nciao\n\n# Casa\n\n## Spesa\n\n- [ ] latte\n- [ ] pane\n\n## Bollette\n\n#urgente luce\n";
 
     public static async Task Idle(int ms)
     {
@@ -93,15 +95,19 @@ static class UiTests
             psi.Environment["SIMPLENOTES_HOME"] = Directory.CreateTempSubdirectory("sn-ui").FullName;
             using var p = System.Diagnostics.Process.Start(psi)!;
             p.WaitForExit();
-            return p.ExitCode;
+            if (p.ExitCode != 0 || only != "") return p.ExitCode;
+            psi.Environment["SIMPLENOTES_REOPEN"] = "1";
+            using var again = System.Diagnostics.Process.Start(psi)!;
+            again.WaitForExit();
+            return again.ExitCode;
         }
         Console.OutputEncoding = System.Text.Encoding.UTF8;
         shots = Path.Combine(AppContext.BaseDirectory, "shots");
         Directory.CreateDirectory(shots);
         file = Path.Combine(home, "SimpleNotes", "Note.md");
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-        File.WriteAllText(file, "# Scuola\n\n## Gabriele\n\n#mate testo\n\n## Alessandro\n\nciao\n\n# Casa\n\n## Spesa\n\n- [ ] latte\n- [ ] pane\n\n## Bollette\n\n#urgente luce\n");
-        File.WriteAllText(Path.Combine(home, "settings.json"), $$"""{"File":"{{file.Replace("\\", "\\\\")}}","Theme":"scuro","QuickKey":"Ctrl+Alt+U","OpenKey":"Ctrl+Alt+P","Window":[80,60,1000,680,260]}""");
+        if (!reopen) File.WriteAllText(file, Sample);
+        if (!reopen) File.WriteAllText(Path.Combine(home, "settings.json"), $$"""{"File":"{{file.Replace("\\", "\\\\")}}","Theme":"scuro","QuickKey":"Ctrl+Alt+U","OpenKey":"Ctrl+Alt+P","Window":[80,60,1000,680,260]}""");
 
         for (int i = 0; IdleMs() < 3000; i++)
         {
@@ -133,6 +139,15 @@ static class UiTests
         await Idle(500);
         await Surface(w, new Point(620, 5));
         await ClickAt(w, new Point(620, 5)); // takes the foreground, wherever the test was started from
+
+        if (reopen)
+        {
+            Console.WriteLine("— riapertura");
+            Check(title.Text == "Bollette", "torna all'ultima nota", title.Text);
+            Check(Text.Contains("ultima frase"), "testo conservato", Text);
+            Check(!Theme.Dark, "tema conservato");
+            return;
+        }
 
         await Group("tabella", async () =>
         {
@@ -431,6 +446,100 @@ static class UiTests
                 Settings.AutoStart = false; Check(!Settings.AutoStart, "e disattivato");
             }
             finally { if (before != null) run.SetValue("SimpleNotes", before); }
+        });
+
+        // From here on, a second notes file: the groups above have changed the first one.
+        file = Path.Combine(Settings.Home, "SimpleNotes", "Prove.md");
+        File.WriteAllText(file, Sample);
+        Files.Switch(file);
+        string dir = Path.GetDirectoryName(file)!;
+        string Bar2() => ((FrameworkElement)w.FindName("Bar")).IsVisible ? ((TextBlock)w.FindName("BarText")).Text : "";
+        FrameworkElement Tool(string name) => All<Border>((FormatBar)w.FindName("Format")).First(b => System.Windows.Automation.AutomationProperties.GetName(b) == name);
+        const ModifierKeys Ctrl = ModifierKeys.Control;
+        await Idle(300);
+
+        await Group("altre scorciatoie", async () =>
+        {
+            await Fresh("alfa beta"); await Click(ed, .5, .5);
+            ed.Select(5, 4); await Key(System.Windows.Input.Key.I, Ctrl); Check(Text == "alfa *beta*", "Ctrl+I", Text);
+            await Fresh("alfa beta"); ed.Select(5, 4); await Key(System.Windows.Input.Key.E, Ctrl); Check(Text == "alfa `beta`", "Ctrl+E", Text);
+            await Fresh("alfa beta"); ed.Select(5, 4); await Click(Tool("Barrato")); Check(Text == "alfa ~~beta~~", "barrato", Text);
+            await Fresh("alfa beta"); ed.Select(5, 4); await Click(Tool("Evidenzia")); Check(Text == "alfa ==beta==", "evidenzia", Text);
+            await Fresh("alfa beta"); ed.Select(5, 4); await Key(System.Windows.Input.Key.K, Ctrl); await Type("X"); Check(Text.Contains("[beta]("), "Ctrl+K", Text);
+            for (int i = 1; i <= 4; i++) { await Fresh("riga"); ed.CaretOffset = 0; await Key(System.Windows.Input.Key.D0 + i, Ctrl); Check(Text == new string('#', i) + " riga", "Ctrl+" + i, Text); }
+            foreach (var (m, p) in new[] { ("Elenco puntato", "- "), ("Elenco numerato", "1. "), ("Citazione", "> ") })
+            { await Fresh("riga"); ed.CaretOffset = 0; await Click(Tool("Elenco")); await Click(Menu(m)); Check(Text == p + "riga", m, Text); }
+            await Fresh(""); await Click(ed, .5, .5); await Type("1. uno\ndue\n\nfine"); Check(Text == "1. uno\n2. due\nfine", "elenco numerato che continua", Text);
+            await Fresh("abc"); ed.CaretOffset = 3; await Type("d"); await Key(System.Windows.Input.Key.Z, Ctrl); await Key(System.Windows.Input.Key.Y, Ctrl); Check(Text == "abcd", "Ctrl+Y ripristina", Text);
+        });
+        await Group("testo riscritto da Notepad", async () =>
+        {
+            await Fresh("|fdgdf|==Colonna== 2|Colonna 3|\n|-|-|-|\n||gfdgdf|gfdgd|\n\n* *uno*\n* [ ] fare\n* tre"); await Idle(300);
+            Shot("notepad");
+            Check(All<TableView>(ed).Any() && Cells.Length == 6, "tabella compatta riconosciuta", Text);
+            await Click(Cell(1, 0)); await Type("nuovo"); Check(Text.Contains("nuovo") && Text.Contains("gfdgd"), "si scrive nella tabella compatta", Text);
+            await Click(All<TextBlock>(ed.TextArea).Last(t => t.Text == "\uE739")); Check(Text.Contains("* [x] fare"), "casella con *", Text);
+            ed.TextArea.Focus(); ed.CaretOffset = ed.Text.Length; await Type("\nquattro"); Check(Text.EndsWith("* tre\n* quattro"), "l'elenco con * continua", Text);
+        });
+        await Group("rinomina e link", async () =>
+        {
+            await Click(Item("Gabriele")); await Fresh("vedi [[Spesa]] e [[Casa/Spesa]] e [[Spesa|qui]]");
+            await Click(Item("Spesa")); await Click(title); await Key(System.Windows.Input.Key.A, Ctrl); await Type("Spesa nuova\n"); await Idle(200);
+            await Click(Item("Gabriele"));
+            Check(Text == "vedi [[Spesa nuova]] e [[Casa/Spesa nuova]] e [[Spesa nuova|qui]]", "i link seguono la nota rinominata", Text);
+            Check(Disk.Contains("[Spesa nuova](#spesa-nuova)"), "link standard nel file", Disk);
+            await Fresh("vai [[Mai vista]] ora"); w.FollowLink("Mai vista"); await Idle(200);
+            await Click(All<Button>(w).First(b => b.Content?.ToString() == "Creala")); Check(title.Text == "Mai vista", "crea la nota mancante dal link", title.Text);
+        });
+        await Group("immagini", async () =>
+        {
+            await Click(Item("Alessandro")); await Fresh("");
+            string src = Path.Combine(Settings.Home, "foto prova.png");
+            var bmp = BitmapSource.Create(600, 300, 96, 96, PixelFormats.Bgr24, null, Enumerable.Repeat((byte)150, 600 * 300 * 3).ToArray(), 1800);
+            var enc = new PngBitmapEncoder { Frames = { BitmapFrame.Create(bmp) } }; using (var fs = File.Create(src)) enc.Save(fs);
+            ed.InsertPictures(new DataObject(DataFormats.FileDrop, new[] { src })); await Idle(600);
+            Check(Directory.GetFiles(Path.Combine(dir, "immagini")).Length == 1 && All<Image>(ed.TextArea).Any(i => i.Source != null), "file immagine inserito e mostrato", Text);
+            await Click(All<Image>(ed.TextArea).First(), right: true); await Click(Menu("Piccola")); await Idle(200);
+            Check(Text.Contains("![|200](") && All<Image>(ed.TextArea).First().ActualWidth <= 200, "dimensione Piccola", Text);
+            await Click(All<Image>(ed.TextArea).First(), right: true); await Click(Menu("Togli dalla nota")); Check(!Text.Contains("!["), "togli dalla nota", Text);
+            ed.InsertPictures(new DataObject(DataFormats.Bitmap, bmp)); await Idle(400); Check(Text.Contains("immagini/") && Text.Contains(".png"), "immagine dagli appunti", Text);
+        });
+        await Group("modifiche da altri programmi", async () =>
+        {
+            await Click(Item("Bollette")); string d = Disk;
+            File.WriteAllText(file, d.Replace("#urgente luce", "#urgente luce da fuori")); await Idle(1800);
+            Check(Text.Contains("da fuori"), "la nota aperta si aggiorna da sola", Text);
+            ed.TextArea.Focus(); ed.CaretOffset = ed.Text.Length; await Type(" MIO"); 
+            File.WriteAllText(file, d.Replace("#urgente luce", "#urgente ALTRO")); string after = Disk;
+            Check(after.Contains("MIO") && after.Contains("ALTRO"), "stessa nota cambiata in due posti: restano entrambe", after);
+            await Idle(600); Shot("conflitto");
+            using (new FileStream(file, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) { await Type("x"); await Idle(1800); Check(Bar2().Contains("salvare"), "file occupato: avvisa", Bar2()); }
+            await Idle(4000); Check(!App.Store.Dirty && !Bar2().Contains("salvare"), "poi salva da sola", Bar2());
+            File.WriteAllText(file, File.ReadAllText(file).Replace("# Casa", "# &#x20;Casa")); await Idle(1800);
+            Check(Tree.Contains("|Casa:"), "spazio in codice nel titolo: non si vede", Tree);
+            var sv = All<ScrollViewer>(tree).First();
+            var name = All<TextBlock>(tree).First(t => t.Text.StartsWith("Bollette (conflitto"));
+            name.Text += " con un nome molto lungo"; await Idle(150);
+            Check(sv.ComputedHorizontalScrollBarVisibility != Visibility.Visible && name.TranslatePoint(new Point(name.ActualWidth, 0), tree).X <= tree.ActualWidth, "un nome lungo resta nell'elenco", $"{name.TranslatePoint(new Point(name.ActualWidth, 0), tree).X} > {tree.ActualWidth}");
+            Shot("nome-lungo");
+        });
+        await Group("menu del file", async () =>
+        {
+            string two = Path.Combine(Settings.Home, "secondo.md"), three = Path.Combine(Settings.Home, "copia", "terzo.md"); Directory.CreateDirectory(Path.GetDirectoryName(three)!);
+            var fb = (FrameworkElement)w.FindName("FileButton");
+            await Click(fb); await Click(Menu("Nuovo file…")); await Idle(1500); await Type(two + "\n"); await Idle(1000);
+            Check(App.Settings.File == two && File.Exists(two), "nuovo file", App.Settings.File);
+            await Key(System.Windows.Input.Key.O, Ctrl); await Idle(1500); await Type(file + "\n"); await Idle(1000);
+            Check(App.Settings.File == file && Tree.Contains("Gabriele"), "Ctrl+O apre un file", App.Settings.File);
+            await Click(fb); await Click(Menu("Copia altrove…")); await Idle(1500); await Type(three + "\n"); await Idle(1000);
+            Check(App.Settings.File == three && File.ReadAllText(three) == File.ReadAllText(file), "copia altrove", App.Settings.File);
+            Check(Directory.Exists(Path.Combine(Path.GetDirectoryName(three)!, "immagini")), "copia anche le immagini");
+            await Click(fb); Shot("menu-file"); await Click(Menu("Prove")); await Idle(400); Check(App.Settings.File == file, "file recente", App.Settings.File);
+        });
+        await Group("chiusura", async () =>
+        {
+            App.Settings.Theme = "chiaro"; Theme.Apply("chiaro"); await Idle(500);
+            await Click(Item("Bollette")); await Click(ed, .5, .9); await Type(" ultima frase"); // left unsaved: Quit must save it
         });
     }
 }

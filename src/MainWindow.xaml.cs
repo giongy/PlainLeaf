@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -210,7 +211,9 @@ public partial class MainWindow : Window
 
     static FrameworkElement Header(string glyph, string text, bool bold, string extra = "")
     {
-        var p = new DockPanel { Margin = new Thickness(0, 1, 0, 1) };
+        var p = new DockPanel { Margin = new Thickness(0, 1, 0, 1), HorizontalAlignment = HorizontalAlignment.Left };
+        // The items of a tree may grow without limit: hold them to its width, less their indent and the scroll bar.
+        p.SetBinding(MaxWidthProperty, new Binding("ActualWidth") { RelativeSource = new RelativeSource(RelativeSourceMode.FindAncestor, typeof(TreeView), 1), Converter = new Less(bold ? 47 : 67) });
         var icon = new TextBlock { Text = glyph, FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"), Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
         icon.SetResourceReference(TextBlock.ForegroundProperty, bold ? "Accent" : "Dim");
         var label = new TextBlock { Text = text, FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal, TextTrimming = TextTrimming.CharacterEllipsis };
@@ -218,9 +221,16 @@ public partial class MainWindow : Window
         var count = new TextBlock { Text = extra, Margin = new Thickness(8, 0, 0, 0), FontSize = 12, VerticalAlignment = VerticalAlignment.Center };
         count.SetResourceReference(TextBlock.ForegroundProperty, "Dim");
         p.Children.Add(icon);
-        p.Children.Add(label);
+        DockPanel.SetDock(count, Dock.Right); // measured before the name: a long name is cut, the number stays
         p.Children.Add(count);
+        p.Children.Add(label);
         return p;
+    }
+
+    sealed class Less(double by) : IValueConverter
+    {
+        public object Convert(object v, Type t, object p, System.Globalization.CultureInfo c) => Math.Max(0, (double)v - by);
+        public object ConvertBack(object v, Type t, object p, System.Globalization.CultureInfo c) => throw new NotSupportedException();
     }
 
     static FrameworkElement NoteHeader(Note n) => Header("\uE8A5", OrElse(n.Title, "Senza titolo"), false);

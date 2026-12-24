@@ -29,6 +29,9 @@ public partial class Notebook
 
     [GeneratedRegex(@"^(#{1,6})(?:[ \t]+(.*))?$")]
     private static partial Regex HeadingRx();
+    /// <summary>A space written as a code: other editors, such as Notepad, may leave it in a heading.</summary>
+    [GeneratedRegex("&#(x20|32);", RegexOptions.IgnoreCase)]
+    private static partial Regex SpaceRx();
     [GeneratedRegex(@"^\s*(`{3,}|~{3,})(.*)$")]
     private static partial Regex FenceRx();
     [GeneratedRegex(@"(?<![\w#&/\[(])#(\p{L}[\w-]*)")]
@@ -181,7 +184,7 @@ public partial class Notebook
         {
             var m = code[i] ? Match.Empty : HeadingRx().Match(lines[i]);
             int level = m.Success ? m.Groups[1].Length : 0;
-            string title = m.Groups[2].Value.Trim();
+            string title = SpaceRx().Replace(m.Groups[2].Value, " ").Trim();
             if (level == 1)
             {
                 EndFolder();

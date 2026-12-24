@@ -35,6 +35,9 @@ Eq("# A\n\n## B\n\n### mio\n```\n# codice\n```\n\n## C\n\ny\n", nb.Serialize(), 
 Eq("# mio\n```\n# codice\n```", Notebook.Parse(nb.Serialize()).Folders[0].Notes[0].Body, "user headings come back");
 Eq(2, Notebook.Parse(sample.Replace("\n", "\r\n")).Folders.Count, "CRLF");
 
+nb = Notebook.Parse("# &#x20;Appunti\n\n## &#x20;Nota&#x20;uno\n\na&#x20;b\n");
+Eq("# Appunti\n\n## Nota uno\n\na&#x20;b\n", nb.Serialize(), "coded spaces in titles are cleaned, the text is untouched");
+
 // ---- standard Markdown in the file, shorthands in the app
 void Both(string app, string disk, string name)
 {

@@ -47,6 +47,7 @@ function Shared([string]$label) {
 }
 $common = @{
     CopyrightTrademarkInformation = Shared 'Copyright e marchi'
+    AdditionalLicenseTerms        = Shared 'Termini di licenza aggiuntivi'
     DevStudio                     = Shared 'Sviluppato da'
 }
 

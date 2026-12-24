@@ -84,4 +84,6 @@ Copie di sicurezza (una al giorno, ultime 30) in `%LOCALAPPDATA%\PlainLeaf\backu
 
 I dati restano sul PC: [informativa sulla privacy](PRIVACY.md).
 
+Licenza [MIT](LICENSE).
+
 Ispirata a [Binderus](https://github.com/binderus/binderus); editor basato su [AvalonEdit](https://github.com/icsharpcode/AvalonEdit) (MIT).

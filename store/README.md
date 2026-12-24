@@ -65,6 +65,7 @@ PEGI 3 / ESRB Everyone.
 - **Logo** (300 × 300): [`images/tile-300.png`](images/tile-300.png).
 - **Schermate**: le sette della cartella della lingua, nell'ordine dei nomi, 1920 × 1080.
 - **Copyright e marchi**: `© 2026 Luca Andreoli`
+- **Termini di licenza aggiuntivi**: `Open source software under the MIT license: https://github.com/giongy/PlainLeaf/blob/main/LICENSE`
 - **Sviluppato da**: `Luca Andreoli`
 
 I blocchi di ogni lingua sono letti per posizione da `make-listing.ps1`: nome, descrizione breve, descrizione,
@@ -100,7 +101,7 @@ Made to be trusted:
 • keep the file in OneDrive or another synchronized folder to find it on your other PCs: if two of them have changed it, the changes are merged note by note, and nothing is lost;
 • no account, no ads, no Internet connection: the app sends nothing to anyone.
 
-PlainLeaf speaks English, Italian, Spanish and French.
+PlainLeaf is open source, under the MIT license. It speaks English, Italian, Spanish and French.
 ```
 
 ### Product features
@@ -185,7 +186,7 @@ Pensata per fidarsi:
 • tieni il file su OneDrive o in un'altra cartella sincronizzata per ritrovarlo sugli altri PC: se è stato modificato su due PC, le modifiche vengono unite nota per nota, senza perdere niente;
 • nessun account, nessuna pubblicità, nessuna connessione a Internet: l'app non invia niente a nessuno.
 
-PlainLeaf parla italiano, inglese, spagnolo e francese.
+PlainLeaf è open source, con licenza MIT. Parla italiano, inglese, spagnolo e francese.
 ```
 
 ### Caratteristiche del prodotto
@@ -270,7 +271,7 @@ Pensada para confiar en ella:
 • guarda el archivo en OneDrive o en otra carpeta sincronizada para encontrarlo en tus otros PC: si se ha modificado en dos de ellos, los cambios se unen nota por nota, sin perder nada;
 • sin cuenta, sin anuncios, sin conexión a Internet: la aplicación no envía nada a nadie.
 
-PlainLeaf habla español, inglés, italiano y francés.
+PlainLeaf es de código abierto, con licencia MIT. Habla español, inglés, italiano y francés.
 ```
 
 ### Características del producto
@@ -355,7 +356,7 @@ Conçue pour qu'on puisse s'y fier :
 • gardez le fichier dans OneDrive ou un autre dossier synchronisé pour le retrouver sur vos autres PC : s'il a été modifié sur deux d'entre eux, les modifications sont fusionnées note par note, sans rien perdre ;
 • ni compte, ni publicité, ni connexion à Internet : l'application n'envoie rien à personne.
 
-PlainLeaf parle français, anglais, italien et espagnol.
+PlainLeaf est open source, sous licence MIT. Elle parle français, anglais, italien et espagnol.
 ```
 
 ### Fonctionnalités du produit

@@ -108,7 +108,7 @@ PlainLeaf is open source, under the MIT license. It speaks English, Italian, Spa
 
 ```
 All the notes in one Markdown text file, readable with any editor
-Formatted while you write: headings, bold, italic, highlights, lists, quotes, code
+Formatted while you write: headings, bold, italic, highlights in five colors, lists, quotes, code
 Tables you fill in cell by cell, with Tab and Enter
 Checklists to tick with a click
 The / menu to insert headings, lists, tables and pictures from the keyboard
@@ -123,7 +123,7 @@ All the notes exported to one PDF or one HTML page
 Quick note from any program with a keyboard shortcut of your choice
 Saves by itself, with a backup every day for the last 30 days
 Changes made on two PCs merged note by note
-Seven themes, light and dark, or the one of Windows
+Six themes, light, dark or like ruled paper, or the one of Windows
 Starts with Windows, if you want, hidden next to the clock
 Built-in quick help
 In English, Italian, Spanish and French, with no account, no ads and no Internet connection
@@ -144,15 +144,14 @@ plain text notes
 ### What's new in this version
 
 ```
-• Paste from Word, Excel and web pages: headings, lists, tables and bold stay as they are. Ctrl+Shift+V pastes the text only.
-• Export all your notes to one PDF or one HTML page.
-• Code blocks in color for 15 languages, with a button to copy the code.
-• Nested quotes, dividing lines and column alignment in tables.
-• Favorites, archive and trash: deleted notes can be restored.
-• The X now closes the app. To keep it running next to the clock, with its shortcuts, turn on the option in the settings.
-• Choose in the settings the folder where quick notes go.
-• Heading signs stay hidden while you write, and notes use the whole width of the window.
-• Faster saving, separate backups for each notes file and many fixes.
+• New Paper theme: an ivory sheet with a red margin and ruled lines, like a real notebook.
+• Highlighter in five colors: yellow, green, blue, pink and violet. Ctrl+H uses the last one.
+• Tables: choose several cells, or all of them, to format, color, copy or clear them together.
+• Links open with a simple click, and a button links to another note.
+• A switch shows the plain Markdown text.
+• Clearer settings, with the version in use.
+• More room between the lines, rounded corners, and a toolbar that stays on one row in narrow windows.
+• Large tables and the HTML export are much faster.
 ```
 
 ### Screenshot captions
@@ -165,7 +164,7 @@ plain text notes
 | `4-folders.png` | Folders and subfolders to drag where you want, tags to find a note with one click. |
 | `5-quick-note.png` | Ctrl+Alt+N opens a quick note from any program. |
 | `6-one-file.png` | All the notes are in one Markdown file, which any editor can open. |
-| `7-themes.png` | Seven themes, light and dark, or the one of Windows. |
+| `7-themes.png` | Six themes, light, dark or like ruled paper, or the one of Windows. |
 
 ## Italiano (it-IT)
 
@@ -204,7 +203,7 @@ PlainLeaf è open source, con licenza MIT. Parla italiano, inglese, spagnolo e f
 
 ```
 Tutte le note in un solo file di testo Markdown, leggibile con qualsiasi editor
-Formattazione mentre scrivi: titoli, grassetto, corsivo, evidenziato, elenchi, citazioni, codice
+Formattazione mentre scrivi: titoli, grassetto, corsivo, evidenziato in cinque colori, elenchi, citazioni, codice
 Tabelle da compilare cella per cella, con Tab e Invio
 Elenchi di cose da fare da spuntare con un clic
 Il menu / per inserire titoli, elenchi, tabelle e immagini dalla tastiera
@@ -219,7 +218,7 @@ Tutte le note esportate in un solo PDF o in una pagina HTML
 Nota rapida da qualsiasi programma, con una scorciatoia a tua scelta
 Si salva da sola, con una copia di sicurezza al giorno per gli ultimi 30 giorni
 Modifiche fatte su due PC unite nota per nota
-Sette temi, chiari e scuri, oppure quello di Windows
+Sei temi, chiari, scuri o come un quaderno a righe, oppure quello di Windows
 Avvio con Windows, se vuoi, nascosta vicino all'orologio
 Guida rapida integrata
 In italiano, inglese, spagnolo e francese, senza account, pubblicità né connessione a Internet
@@ -240,15 +239,14 @@ lista cose da fare
 ### Novità di questa versione
 
 ```
-• Incolla da Word, Excel e pagine web: titoli, elenchi, tabelle e grassetto restano tali. Ctrl+Maiusc+V incolla solo il testo.
-• Esporta tutte le note in un solo PDF o in una pagina HTML.
-• Blocchi di codice a colori per 15 linguaggi, con un pulsante per copiare il codice.
-• Citazioni annidate, linee divisorie e allineamento delle colonne nelle tabelle.
-• Preferiti, archivio e cestino: le note eliminate si possono ripristinare.
-• La X ora chiude l'app. Per lasciarla attiva vicino all'orologio, con le sue scorciatoie, attiva l'opzione nelle impostazioni.
-• La cartella delle note rapide si sceglie nelle impostazioni.
-• I segni dei titoli restano nascosti mentre scrivi, e le note usano tutta la larghezza della finestra.
-• Salvataggio più veloce, copie di sicurezza separate per ogni file di note e tante correzioni.
+• Nuovo tema Carta: un foglio avorio con margine rosso e righe, come un quaderno vero.
+• Evidenziatore in cinque colori: giallo, verde, azzurro, rosa e viola. Ctrl+H usa l'ultimo scelto.
+• Tabelle: si selezionano più celle, o tutte, per formattarle, colorarle, copiarle o svuotarle insieme.
+• I link si aprono con un semplice clic, e un pulsante collega un'altra nota.
+• Un interruttore mostra il testo Markdown.
+• Impostazioni più chiare, con la versione in uso.
+• Più spazio tra le righe, angoli arrotondati e barra dei pulsanti sempre su una riga, anche nelle finestre strette.
+• Tabelle grandi ed esportazione in HTML molto più veloci.
 ```
 
 ### Didascalie delle schermate
@@ -261,7 +259,7 @@ lista cose da fare
 | `4-folders.png` | Cartelle e sottocartelle da trascinare dove vuoi, etichette per ritrovare una nota con un clic. |
 | `5-quick-note.png` | Ctrl+Alt+N apre una nota rapida da qualsiasi programma. |
 | `6-one-file.png` | Tutte le note stanno in un solo file Markdown, che si apre con qualsiasi editor. |
-| `7-themes.png` | Sette temi, chiari e scuri, oppure quello di Windows. |
+| `7-themes.png` | Sei temi, chiari, scuri o come un quaderno a righe, oppure quello di Windows. |
 
 ## Español (es-ES)
 
@@ -300,7 +298,7 @@ PlainLeaf es de código abierto, con licencia MIT. Habla español, inglés, ital
 
 ```
 Todas las notas en un solo archivo de texto Markdown, legible con cualquier editor
-Formato mientras escribes: títulos, negrita, cursiva, resaltado, listas, citas, código
+Formato mientras escribes: títulos, negrita, cursiva, resaltado en cinco colores, listas, citas, código
 Tablas que se rellenan celda a celda, con Tab e Intro
 Listas de tareas que se marcan con un clic
 El menú / para insertar títulos, listas, tablas e imágenes desde el teclado
@@ -315,7 +313,7 @@ Todas las notas exportadas a un solo PDF o a una página HTML
 Nota rápida desde cualquier programa, con el atajo que elijas
 Se guarda sola, con una copia de seguridad al día de los últimos 30 días
 Cambios hechos en dos PC unidos nota por nota
-Siete temas, claros y oscuros, o el de Windows
+Seis temas, claros, oscuros o como un cuaderno rayado, o el de Windows
 Inicio con Windows, si quieres, oculta junto al reloj
 Ayuda rápida integrada
 En español, inglés, italiano y francés, sin cuenta, sin anuncios y sin conexión a Internet
@@ -336,15 +334,14 @@ bloc de notas
 ### Novedades de esta versión
 
 ```
-• Pega desde Word, Excel y páginas web: títulos, listas, tablas y negritas se conservan. Ctrl+Mayús+V pega solo el texto.
-• Exporta todas las notas a un solo PDF o a una página HTML.
-• Bloques de código en color para 15 lenguajes, con un botón para copiar el código.
-• Citas anidadas, líneas divisorias y alineación de las columnas en las tablas.
-• Favoritos, archivo y papelera: las notas eliminadas se pueden restaurar.
-• La X ahora cierra la aplicación. Para dejarla activa junto al reloj, con sus atajos, activa la opción en la configuración.
-• La carpeta de las notas rápidas se elige en la configuración.
-• Los signos de los títulos quedan ocultos mientras escribes, y las notas usan todo el ancho de la ventana.
-• Guardado más rápido, copias de seguridad separadas para cada archivo de notas y muchas correcciones.
+• Nuevo tema Papel: una hoja marfil con margen rojo y líneas, como un cuaderno de verdad.
+• Resaltador en cinco colores: amarillo, verde, azul, rosa y violeta. Ctrl+H usa el último elegido.
+• Tablas: selecciona varias celdas, o todas, para darles formato, colorearlas, copiarlas o vaciarlas a la vez.
+• Los enlaces se abren con un simple clic, y un botón enlaza otra nota.
+• Un interruptor muestra el texto Markdown.
+• Ajustes más claros, con la versión en uso.
+• Más espacio entre líneas, esquinas redondeadas y barra de botones siempre en una fila, también en ventanas estrechas.
+• Tablas grandes y exportación a HTML mucho más rápidas.
 ```
 
 ### Leyendas de las capturas
@@ -357,7 +354,7 @@ bloc de notas
 | `4-folders.png` | Carpetas y subcarpetas para arrastrar donde quieras, etiquetas para encontrar una nota con un clic. |
 | `5-quick-note.png` | Ctrl+Alt+N abre una nota rápida desde cualquier programa. |
 | `6-one-file.png` | Todas las notas están en un solo archivo Markdown, que se abre con cualquier editor. |
-| `7-themes.png` | Siete temas, claros y oscuros, o el de Windows. |
+| `7-themes.png` | Seis temas, claros, oscuros o como un cuaderno rayado, o el de Windows. |
 
 ## Français (fr-FR)
 
@@ -396,7 +393,7 @@ PlainLeaf est open source, sous licence MIT. Elle parle français, anglais, ital
 
 ```
 Toutes les notes dans un seul fichier texte Markdown, lisible avec n'importe quel éditeur
-Mise en forme pendant que vous écrivez : titres, gras, italique, surligné, listes, citations, code
+Mise en forme pendant que vous écrivez : titres, gras, italique, surligné en cinq couleurs, listes, citations, code
 Tableaux à remplir cellule par cellule, avec Tab et Entrée
 Listes de tâches à cocher d'un clic
 Le menu / pour insérer titres, listes, tableaux et images depuis le clavier
@@ -411,7 +408,7 @@ Toutes les notes exportées dans un seul PDF ou une page HTML
 Note rapide depuis n'importe quel programme, avec le raccourci de votre choix
 Enregistrement automatique, avec une sauvegarde par jour pour les 30 derniers jours
 Modifications faites sur deux PC fusionnées note par note
-Sept thèmes, clairs et sombres, ou celui de Windows
+Six thèmes, clairs, sombres ou comme un cahier ligné, ou celui de Windows
 Lancement avec Windows, si vous voulez, masquée près de l'horloge
 Aide rapide intégrée
 En français, anglais, italien et espagnol, sans compte, sans publicité et sans connexion à Internet
@@ -432,15 +429,14 @@ bloc-notes
 ### Nouveautés de cette version
 
 ```
-• Collez depuis Word, Excel et le web : titres, listes, tableaux et gras sont conservés. Ctrl+Maj+V colle le texte seul.
-• Exportez toutes les notes dans un seul PDF ou une page HTML.
-• Blocs de code en couleur pour 15 langages, avec un bouton pour copier le code.
-• Citations imbriquées, lignes de séparation et alignement des colonnes dans les tableaux.
-• Favoris, archives et corbeille : les notes supprimées peuvent être restaurées.
-• Le X ferme désormais l'application. Pour la garder active près de l'horloge, avec ses raccourcis, activez l'option dans les paramètres.
-• Le dossier des notes rapides se choisit dans les paramètres.
-• Les signes des titres restent masqués pendant l'écriture, et les notes utilisent toute la largeur de la fenêtre.
-• Enregistrement plus rapide, sauvegardes séparées pour chaque fichier de notes et de nombreuses corrections.
+• Nouveau thème Papier : une feuille ivoire avec marge rouge et lignes, comme un vrai cahier.
+• Surligneur en cinq couleurs : jaune, vert, bleu, rose et violet. Ctrl+H utilise la dernière choisie.
+• Tableaux : sélectionnez plusieurs cellules, ou toutes, pour les mettre en forme, les colorer, les copier ou les vider ensemble.
+• Les liens s'ouvrent d'un simple clic, et un bouton relie une autre note.
+• Un interrupteur affiche le texte Markdown.
+• Paramètres plus clairs, avec la version utilisée.
+• Plus d'espace entre les lignes, coins arrondis et barre de boutons toujours sur une ligne, même dans une fenêtre étroite.
+• Grands tableaux et export HTML beaucoup plus rapides.
 ```
 
 ### Légendes des captures
@@ -453,4 +449,4 @@ bloc-notes
 | `4-folders.png` | Dossiers et sous-dossiers à glisser où vous voulez, étiquettes pour retrouver une note d'un clic. |
 | `5-quick-note.png` | Ctrl+Alt+N ouvre une note rapide depuis n'importe quel programme. |
 | `6-one-file.png` | Toutes les notes sont dans un seul fichier Markdown, que tout éditeur peut ouvrir. |
-| `7-themes.png` | Sept thèmes, clairs et sombres, ou celui de Windows. |
+| `7-themes.png` | Six thèmes, clairs, sombres ou comme un cahier ligné, ou celui de Windows. |

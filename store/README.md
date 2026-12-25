@@ -148,7 +148,11 @@ plain text notes
 • Export all your notes to one PDF or one HTML page.
 • Code blocks in color for 15 languages, with a button to copy the code.
 • Nested quotes, dividing lines and column alignment in tables.
-• Many small fixes.
+• Favorites, archive and trash: deleted notes can be restored.
+• The X now closes the app. To keep it running next to the clock, with its shortcuts, turn on the option in the settings.
+• Choose in the settings the folder where quick notes go.
+• Heading signs stay hidden while you write, and notes use the whole width of the window.
+• Faster saving, separate backups for each notes file and many fixes.
 ```
 
 ### Screenshot captions
@@ -240,7 +244,11 @@ lista cose da fare
 • Esporta tutte le note in un solo PDF o in una pagina HTML.
 • Blocchi di codice a colori per 15 linguaggi, con un pulsante per copiare il codice.
 • Citazioni annidate, linee divisorie e allineamento delle colonne nelle tabelle.
-• Tante piccole correzioni.
+• Preferiti, archivio e cestino: le note eliminate si possono ripristinare.
+• La X ora chiude l'app. Per lasciarla attiva vicino all'orologio, con le sue scorciatoie, attiva l'opzione nelle impostazioni.
+• La cartella delle note rapide si sceglie nelle impostazioni.
+• I segni dei titoli restano nascosti mentre scrivi, e le note usano tutta la larghezza della finestra.
+• Salvataggio più veloce, copie di sicurezza separate per ogni file di note e tante correzioni.
 ```
 
 ### Didascalie delle schermate
@@ -332,7 +340,11 @@ bloc de notas
 • Exporta todas las notas a un solo PDF o a una página HTML.
 • Bloques de código en color para 15 lenguajes, con un botón para copiar el código.
 • Citas anidadas, líneas divisorias y alineación de las columnas en las tablas.
-• Muchas pequeñas correcciones.
+• Favoritos, archivo y papelera: las notas eliminadas se pueden restaurar.
+• La X ahora cierra la aplicación. Para dejarla activa junto al reloj, con sus atajos, activa la opción en la configuración.
+• La carpeta de las notas rápidas se elige en la configuración.
+• Los signos de los títulos quedan ocultos mientras escribes, y las notas usan todo el ancho de la ventana.
+• Guardado más rápido, copias de seguridad separadas para cada archivo de notas y muchas correcciones.
 ```
 
 ### Leyendas de las capturas
@@ -424,7 +436,11 @@ bloc-notes
 • Exportez toutes les notes dans un seul PDF ou une page HTML.
 • Blocs de code en couleur pour 15 langages, avec un bouton pour copier le code.
 • Citations imbriquées, lignes de séparation et alignement des colonnes dans les tableaux.
-• De nombreuses petites corrections.
+• Favoris, archives et corbeille : les notes supprimées peuvent être restaurées.
+• Le X ferme désormais l'application. Pour la garder active près de l'horloge, avec ses raccourcis, activez l'option dans les paramètres.
+• Le dossier des notes rapides se choisit dans les paramètres.
+• Les signes des titres restent masqués pendant l'écriture, et les notes utilisent toute la largeur de la fenêtre.
+• Enregistrement plus rapide, sauvegardes séparées pour chaque fichier de notes et de nombreuses corrections.
 ```
 
 ### Légendes des captures

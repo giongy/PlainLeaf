@@ -118,6 +118,8 @@ Tags anywhere in the text, to filter the notes with one click
 Search in all the notes at once
 Links between notes
 Pictures pasted or dragged into a note
+Paste from Word, Excel and web pages: lists, tables and bold stay as they are
+All the notes exported to one PDF or one HTML page
 Quick note from any program with a keyboard shortcut of your choice
 Saves by itself, with a backup every day for the last 30 days
 Changes made on two PCs merged note by note
@@ -142,7 +144,11 @@ plain text notes
 ### What's new in this version
 
 ```
-First version in the Microsoft Store.
+• Paste from Word, Excel and web pages: headings, lists, tables and bold stay as they are. Ctrl+Shift+V pastes the text only.
+• Export all your notes to one PDF or one HTML page.
+• Code blocks in color for 15 languages, with a button to copy the code.
+• Nested quotes, dividing lines and column alignment in tables.
+• Many small fixes.
 ```
 
 ### Screenshot captions
@@ -204,6 +210,8 @@ Etichette in qualsiasi punto del testo, per filtrare le note con un clic
 Ricerca in tutte le note insieme
 Link tra una nota e l'altra
 Immagini incollate o trascinate dentro una nota
+Incolla da Word, Excel e pagine web: elenchi, tabelle e grassetto restano tali
+Tutte le note esportate in un solo PDF o in una pagina HTML
 Nota rapida da qualsiasi programma, con una scorciatoia a tua scelta
 Si salva da sola, con una copia di sicurezza al giorno per gli ultimi 30 giorni
 Modifiche fatte su due PC unite nota per nota
@@ -228,7 +236,11 @@ lista cose da fare
 ### Novità di questa versione
 
 ```
-Prima versione nel Microsoft Store.
+• Incolla da Word, Excel e pagine web: titoli, elenchi, tabelle e grassetto restano tali. Ctrl+Maiusc+V incolla solo il testo.
+• Esporta tutte le note in un solo PDF o in una pagina HTML.
+• Blocchi di codice a colori per 15 linguaggi, con un pulsante per copiare il codice.
+• Citazioni annidate, linee divisorie e allineamento delle colonne nelle tabelle.
+• Tante piccole correzioni.
 ```
 
 ### Didascalie delle schermate
@@ -290,6 +302,8 @@ Etiquetas en cualquier punto del texto, para filtrar las notas con un clic
 Búsqueda en todas las notas a la vez
 Enlaces entre notas
 Imágenes pegadas o arrastradas dentro de una nota
+Pega desde Word, Excel y páginas web: listas, tablas y negritas se conservan
+Todas las notas exportadas a un solo PDF o a una página HTML
 Nota rápida desde cualquier programa, con el atajo que elijas
 Se guarda sola, con una copia de seguridad al día de los últimos 30 días
 Cambios hechos en dos PC unidos nota por nota
@@ -314,7 +328,11 @@ bloc de notas
 ### Novedades de esta versión
 
 ```
-Primera versión en Microsoft Store.
+• Pega desde Word, Excel y páginas web: títulos, listas, tablas y negritas se conservan. Ctrl+Mayús+V pega solo el texto.
+• Exporta todas las notas a un solo PDF o a una página HTML.
+• Bloques de código en color para 15 lenguajes, con un botón para copiar el código.
+• Citas anidadas, líneas divisorias y alineación de las columnas en las tablas.
+• Muchas pequeñas correcciones.
 ```
 
 ### Leyendas de las capturas
@@ -376,6 +394,8 @@ Favoris, archives et corbeille
 Recherche dans toutes les notes à la fois
 Liens entre les notes
 Images collées ou glissées dans une note
+Collez depuis Word, Excel et le web : listes, tableaux et gras sont conservés
+Toutes les notes exportées dans un seul PDF ou une page HTML
 Note rapide depuis n'importe quel programme, avec le raccourci de votre choix
 Enregistrement automatique, avec une sauvegarde par jour pour les 30 derniers jours
 Modifications faites sur deux PC fusionnées note par note
@@ -400,7 +420,11 @@ bloc-notes
 ### Nouveautés de cette version
 
 ```
-Première version dans le Microsoft Store.
+• Collez depuis Word, Excel et le web : titres, listes, tableaux et gras sont conservés. Ctrl+Maj+V colle le texte seul.
+• Exportez toutes les notes dans un seul PDF ou une page HTML.
+• Blocs de code en couleur pour 15 langages, avec un bouton pour copier le code.
+• Citations imbriquées, lignes de séparation et alignement des colonnes dans les tableaux.
+• De nombreuses petites corrections.
 ```
 
 ### Légendes des captures

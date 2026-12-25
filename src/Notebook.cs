@@ -98,6 +98,17 @@ public partial class Notebook
             if (f.Notes.Count > 0 || zone == Zone.Active) Need(NameIn(zone, f.Name)).Notes.InsertRange(0, f.Notes);
     }
 
+    /// <summary>The note a link points to: "Title", "Folder/Title" or the anchor "#title". Not in the trash.</summary>
+    public Note? Find(string link)
+    {
+        var all = In(Zone.Active).Concat(In(Zone.Archive)).SelectMany(f => f.Notes.Select(n => (F: f, N: n))).ToList();
+        bool Is(string a, string b) => a.Equals(b, StringComparison.CurrentCultureIgnoreCase);
+        if (link.StartsWith('#')) return all.Find(p => Slug(p.N.Title) == link[1..].ToLowerInvariant()).N;
+        return all.Find(p => Is(p.N.Title, link)).N
+            ?? all.Find(p => Is(p.F.Name + "/" + p.N.Title, link)).N
+            ?? all.Find(p => link.Contains('/') && Is(p.N.Title, link[(link.LastIndexOf('/') + 1)..])).N;
+    }
+
     public Folder? FindFolder(string name) => Folders.Find(f => f.Name.Equals(name, StringComparison.CurrentCultureIgnoreCase));
 
     [GeneratedRegex(@"^(#{1,6})(?:[ \t]+(.*))?$")]
@@ -107,19 +118,31 @@ public partial class Notebook
     private static partial Regex SpaceRx();
     [GeneratedRegex(@"^\s*(`{3,}|~{3,})(.*)$")]
     private static partial Regex FenceRx();
-    [GeneratedRegex(@"(?<![\w#&/\[(])#(\p{L}[\w-]*)")]
+    [GeneratedRegex(@"(?<![\w#&/\[(\\])#(\p{L}[\w-]*)")]
     private static partial Regex TagRx();
 
     /// <summary>Marks the lines that belong to a fenced code block (fences included).</summary>
     public static bool[] CodeLines(IReadOnlyList<string> lines, bool unclosedIsCode, out string? openFence)
     {
         var code = new bool[lines.Count];
+        foreach (var b in CodeBlocks(lines, unclosedIsCode, out openFence)) Array.Fill(code, true, b.First, b.Last - b.First + 1);
+        return code;
+    }
+
+    /// <summary>A fenced block, fences included; without the last one it goes on to the end. Language: the word after the first fence.</summary>
+    public readonly record struct CodeBlock(int First, int Last, bool Closed, string Language);
+
+    public static List<CodeBlock> CodeBlocks(IReadOnlyList<string> lines, bool unclosedIsCode, out string? openFence)
+    {
+        var blocks = new List<CodeBlock>();
         openFence = null;
         for (int i = 0; i < lines.Count; i++)
         {
             var m = FenceRx().Match(lines[i]);
             if (!m.Success || (m.Groups[1].Value[0] == '`' && m.Groups[2].Value.Contains('`'))) continue;
             string fence = m.Groups[1].Value;
+            string language = m.Groups[2].Value.Trim().Split(' ', '{', ',')[0];
+            bool closed = true;
             int end = i + 1;
             for (; end < lines.Count; end++)
             {
@@ -130,12 +153,13 @@ public partial class Notebook
             {
                 if (!unclosedIsCode) continue;
                 openFence = fence;
+                closed = false;
                 end--;
             }
-            for (int k = i; k <= end; k++) code[k] = true;
+            blocks.Add(new CodeBlock(i, end, closed, language));
             i = end;
         }
-        return code;
+        return blocks;
     }
 
     static string[] Lines(string s) => s.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
@@ -149,7 +173,7 @@ public partial class Notebook
 
     // ---------- app shorthands <-> standard Markdown ----------
 
-    [GeneratedRegex(@"(?<code>`+)(?!`).+?(?<!`)\k<code>(?!`)|\[\[(?<t>[^\]\[|]+)(?:\|(?<label>[^\]\[]+))?\]\]|==(?=\S)(?<h>.+?)(?<=\S)==")]
+    [GeneratedRegex(@"(?<code>`+)(?!`).+?(?<!`)\k<code>(?!`)|\[\[(?<t>[^\]\[|]+)(?:\|(?<label>[^\]\[]+))?\]\]|==(?=[^\s=])(?<h>.+?)(?<=\S)==")]
     private static partial Regex ShortRx();
     [GeneratedRegex(@"(?<code>`+)(?!`).+?(?<!`)\k<code>(?!`)|(?<!!)\[(?<label>[^\]\[]+)\]\(#(?<slug>[^)\s]+)\)|<mark>(?=\S)(?<h>.+?)(?<=\S)</mark>")]
     private static partial Regex StandardRx();
@@ -197,7 +221,9 @@ public partial class Notebook
         var skip = Verbatim(lines, true, out _);
         for (int i = 0; i < lines.Length; i++)
             if (!skip[i]) lines[i] = ToShort(EndsWithBreak(lines[i]) ? lines[i].TrimEnd() : lines[i]);
-        return string.Join("\n", lines);
+        var result = lines.ToList();
+        Markdown.Underlined(result, skip);
+        return string.Join("\n", result);
     }
 
     /// <summary>

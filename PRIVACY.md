@@ -19,6 +19,9 @@ pubblicità né statistiche d'uso, e non invia niente a nessuno**, nemmeno all'a
 Se incolli un testo o un'immagine, l'app legge gli appunti in quel momento. I link si aprono nel browser solo quando li
 apri tu. Le immagini dal web non vengono scaricate.
 
+Se esporti le note in PDF o HTML, il file nasce sul PC, dove scegli tu. Per il PDF l'app usa Microsoft Edge, senza
+finestra e con un profilo vuoto, su una copia temporanea che cancella subito dopo.
+
 ## Come cancellare i dati
 
 - Il file delle note e la cartella `immagini` sono tuoi: li elimini come qualsiasi altro file. Disinstallare l'app non
@@ -55,6 +58,9 @@ ads or usage statistics, and sends nothing to anyone**, not even to its author.
 
 When you paste a text or a picture, the app reads the clipboard at that moment. Links open in the browser only when you
 open them. Pictures on the web are not downloaded.
+
+When you export the notes to PDF or HTML, the file is made on the PC, where you choose. For the PDF the app uses Microsoft
+Edge, with no window and an empty profile, on a temporary copy that it deletes right after.
 
 ## How to delete your data
 

@@ -32,6 +32,7 @@ public sealed class FormatBar : WrapPanel
         Gap();
         Button(L.T("Link"), Icon("\uE71B"), L.T("Link (Ctrl+K)"), _ => _ed.InsertLink());
         Button(L.T("Tabella"), Icon("\uE80A"), L.T("Inserisci tabella"), PickTable, true);
+        Button(L.T("Linea divisoria"), Icon("\uE738"), L.T("Linea divisoria"), _ => _ed.InsertRule());
         Button(L.T("Pulisci formattazione"), Icon("\uE75C"), L.T("Pulisci formattazione"), _ => _ed.ClearFormatting());
         _ed.TextArea.Caret.PositionChanged += (_, _) => Update();
         _ed.TextChanged += (_, _) => Update();

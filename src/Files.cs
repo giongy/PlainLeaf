@@ -55,8 +55,10 @@ public static class Files
     static bool AskToOpen(Window owner, string path) =>
         MessageBox.Show(owner, L.T("“{0}” esiste già. Lo apro così com'è, senza sovrascriverlo?", Path.GetFileName(path)), "PlainLeaf", MessageBoxButton.YesNo) == MessageBoxResult.Yes && Switch(path);
 
-    public static void ShowInFolder()
+    public static void ShowInFolder() => Show(Current);
+
+    public static void Show(string file)
     {
-        if (File.Exists(Current)) Process.Start("explorer.exe", $"/select,\"{Current}\"");
+        if (File.Exists(file)) Process.Start("explorer.exe", $"/select,\"{file}\"");
     }
 }

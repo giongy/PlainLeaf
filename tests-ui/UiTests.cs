@@ -628,6 +628,136 @@ static class UiTests
             await Click(All<Image>(ed.TextArea).First(), right: true); await Click(Menu("Togli dalla nota")); Check(!Text.Contains("!["), "togli dalla nota", Text);
             ed.InsertPictures(new DataObject(DataFormats.Bitmap, bmp)); await Idle(400); Check(Text.Contains("immagini/") && Text.Contains(".png"), "immagine dagli appunti", Text);
         });
+        await Group("citazioni, codice, allineamento", async () =>
+        {
+            const System.Windows.Input.Key Enter = System.Windows.Input.Key.Enter, Back = System.Windows.Input.Key.Back, Home = System.Windows.Input.Key.Home, End = System.Windows.Input.Key.End, Tab = System.Windows.Input.Key.Tab,
+                Delete = System.Windows.Input.Key.Delete, Down = System.Windows.Input.Key.Down, Left = System.Windows.Input.Key.Left;
+            Border Tool(string name) => All<Border>(w).First(b => b.IsVisible && System.Windows.Automation.AutomationProperties.GetName(b) == name);
+            TextBlock Align(string name) => All<TextBlock>(ed).First(b => System.Windows.Automation.AutomationProperties.GetName(b) == name);
+            int Bars() => ed.TextArea.TextView.VisualLines.Count(l => l.Elements.Any(e => e.GetType().Name == "QuoteElement"));
+            async Task Start(string body, int caret) { await Fresh(body); ed.TextArea.Focus(); ed.CaretOffset = caret; await Idle(120); }
+            await Click(Item("Alessandro"));
+
+            await Start("", 0); await Type("> uno\ndue"); Check(Text == "> uno\n> due" && Bars() == 2, "citazione: Invio continua, si vedono le barre", Text);
+            await Key(Tab); Check(Text == "> uno\n> > due", "Tab: un livello più dentro", Text); await Type("!"); Check(Text.EndsWith("> > due!"), "e si continua a scrivere", Text);
+            await Key(Tab, ModifierKeys.Shift); Check(Text == "> uno\n> due!", "Maiusc+Tab: un livello fuori", Text);
+            await Key(Enter); await Key(Enter); await Type("fuori"); Check(Text == "> uno\n> due!\nfuori", "Invio su una riga vuota: fuori dalla citazione", Text);
+            await Start("a\n> > uno", 8); await Key(Home); await Type("x"); Check(Text == "a\n> > xuno", "Inizio va prima del testo, non dei segni", Text);
+            await Key(Left); await Key(Back); Check(Text == "a\n> xuno", "Backspace toglie un livello", Text); await Key(Back); Check(Text == "a\nxuno", "poi la citazione", Text); await Key(Back); Check(Text == "axuno", "poi unisce le righe", Text);
+            await Start("> - uno", 7); await Type("\ndue"); await Key(Tab); Check(Text == "> - uno\n>     - due", "elenco dentro una citazione", Text);
+            await Key(Enter); await Key(Enter); await Type("testo"); Check(Text.EndsWith("- due\n> testo"), "fuori dall'elenco, ancora nella citazione", Text);
+            await Start("> - [ ] uno\n\nx", 13); await Click(All<TextBlock>(ed.TextArea).First(t => t.Text == "\uE739")); Check(Text.StartsWith("> - [x] uno"), "casella in una citazione", Text);
+            await Start("> uno", 5); await Key(System.Windows.Input.Key.D2, Ctrl); Check(Text == "> ## uno" && ed.HeadingLevel == 2, "titolo in una citazione", Text);
+            await Key(Home); await Key(Back); Check(Text == "> uno", "Backspace toglie il titolo, non la citazione", Text);
+            await Start("uno\ndue", 0); ed.SelectAll(); await Click(Tool("Elenco")); await Click(Menu("Citazione")); Check(Text == "> uno\n> due", "citazione dal menu", Text);
+            await Click(Tool("Elenco")); await Click(Menu("Citazione")); Check(Text == "uno\ndue", "e di nuovo per toglierla", Text);
+
+            await Start("", 0); await Type("```\nx = 1"); Check(Text == "```\nx = 1\n```", "Invio dopo ``` chiude il blocco", Text);
+            await Start("ciao\n\n```\nif x: # no\n```\n\nfine", 0); Shot("codice");
+            Check(Tool("Linguaggio").IsVisible && !ed.TextArea.TextView.VisualLines.Any(l => l.Elements.Any(e => e.GetType().Name == "HyperlinkText")), "l'etichetta al posto di ```");
+            foreach (var from in new FrameworkElement[] { ed.TextArea, tree }) // with and without the focus in the text
+            {
+                from.Focus(); await Idle(150); var label = Tool("Linguaggio"); var below = label.PointToScreen(new Point(0, label.ActualHeight)); await Click(label); await Idle(250);
+                var first = Menu("Testo semplice").PointToScreen(new Point(0, 0));
+                Check(Math.Abs(first.X - below.X) < 40 && first.Y - below.Y is > -10 and < 40, "l'elenco dei linguaggi si apre sotto l'etichetta", $"{first} invece di {below}");
+                await Key(System.Windows.Input.Key.Escape, anyWindow: true); await Idle(150);
+            }
+            await Click(Tool("Linguaggio")); await Click(Menu("Python")); await Idle(200); Check(Text.Contains("```python\nif x"), "scelta del linguaggio", Text); Shot("codice-python");
+            Check(ed.TextArea.TextView.GetVisualLine(4)!.Elements.Select(e => e.TextRunProperties.ForegroundBrush).Distinct().Count() == 3, "i colori arrivano subito");
+            string old = Clipboard.ContainsText() ? Clipboard.GetText() : "";
+            await Click(Tool("Copia il codice")); await Idle(100); Check(Clipboard.GetText() == "if x: # no", "copia il codice", Clipboard.GetText());
+            if (old != "") Clipboard.SetText(old); else Clipboard.Clear();
+            ed.TextArea.Focus(); ed.CaretOffset = 0; await Key(Down); await Key(Down); await Key(End); await Type("3"); Check(Text.Contains("```python3\n"), "con le frecce si arriva al nome e si cambia", Text);
+
+            bool Ticks() => ed.TextArea.TextView.GetVisualLine(ed.Document.GetLineByOffset(ed.CaretOffset).LineNumber)!.Elements.All(e => e.GetType().Name != "HiddenElement");
+            const string Block = "```\nab\n```\ndopo";
+            await Start(Block, 10); Shot("codice-fine"); Check(!Ticks() && ed.CaretOffset == 10, "la fine del blocco non si vede, nemmeno col cursore");
+            await Type("x"); Check(Text == "```\nab\n```\nx\ndopo", "scrivere alla fine del blocco: riga nuova sotto", Text);
+            await Start(Block, 10); await Key(Enter); await Type("x"); Check(Text == "```\nab\n```\nx\ndopo", "e con Invio", Text);
+            await Start(Block, 10); await Key(Back); await Type("c"); Check(Text == "```\nabc\n```\ndopo", "Backspace torna nel codice", Text);
+            await Start(Block, 10); await Key(Left); await Type("c"); Check(Text == "```\nabc\n```\ndopo", "e anche la freccia", Text);
+            await Start(Block, 10); await Key(Delete); Check(Text == Block, "Canc non unisce la riga sotto", Text);
+            await Start(Block, 6); await Key(Delete); Check(Text == Block, "Canc alla fine del codice", Text);
+            await Start(Block, 11); await Key(Back); Check(Text == Block && ed.CaretOffset == 10, "Backspace sotto il blocco", Text);
+            await Start(Block, 10); await Key(Back, Ctrl); Check(Text == Block, "Ctrl+Backspace", Text);
+            await Start(Block, 10); await Key(Home, ModifierKeys.Shift); await Type("x"); Check(Text == "```\nab\n```\nx\ndopo", "Maiusc+Inizio non prende i segni", Text);
+            await Start(Block, 5); await Key(Enter); await Type("x"); Check(Text == "```\na\nxb\n```\ndopo", "Invio in mezzo al codice", Text);
+            await Start("```\n\n```\ndopo", 8); await Key(Back); Check(Text == "\ndopo", "un blocco vuoto si toglie", Text);
+
+            await Start("uno", 3); await Click(Tool("Linea divisoria")); await Type("due"); Check(Text == "uno\n---\ndue", "linea divisoria dal pulsante", Text);
+            await Start("A | B\n--- | ---\n1 | 2\n\nx", 24); Check(All<TableView>(ed).Count() == 1, "tabella senza barre ai lati");
+            await Click(Cell(1, 1)); await Click(Align("Allinea la colonna a destra")); Check(Text.Contains("| --: |") || Text.Contains(" --: |"), "colonna a destra", Text);
+            await Click(Align("Centra la colonna")); await Type("7"); Check(Text.Contains(":-: |") && Cell(1, 1).Text == "7", "colonna al centro, poi si scrive", Text); Shot("allineamento");
+            await Click(Align("Allinea la colonna a sinistra")); Check(!Text.Contains(':'), "di nuovo a sinistra", Text);
+
+            await Start("\\*a\\*", 5); await Key(Back); Check(Text == "\\*a", "Backspace su un carattere protetto toglie anche la barra", Text);
+            await Start("vai [qui](#in-fondo)\n" + string.Concat(Enumerable.Repeat("riga\n", 60)) + "# In **fondo**\nx", 25); await Idle(100);
+            await CtrlClickAt(ed.TextArea.TextView, ed.TextArea.TextView.GetVisualPosition(new ICSharpCode.AvalonEdit.TextViewPosition(1, 7), ICSharpCode.AvalonEdit.Rendering.VisualYPosition.LineMiddle)); await Idle(150);
+            Check(ed.Document.GetLineByOffset(ed.CaretOffset).LineNumber == 62 && title.Text == "Alessandro", "il link salta al titolo nella nota", ed.CaretOffset + "");
+            await Fresh("");
+        });
+        await Group("incolla da altri programmi", async () =>
+        {
+            string old = Clipboard.ContainsText() ? Clipboard.GetText() : ""; // given back at the end
+            void Copy(string? html, string text)
+            {
+                var d = new DataObject();
+                if (html != null) d.SetData(DataFormats.Html, "Version:0.9\r\nStartHTML:0000000000\r\n<html><body><!--StartFragment-->" + html + "<!--EndFragment--></body></html>");
+                d.SetData(DataFormats.UnicodeText, text);
+                Clipboard.SetDataObject(d, true);
+            }
+            async Task PasteAt(string body, int caret) { await Fresh(body); ed.TextArea.Focus(); ed.CaretOffset = caret; await Idle(100); await Key(System.Windows.Input.Key.V, Ctrl); await Idle(200); }
+            const string Rich = "<h2>Perché no €</h2><ul><li>uno</li><li><b>due</b></li></ul>", Sheet = "<table><tr><td>Nome</td><td>Costo</td></tr><tr><td>Pane</td><td align=right>2</td></tr></table>";
+            await Click(Item("Alessandro"));
+            Copy(Rich, "Perché no €\nuno\ndue");
+            await PasteAt("", 0); Check(Text == "## Perché no €\n\n- uno\n- **due**", "titolo ed elenco da una pagina", Text); Shot("incolla");
+            await Type("!"); Check(Text.EndsWith("**due**!") || Text.EndsWith("**due!**"), "si continua a scrivere", Text);
+            await Key(System.Windows.Input.Key.Z, Ctrl); await Key(System.Windows.Input.Key.Z, Ctrl); Check(Text == "", "Ctrl+Z toglie tutto insieme", Text);
+            await Key(System.Windows.Input.Key.V, Ctrl | ModifierKeys.Shift); await Idle(150); Check(Text == "Perché no €\nuno\ndue", "Ctrl+Shift+V: solo il testo", Text);
+            Copy("<ul><li>uno</li><li>due</li></ul>", "uno\ndue");
+            await PasteAt("- latte\n- ", 10); Check(Text == "- latte\n- uno\n- due", "un elenco dentro un punto vuoto", Text);
+            await PasteAt("prima dopo", 6); Check(Text == "prima \n- uno\n- due\ndopo", "in mezzo a una riga", Text);
+            Copy("un <b>po'</b>", "un po'");
+            await PasteAt("ecco  qui", 5); Check(Text == "ecco un **po'** qui", "parole dentro una riga", Text);
+            Copy(Sheet, "Nome\tCosto\r\nPane\t2\r\n");
+            await PasteAt("prima\ndopo", 5); Check(All<TableView>(ed).Count() == 1 && Text == "prima\n\n| Nome | Costo |\n| ---- | ----: |\n| Pane | 2     |\n\ndopo", "tabella da Excel", Text); Shot("incolla-tabella");
+            await PasteAt("", 0); await Type("poi"); Check(Text.EndsWith("| 2     |\npoi") || Text.EndsWith("| 2     |\n\npoi"), "dopo la tabella si scrive sotto", Text);
+            Copy(null, "Nome\tCosto\r\nPane\t2\r\n");
+            await PasteAt("", 0); Check(All<TableView>(ed).Count() == 1, "tabella dal testo con tabulazioni", Text);
+            Copy(null, "• uno\r\n☐ due"); await PasteAt("", 0); Check(Text == "- uno\n- [ ] due", "pallini e caselle dal testo", Text);
+            Copy(null, "https://a.it/x"); await Fresh("vai al sito ora"); ed.TextArea.Focus(); ed.Select(7, 4); await Key(System.Windows.Input.Key.V, Ctrl); Check(Text == "vai al [sito](https://a.it/x) ora", "indirizzo sopra una parola: link", Text);
+            Copy(Rich, "a <b>\nc"); await PasteAt("```\n\n```", 4); Check(Text == "```\na <b>\nc\n```", "nel codice resta com'è", Text);
+            await PasteAt("```\nx\n```", 9); Check(Text.StartsWith("```\nx\n```\n## Perché"), "alla fine del codice si incolla sotto", Text);
+
+            Copy(Sheet, "Nome\tCosto\r\nPane\t2\r\n");
+            await Fresh("| A | B |\n| --- | --- |\n| 1 | 2 |"); await Click(Cell(1, 1)); await Key(System.Windows.Input.Key.V, Ctrl); await Idle(200);
+            Check(Grid_ == "A,B,/---,---,---/1,Nome,Costo/,Pane,2", "celle di Excel dentro una tabella", Grid_);
+            Copy("<p>uno <b>due</b></p><p>tre</p>", "uno due\ntre"); await Click(Cell(1, 0)); await Key(System.Windows.Input.Key.A, Ctrl); await Key(System.Windows.Input.Key.V, Ctrl); await Idle(150);
+            Check(Cell(1, 0).Text == "uno **due**\ntre", "testo formattato in una cella", Cell(1, 0).Text);
+
+            await Fresh("**a** b\n- c"); ed.TextArea.Focus(); ed.SelectAll(); await Key(System.Windows.Input.Key.C, Ctrl); await PasteAt("", 0); Check(Text == "**a** b\n- c", "da una nota all'altra non cambia niente", Text);
+
+            Copy("<table>" + string.Concat(Enumerable.Range(0, Paste.MaxCells / 5).Select(i => $"<tr><td>riga {i}</td><td>b</td><td>c</td><td>d</td><td>e</td></tr>")) + "</table>", "x");
+            await Fresh(""); ed.TextArea.Focus(); var clock = System.Diagnostics.Stopwatch.StartNew(); ed.PasteSmart(); await Idle(0);
+            Console.WriteLine($"      {Paste.MaxCells} celle: {clock.ElapsedMilliseconds} ms"); Check(clock.ElapsedMilliseconds < 4000, "tabella grande in tempi accettabili", clock.ElapsedMilliseconds + " ms");
+            if (old != "") Clipboard.SetText(old); else Clipboard.Clear();
+            await Fresh("");
+        });
+        await Group("esportazione", async () =>
+        {
+            string images = Path.Combine(dir, "immagini"), html = Path.Combine(shots, "note.html"), pdf = Path.Combine(shots, "note.pdf");
+            Directory.CreateDirectory(images); File.Delete(html); File.Delete(pdf);
+            using (var tif = File.Create(Path.Combine(images, "esporta.tif"))) new TiffBitmapEncoder { Frames = { BitmapFrame.Create(BitmapSource.Create(60, 30, 96, 96, PixelFormats.Bgr24, null, Enumerable.Repeat((byte)150, 60 * 30 * 3).ToArray(), 180)) } }.Save(tif);
+            var book = Notebook.Parse("# Casa\n\n## Spesa ★\n\nPerché **sì**, ==oggi== #urgente, vedi [Conti](#conti)\n\n- [x] latte\n- [ ] pane\n    - dentro\n\n| Cosa | Quanto |\n| --- | ---: |\n| Pane | 2 € |\n\n![|300](immagini/esporta.tif)\n\n# Casa/Lavoro\n\n## Conti\n\n### Titolo\n\n```\nx = 1;\n```\n\n> citazione\n\n" + string.Concat(Enumerable.Range(1, 80).Select(i => $"Paragrafo {i} abbastanza lungo da riempire qualche pagina del documento.\n\n")));
+            await Task.Run(() => Export.Html(book, "Note", dir, html));
+            Check(File.ReadAllText(html).Contains("src=\"data:image/png;base64,iVBOR"), "HTML con le immagini dentro");
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            await Task.Run(() => Export.Pdf(book, "Note", dir, pdf));
+            Console.WriteLine($"      PDF: {clock.ElapsedMilliseconds} ms, {new FileInfo(pdf).Length} byte");
+            Check(System.Text.Encoding.Latin1.GetString(File.ReadAllBytes(pdf)).StartsWith("%PDF-"), "PDF creato");
+            Check(!Directory.Exists(Path.Combine(Settings.Home, "export")), "nessuna copia delle note lasciata in giro");
+            await Click((FrameworkElement)w.FindName("FileButton")); await Idle(200); Check(Menu("Esporta tutto in PDF…").IsVisible && Menu("Esporta tutto in HTML…").IsVisible, "voci nel menu del file"); await Key(System.Windows.Input.Key.Escape);
+        });
         await Group("modifiche da altri programmi", async () =>
         {
             await Click(Item("Bollette")); string d = Disk;

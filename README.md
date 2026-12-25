@@ -58,11 +58,16 @@ Il file è Markdown standard (CommonMark, più tabelle, caselle e barrato di Git
 | Ctrl+B, Ctrl+I, Ctrl+E, Ctrl+H | grassetto, corsivo, codice (un blocco, se selezioni più righe), evidenziatore (`==testo==`) |
 | Ctrl+K | link |
 | Ctrl+1…4, Ctrl+0 | titolo, testo normale |
-| Ctrl+V, o trascinando un file | inserisce un'immagine (clic destro per la dimensione) |
+| Ctrl+V | incolla. Da Word, Excel, pagine web ed email restano titoli, elenchi, caselle, tabelle, link e grassetto |
+| Ctrl+Shift+V | incolla solo il testo |
+| Ctrl+V su un'immagine copiata, o trascinando un file | inserisce un'immagine (clic destro per la dimensione) |
 | `[[` | link a un'altra nota |
 | Ctrl+R / Canc nell'elenco | rinomina / elimina |
 | trascinare una cartella | su un'altra: diventa sua sottocartella; sul bordo alto: si sposta prima di quella |
 | Tab, Invio in una tabella | cella a destra, cella sotto (Shift+Invio va a capo) |
+| Tab / Shift+Tab in un elenco o in una citazione | un livello più dentro / più fuori |
+| pulsanti sotto una tabella | righe, colonne, allineamento della colonna |
+| etichetta in alto in un blocco di codice | sceglie il linguaggio per i colori; accanto, copia il codice |
 | Ctrl+clic su un link | lo apre, anche verso un'altra nota |
 | ? in basso a destra | guida rapida |
 
@@ -72,7 +77,24 @@ Lingue: italiano, inglese, francese e spagnolo. L'app segue quella di Windows; s
 
 La X chiude l'app. Per avere le scorciatoie sempre pronte, attiva **Impostazioni → Quando chiudo la finestra, resta attivo vicino all'orologio**: allora la X nasconde soltanto, e per chiudere davvero c'è **Esci** nel clic destro sull'icona.
 
-I simboli di grassetto, corsivo, barrato, codice, evidenziato e titoli sono sempre nascosti. Quelli di link, caselle e linee divisorie si vedono solo sulla riga in cui si scrive. Per vederli tutti: **Vista → Markdown**.
+I simboli di grassetto, corsivo, barrato, codice, evidenziato, titoli e citazioni sono sempre nascosti. Quelli di link, caselle, linee divisorie e blocchi di codice si vedono solo sulla riga in cui si scrive. Per vederli tutti: **Vista → Markdown**.
+
+## Incollare da altri programmi
+
+Si converte solo ciò che nell'originale è già titolo, elenco o tabella; nel testo semplice si riconoscono pallini (`•`), caselle (`☐`) e colonne separate da tabulazioni. Colori, caratteri e celle unite si perdono. Con il cursore in una tabella, le celle copiate da Excel la riempiono da lì in poi. Un indirizzo incollato su una parola selezionata la trasforma in link. Le tabelle oltre 1000 celle restano testo semplice.
+
+## Esportare
+
+Dal nome del file in basso a sinistra: **Esporta tutto in PDF** o **in HTML**. Un unico documento con indice, tutte le note e le immagini; le note archiviate sono in fondo, il cestino resta fuori. La pagina HTML non ha bisogno di altri file né di Internet. Il PDF lo crea Microsoft Edge, già presente in Windows, sul PC.
+
+## Dettagli del Markdown
+
+- Per scrivere un simbolo senza che formatti, metti prima una barra rovescia: `\*`. Nei percorsi di Windows la barra resta com'è.
+- `[testo](#titolo)` porta alla nota con quel titolo o, se non c'è, al titolo dentro la nota aperta.
+- Le tabelle scritte senza barre ai lati (`a | b`) sono riconosciute.
+- I titoli sottolineati con `===` o `---`, scritti da altri programmi, diventano `#` e `##` quando la nota viene salvata.
+- Colori del codice: Bash, C/C++, C#, CSS, HTML, Java, JavaScript, JSON, PHP, PowerShell, Python, SQL, TypeScript, XML, YAML. Senza linguaggio il codice resta di un solo colore.
+- Non sono supportati note a piè di pagina, link a riferimento, HTML nel testo, codice con quattro spazi di rientro: restano visibili come sono scritti.
 
 ## Immagini
 

@@ -20,13 +20,13 @@ public static class Images
     public static bool IsImage(string file) => Extensions.Contains(Path.GetExtension(file).ToLowerInvariant());
 
     /// <summary>Full path of a linked picture, or null when it is on the web or outside the notes folder.</summary>
-    public static string? Resolve(string link)
+    public static string? Resolve(string link, string? folder = null)
     {
         try
         {
             link = Uri.UnescapeDataString(link).Replace('/', '\\');
             if (Path.IsPathRooted(link) || link.Contains(':') || !IsImage(link)) return null;
-            string root = Path.GetFullPath(Root).TrimEnd('\\') + "\\", full = Path.GetFullPath(Path.Combine(root, link));
+            string root = Path.GetFullPath(folder ?? Root).TrimEnd('\\') + "\\", full = Path.GetFullPath(Path.Combine(root, link));
             return full.StartsWith(root, StringComparison.OrdinalIgnoreCase) ? full : null;
         }
         catch (Exception e) when (e is ArgumentException or NotSupportedException or PathTooLongException) { return null; }
@@ -101,6 +101,27 @@ public static class Images
             return Markdown(file);
         }
         return data.GetData(DataFormats.Bitmap, true) is BitmapSource b ? Save(b) : null;
+    }
+
+    /// <summary>A picture inside copied text: written in the page itself, or left by Word in the temporary folder. Never from the web.</summary>
+    public static string? FromHtml(string source)
+    {
+        if (source.StartsWith("data:image/", StringComparison.OrdinalIgnoreCase))
+        {
+            int comma = source.IndexOf(',');
+            string ext = comma < 0 ? "" : source[11..comma].Split(';')[0].ToLowerInvariant() switch { "png" => ".png", "jpeg" or "jpg" => ".jpg", "gif" => ".gif", "webp" => ".webp", "bmp" => ".bmp", _ => "" };
+            if (ext == "" || !source[..comma].EndsWith(";base64", StringComparison.OrdinalIgnoreCase)) return null;
+            byte[] bytes;
+            try { bytes = System.Convert.FromBase64String(source[(comma + 1)..]); }
+            catch (FormatException) { return null; }
+            if (bytes.Length < 200) return null; // the invisible dots of web pages
+            string file = NewFile(ext);
+            File.WriteAllBytes(file, bytes);
+            return Markdown(file);
+        }
+        if (!Uri.TryCreate(source, UriKind.Absolute, out var uri) || !uri.IsFile || uri.IsUnc) return null;
+        string path = Path.GetFullPath(uri.LocalPath);
+        return path.StartsWith(Path.GetFullPath(Path.GetTempPath()), StringComparison.OrdinalIgnoreCase) && IsImage(path) && File.Exists(path) ? Import(path) : null;
     }
 
     /// <summary>Brings the pictures along when the notes file moves.</summary>

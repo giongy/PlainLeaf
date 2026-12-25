@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using Md = PlainLeaf.Markdown;
 
 namespace PlainLeaf;
 
@@ -42,31 +43,6 @@ public sealed partial class TableView : StackPanel
         set { if (Math.Abs(_available - value) > .5) { _available = value; Fit(); } }
     }
 
-    [GeneratedRegex(@"^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$")]
-    private static partial Regex DelimiterRx();
-
-    public static bool IsStart(string header, string delimiter) =>
-        header.TrimStart().StartsWith('|') && delimiter.TrimStart().StartsWith('|') && DelimiterRx().IsMatch(delimiter)
-        && Split(header).Count == Split(delimiter).Count;
-
-    static List<string> Split(string line)
-    {
-        line = line.Trim();
-        if (line.StartsWith('|')) line = line[1..];
-        var cells = new List<string>();
-        var sb = new StringBuilder();
-        bool closed = false;
-        for (int i = 0; i < line.Length; i++)
-        {
-            closed = false;
-            if (line[i] == '\\' && i + 1 < line.Length && line[i + 1] == '|') { sb.Append('|'); i++; }
-            else if (line[i] == '|') { cells.Add(sb.ToString().Trim()); sb.Clear(); closed = true; }
-            else sb.Append(line[i]);
-        }
-        if (!closed) cells.Add(sb.ToString().Trim());
-        return cells;
-    }
-
     public TableView(string markdown)
     {
         Margin = new Thickness(0, 6, 0, 2);
@@ -82,10 +58,20 @@ public sealed partial class TableView : StackPanel
             b.MouseLeftButtonDown += (_, e) => { e.Handled = true; act(); };
             bar.Children.Add(b);
         }
+        void Align(string glyph, string tip, string align)
+        {
+            Button(glyph, tip, () => SetAlign(align));
+            var b = (TextBlock)bar.Children[^1];
+            (b.FontFamily, b.FontSize, b.VerticalAlignment) = (Ui.Icons, 13, VerticalAlignment.Center);
+            System.Windows.Automation.AutomationProperties.SetName(b, tip);
+        }
         Button(L.T("+ riga"), L.T("Aggiunge una riga sotto quella attiva"), () => InsertRow(_row + 1));
         Button(L.T("+ colonna"), L.T("Aggiunge una colonna a destra di quella attiva"), InsertColumn);
         Button(L.T("− riga"), L.T("Elimina la riga attiva"), RemoveRow);
         Button(L.T("− colonna"), L.T("Elimina la colonna attiva"), RemoveColumn);
+        Align("\uE8E4", L.T("Allinea la colonna a sinistra"), "---");
+        Align("\uE8E3", L.T("Centra la colonna"), ":-:");
+        Align("\uE8E2", L.T("Allinea la colonna a destra"), "--:");
         Button(L.T("Elimina tabella"), L.T("Ctrl+Z nel testo per annullare"), () => Deleted?.Invoke(this));
         void ShowBar() => bar.Opacity = IsMouseOver || IsKeyboardFocusWithin ? 1 : 0;
         MouseEnter += (_, _) => ShowBar();
@@ -113,9 +99,9 @@ public sealed partial class TableView : StackPanel
         _rows.Clear();
         _aligns.Clear();
         var lines = markdown.Split('\n');
-        _rows.Add(Split(lines[0]));
-        _aligns.AddRange(Split(lines[1]));
-        foreach (var l in lines.Skip(2)) _rows.Add(Split(l));
+        _rows.Add(Md.SplitRow(lines[0]));
+        _aligns.AddRange(Md.SplitRow(lines[1]));
+        foreach (var l in lines.Skip(2)) _rows.Add(Md.SplitRow(l));
         int cols = _rows.Max(r => r.Count);
         while (_aligns.Count < cols) _aligns.Add("---");
         foreach (var r in _rows) while (r.Count < cols) r.Add("");
@@ -149,6 +135,7 @@ public sealed partial class TableView : StackPanel
                 };
                 box.TextArea.Caret.PositionChanged += (_, _) => CellStateChanged?.Invoke();
                 box.NoteLink += l => NoteLink?.Invoke(l);
+                box.GridPasted += rows => PasteRows(row, col, rows);
                 box.PreviewKeyDown += CellKey;
                 var border = new Border { BorderThickness = new Thickness(c == 0 ? 1 : 0, r == 0 ? 1 : 0, 1, 1), Background = Brushes.Transparent, Cursor = Cursors.IBeam, Child = box };
                 border.MouseLeftButtonDown += (_, e) => // the margins of the cell, or the empty side of an aligned one
@@ -261,6 +248,29 @@ public sealed partial class TableView : StackPanel
         FocusCell(0, at); // a new column starts from its header
     }
 
+    /// <summary>Fills the cells from this one on, adding the rows and columns that are missing.</summary>
+    void PasteRows(int row, int col, List<List<string>> rows)
+    {
+        int cols = col + rows.Max(r => r.Count);
+        if (Math.Max(_rows.Count, row + rows.Count) * Math.Max(_aligns.Count, cols) > Paste.MaxCells) return;
+        while (_aligns.Count < cols) { _aligns.Add("---"); foreach (var r in _rows) r.Add(""); }
+        while (_rows.Count < row + rows.Count) _rows.Add(_aligns.Select(_ => "").ToList());
+        for (int r = 0; r < rows.Count; r++)
+            for (int c = 0; c < rows[r].Count; c++) _rows[row + r][col + c] = rows[r][c];
+        Build();
+        Commit();
+        FocusCell(row + rows.Count - 1, cols - 1);
+    }
+
+    /// <summary>Alignment of the column with the active cell.</summary>
+    void SetAlign(string align)
+    {
+        _aligns[_col] = align;
+        Build();
+        Commit();
+        FocusCell(_row, _col);
+    }
+
     void RemoveRow()
     {
         if (_row == 0) return; // Markdown tables always have a header
@@ -282,12 +292,7 @@ public sealed partial class TableView : StackPanel
 
     void Commit()
     {
-        var cells = _rows.Select(r => r.Select(c => c.Trim().ReplaceLineEndings("<br>").Replace("|", "\\|")).ToList()).ToList();
-        var width = _aligns.Select((_, c) => Math.Max(3, cells.Max(r => r[c].Length))).ToList();
-        string Row(IEnumerable<string> r) => "| " + string.Join(" | ", r) + " |";
-        var lines = cells.Select(r => Row(r.Select((c, i) => c.PadRight(width[i])))).ToList();
-        lines.Insert(1, Row(_aligns.Select((a, i) => (a.StartsWith(':') ? ":" : "-") + new string('-', width[i] - 2) + (a.EndsWith(':') ? ":" : "-"))));
-        Markdown = string.Join("\n", lines);
+        Markdown = Md.Table(_rows, _aligns);
         Edited?.Invoke(this);
     }
 }

@@ -61,7 +61,8 @@ public class HelpPopup : Popup
         Row("Ctrl+E", L.T("codice"));
         Row("[[", L.T("collega un'altra nota; Ctrl+clic la apre"));
         Row(L.T("#parola"), L.T("etichetta: la trovi a sinistra, un clic filtra le note"));
-        Row("Ctrl+V", L.T("incolla testo o un'immagine"));
+        Row("Ctrl+V", L.T("incolla: elenchi, tabelle e grassetto di altri programmi restano tali; con Shift, solo il testo"));
+        Row(L.T("Nome del file"), L.T("in basso a sinistra: apri, copia, esporta tutto in PDF o HTML"));
         Row("Ctrl+Z", L.T("annulla l'ultima modifica"));
         Text(L.T("Da sapere"), 14, 14);
         Text(L.T("Le note si salvano da sole, in un file di testo che si apre anche con il Blocco note."), 13, 4, false);

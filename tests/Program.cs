@@ -161,6 +161,141 @@ foreach (var code in L.Codes)
 }
 L.Use("it");
 
+// ---- what the editor reads
+string Kinds(string s) => string.Join(" ", PlainLeaf.Markdown.InlineRx().Matches(s).Select(m => new[] { "e", "al", "c", "b", "s", "h", "img", "w", "i", "u", "tag" }.First(g => m.Groups[g].Success) + ":" + (m.Groups["u"].Success || m.Groups["al"].Success ? PlainLeaf.Markdown.Address(m) : m.Value)));
+Eq("e:\\* e:\\*", Kinds("\\*non corsivo\\*"), "escaped stars");
+Eq("e:\\.", Kinds("1986\\. Un anno"), "escaped number");
+Eq("e:\\_ e:\\_", Kinds("snake\\_case\\_name"), "escaped underscores");
+Eq("e:\\#", Kinds("\\#tag"), "escaped tag");
+Eq("", string.Join(",", Notebook.Tags("\\#tag")), "escaped tag is not a tag");
+foreach (var path in new[] { @"C:\Users\_old\.git", @"C:\*.txt", @"\pc\_dati\x", @"%TEMP%\_x", @"..\_x", @"\_uno\due", @"C:\Temp\" }) Eq("", Kinds(path), "a Windows path: " + path);
+Eq("u:https://a.it", Kinds("[a](https://a.it \"Il titolo\")"), "link with a title");
+Eq("u:https://it.wikipedia.org/wiki/A_(b)", Kinds("[wiki](https://it.wikipedia.org/wiki/A_(b))"), "link with brackets");
+Eq("u:https://a.it/mia%20pagina", Kinds("[a](<https://a.it/mia pagina>)"), "link between angle brackets");
+Eq("al:https://a.it al:mailto:io@a.it", Kinds("<https://a.it> e <io@a.it>"), "addresses between angle brackets");
+Eq("u:https://a.it", Kinds("[![x](immagini/x.png)](https://a.it)"), "picture that is a link");
+Eq("u:b u:d", Kinds("([a](b)) [c](d)"), "links between brackets");
+Eq("", Kinds("===== a < b > c [ ] ( ) [x] (y)"), "loose signs");
+Eq("h:==a==", Kinds("==a== ==="), "highlight next to a line of =");
+Eq("a\n=====\nb", Notebook.ToFile("a\n\n=====\n\nb").Replace("\n\n", "\n"), "a line of = is saved as it is");
+Eq("# Uno\n\n## Due\n\na\nb\n---\n- x\n---", Notebook.Parse("# F\n\n## n\n\nUno\n===\n\nDue\n-----\n\na  \nb\n---\n- x\n---\n").Folders[0].Notes[0].Body, "underlined titles of other programs");
+Eq("```\nUno\n===\n```", Notebook.Parse("# F\n\n## n\n\n```\nUno\n===\n```\n").Folders[0].Notes[0].Body, "not in code");
+bool[] none = new bool[9];
+Eq(2, PlainLeaf.Markdown.TableEnd(["A | B", "--- | :---:", "1 | 2", "", "x"], 0, none), "table without side bars");
+Eq(-1, PlainLeaf.Markdown.TableEnd(["A | B", "---"], 0, none), "a divider under a line with a bar");
+Eq(-1, PlainLeaf.Markdown.TableEnd(["- A | B", "--- | ---"], 0, none), "not from a list");
+Eq(1, PlainLeaf.Markdown.TableEnd(["| A |", "|---|", "fuori | x"], 0, none), "a table with bars ends without them");
+
+// ---- colours of the code
+string Colours(string language, string text) => string.Join(" ", Syntax.Colour(language, text).Select(c => c.Colour + ":" + text.Substring(c.Start, c.Length).Replace("\n", "⏎")));
+void Lang(string language, string text, string expected) => Eq(expected, Colours(language, text), "colours, " + language);
+Lang("", "if x // y", "");
+Lang("brainf", "if x // y", "");
+Lang("bash", "git commit --amend # nota\necho \"$HOME\" https://a.it#x", "Dim:# nota Kw:echo Str:\"$HOME\"");
+Lang("js", "const u = 'https://a.it'; /* uno\ndue */ x++ // tre\n`a\nb`", "Kw:const Str:'https://a.it' Dim:/* uno⏎due */ Dim:// tre Str:`a⏎b`");
+Lang("json", "{ \"a\": \"b\", \"n\": -1.5, \"v\": true }", "Kw:\"a\" Str:\"b\" Kw:\"n\" Num:-1.5 Kw:\"v\" Kw:true");
+Lang("python", "@app.get\ndef f(x): # no\n    return f\"{x}\" + \"\"\"a\nb\"\"\"", "Kw:@app.get Kw:def Dim:# no Kw:return Str:f\"{x}\" Str:\"\"\"a⏎b\"\"\"");
+Lang("c++", "#include <stdio.h>\nint x = 0x1F; // a", "Kw:#include Str:<stdio.h> Kw:int Num:0x1F Dim:// a");
+Lang("cs", "var s = @\"C:\\\" + $\"{x}\"; // a", "Kw:var Str:@\"C:\\\" Str:$\"{x}\" Dim:// a");
+Lang("css", "#menu a:hover { color: #ff0000; margin: 0 4px } /* x */", "Kw:color Num:#ff0000 Kw:margin Num:0 Num:4px Dim:/* x */");
+Lang("html", "<!-- a\nb --><a href=\"x\">if</a>", "Dim:<!-- a⏎b --> Kw:<a Num:href Str:\"x\" Kw:> Kw:</a Kw:>");
+Lang("sql", "SELECT * FROM t WHERE a = 'x''y' -- fine", "Kw:SELECT Kw:FROM Kw:WHERE Str:'x''y' Dim:-- fine");
+Lang("ps1", "Get-Item $x # a\nif ($a) { \"b\" }", "Kw:Get-Item Num:$x Dim:# a Kw:if Num:$a Str:\"b\"");
+Lang("yml", "a: 1 # x\n- b: \"c#d\"", "Kw:a Num:1 Dim:# x Kw:b Str:\"c#d\"");
+Lang("php", "<?php $a = 'b'; # x", "Kw:<?php Num:$a Str:'b' Dim:# x");
+Lang("java", "@Override public int a = 1;", "Kw:@Override Kw:public Kw:int Num:1");
+var perLine = Syntax.ColourLines("js", ["a /* b", "", "c */ if", "x"]);
+Eq("2+4|||0+4,5+2||", string.Join("|", perLine.Select(l => string.Join(",", l.Select(c => c.Start + "+" + c.Length)))).Replace("||0", "|||0") + "|", "colours line by line");
+foreach (var (id, _) in Syntax.Languages) // each language, on long and hostile text
+    foreach (var bad in new[] { new string('"', 50000), new string('<', 50000), string.Concat(Enumerable.Repeat("a: 'b ", 10000)), new string('a', 50000), new string(' ', 50000), string.Concat(Enumerable.Repeat("/*\n", 20000)) })
+    {
+        var time = System.Diagnostics.Stopwatch.StartNew();
+        Syntax.Colour(id, bad);
+        Eq(true, time.ElapsedMilliseconds < 2000, $"colours, slow text: {id} {bad[..3]} {time.ElapsedMilliseconds} ms");
+    }
+
+// ---- smart paste
+void Html(string html, string? expected, string name) =>
+    Eq(expected, Paste.Convert("Version:0.9\r\nStartHTML:0000000105\r\nSourceURL:https://a.it/x\r\n<html><body><!--StartFragment-->" + html + "<!--EndFragment--></body></html>", null), "paste, " + name);
+Html("<p>solo testo</p>", null, "nothing to convert");
+Html("<div>uno</div><div>due</div>", null, "lines without formatting");
+Html("<h2 style='font-weight:700'><b>Titolo</b> grande</h2><p>Un <b>testo </b>in <i>corsivo</i>, <s>via</s>, <mark>giallo</mark> e <code>x=1</code>.</p><p>due</p>", "## Titolo grande\n\nUn **testo** in *corsivo*, ~~via~~, ==giallo== e `x=1`.\n\ndue", "headings and marks");
+Html("<p>a</p><ul><li>uno<li>due<ul><li>dentro</li></ul></li></ul><ol start=3><li><p>tre</p></li><li>quattro<br>sotto</li></ol><p>fine</p>", "a\n\n- uno\n- due\n    - dentro\n3. tre\n4. quattro\n  sotto\n\nfine", "nested lists, missing end tags");
+Html("<ul><li>uno</li><ul><li>dentro</li></ul><li>due</li></ul>", "- uno\n    - dentro\n- due", "list right inside a list");
+Html("<ul><li><input type=\"checkbox\" checked disabled> fatto</li><li><input type=checkbox> da fare</li><li role=checkbox aria-checked=false>altro</li></ul>", "- [x] fatto\n- [ ] da fare\n- [ ] altro", "checkboxes");
+Html("<b style=\"font-weight:normal;\" id=\"docs-internal-guid-1\"><p dir=ltr style=\"line-height:1.38\"><span style=\"font-weight:400\">Ciao </span><span style=\"font-weight:700;background-color:#ffff00\">Luca</span></p><br><p><span style=\"font-style:italic\">fine</span></p></b>", "Ciao **==Luca==**\n\n*fine*", "Google Docs");
+Html("<p>vai <a href=\"https://a.it/b_(c)?x=1&amp;y=2\">al <b>sito</b></a>, <a href='javascript:x()'>no</a>, <a href='https://b.it'>https://b.it</a></p>", "vai [al](https://a.it/b_%28c%29?x=1&y=2) **[sito](https://a.it/b_%28c%29?x=1&y=2)**, no, https://b.it", "links");
+Html("<p>prima</p><blockquote><p>uno</p><p>due</p></blockquote><hr><pre><code>if (a &lt; b)\n    # x\n\n    c();</code></pre>", "prima\n\n> uno\n>\n> due\n\n---\n\n```\nif (a < b)\n    # x\n\n    c();\n```", "quote, divider, code");
+Html("un<b>g</b>uento e un<i>g</i>uento, <b><i>tutti e due</i></b><style>p{}</style><!-- <b>x</b> --><script>'<b>'</script>", "un**g**uento e unguento, ***tutti e due***", "marks inside a word");
+Html("<table><tr><th>Nome</th><th>Costo</th></tr><tr><td>Pane | latte</td><td align=right>2</td></tr><tr><td rowspan=2><b>A</b></td><td align=right>3<br>4</td></tr><tr><td align=right>5</td></tr><tr><td></td><td></td></tr></table><p>dopo</p>",
+    "| Nome          | Costo  |\n| ------------- | -----: |\n| Pane \\| latte | 2      |\n| **A**         | 3<br>4 |\n|               | 5      |\n\ndopo", "table");
+Html("<table role=presentation><tr><td>a</td><td>b</td></tr></table>", null, "layout table");
+Html("<table><tr><td><table><tr><td>Uno</td><td>Due</td></tr></table></td><td><b>fuori</b></td></tr></table>", "| Uno | Due |\n| --- | --- |\n\n**fuori**", "table inside a table");
+Html("<table><tr><td>solo</td></tr></table>", null, "one cell");
+Html(string.Concat(Enumerable.Repeat("<div><ul>", 5000)) + "x", null, "very deep page");
+Html("<b>aperto <ul><li>uno</b></td></p></div><li>due", "**aperto**\n\n- **uno**\n- due", "broken page");
+Html("a < b <b>c</b> <", "a < b **c** <", "loose signs");
+Html("<p>ok <img alt=\"😀\" src=\"https://x/1.png\"><img src=\"https://x/2.png\" alt=\"foto del mare\"> <b>si</b></p>", "ok 😀 **si**", "web pictures stay out, emoji stay in");
+Eq("- a\n\n![](immagini/1.png)", Paste.Convert("<ul><li>a</li></ul><img src='data:image/png;base64,AA=='>", null, s => s.StartsWith("data:") ? "![](immagini/1.png)" : null), "paste, embedded picture");
+// Word: lists are paragraphs
+string WordItem(string sign, int level, string text) => $"<p class=MsoListParagraphCxSpMiddle style='text-indent:-18.0pt;mso-list:l0 level{level} lfo1'><![if !supportLists]><span style='font-family:Symbol'><span style='mso-list:Ignore'>{sign}<span style='font:7.0pt \"Times New Roman\"'>&nbsp;&nbsp;&nbsp; </span></span></span><![endif]>{text}<o:p></o:p></p>\r\n";
+Html("<h1>Titolo<o:p></o:p></h1><p class=MsoNormal>Un\r\n<b style='mso-bidi-font-weight:normal'>testo</b> <i style='mso-bidi-font-style:normal'>vero</i><o:p></o:p></p>" + WordItem("·", 1, "uno") + WordItem("o", 2, "dentro") + WordItem("·", 1, "☐ da fare") + "<p class=MsoNormal>poi</p>" + WordItem("1.", 1, "primo") + WordItem("a)", 2, "sotto") + WordItem("2.", 1, "secondo"),
+    "# Titolo\n\nUn **testo** *vero*\n\n- uno\n    - dentro\n- [ ] da fare\n\npoi\n\n1. primo\n    1. sotto\n2. secondo", "Word");
+Html("<p class=MsoNormal>Ciao,</p><p class=MsoNormal><o:p>&nbsp;</o:p></p><p class=MsoNormal>a <b>domani</b></p><p class=MsoNormal>Luca</p>", "Ciao,\n\na **domani**\nLuca", "Outlook");
+Eq(null, Paste.Convert("<html><body>\n<!--StartFragment--><div style=\"color: #ccc;background-color: #1f1f1f;font-family: Consolas, 'Courier New', monospace;font-weight: normal;font-size: 14px;white-space: pre;\"><div><b>if</b> x:</div></div><!--EndFragment-->", "if x:\n\ty()\n\tz()"), "paste, code editor");
+Html("<div class=\"ListContainerWrapper\"><ul><li data-aria-level=\"1\"><p>uno</p></li></ul></div><div class=\"ListContainerWrapper\"><ul><li data-aria-level=\"2\"><p>dentro</p></li></ul></div>", "- uno\n    - dentro", "Word on the web");
+void Plain(string text, string? expected, string name) => Eq(expected, Paste.Convert(null, text), "paste text, " + name);
+Plain("ciao\n- a\n1. b\n# c", null, "Markdown stays");
+Plain("Lista:\r\n  • uno\r\n    ◦ due\r\n•\ttre\r\n1.\tquattro", "Lista:\n  - uno\n    - due\n- tre\n1. quattro", "bullets");
+Plain("☐ latte\n☑ pane\n- ☒ olio\n□ sale", "- [ ] latte\n- [x] pane\n- [x] olio\n- [ ] sale", "boxes");
+Plain("Spese\nCosa\tQuanto\nPane\t2\nfine", "Spese\n\n| Cosa | Quanto |\n| ---- | ------ |\n| Pane | 2      |\n\nfine", "columns");
+Plain("if x:\n\ty()\n\tz()", null, "indented code");
+Plain("```\na\tb\nc\td\n• x\n```", null, "code block");
+Plain("Nome:\tLuca", null, "a single line with a tab");
+Plain(string.Join("\n", Enumerable.Repeat("a\tb", Paste.MaxCells)), null, "too many cells");
+Html("<table>" + string.Concat(Enumerable.Repeat("<tr><td>a</td><td>b</td></tr>", Paste.MaxCells)) + "</table>", null, "too many cells");
+Eq("a:b/c:1\n2", string.Join("/", Paste.Grid("<table><tr><td>a</td><td>b</td></tr><tr><td>c</td><td>1<br>2</td></tr></table>", null)!.Select(r => string.Join(":", r))), "paste, cells of a table");
+Eq(null, Paste.Grid("<p>x</p><table><tr><td>a</td><td>b</td></tr></table>", null), "paste, more than a table");
+Eq("**a**\n• b", Paste.ForCell("<p><b>a</b></p><ul><li>b</li></ul>"), "paste in a cell");
+// What was pasted survives saving and reopening.
+string pasted = Paste.Convert("<h1>T</h1><p>a <b>b</b></p><ul><li>x<ul><li>y</li></ul></li></ul><table><tr><td>1</td><td>2</td></tr></table><pre>c\n\nd</pre>", null)!;
+Eq(pasted, Notebook.Parse("# F\n\n## n\n\n" + Notebook.ToFile(pasted) + "\n").Folders[0].Notes[0].Body, "pasted text comes back from the file");
+var clock = System.Diagnostics.Stopwatch.StartNew();
+foreach (var bad in new[] { new string('<', 300000), string.Concat(Enumerable.Repeat("<a b=\"", 60000)), string.Concat(Enumerable.Repeat("<p style='font-family:mono", 20000)), string.Concat(Enumerable.Repeat("<!--", 60000)), string.Concat(Enumerable.Repeat("<title>", 60000)), string.Concat(Enumerable.Repeat("<b>a</b> <i>b</i> ", 20000)), string.Concat(Enumerable.Repeat("<li><p>a", 20000)) })
+{
+    clock.Restart();
+    Paste.Convert(bad, null);
+    Eq(true, clock.ElapsedMilliseconds < 3000, "paste, slow page: " + bad[..Math.Min(20, bad.Length)] + " " + clock.ElapsedMilliseconds + " ms");
+}
+
+// ---- export to a web page
+string Web(string notes)
+{
+    var to = new StringWriter();
+    HtmlPage.Write(to, Notebook.Parse(notes), "Mie <note>", l => l.EndsWith("a.png") ? "data:image/png;base64,AA==" : null);
+    return to.ToString().ReplaceLineEndings("\n");
+}
+string WebNote(string body) { string p = Web("# F\n\n## n\n\n" + Notebook.ToFile(body) + "\n"); return p[(p.IndexOf("</h2>\n") + 6)..p.IndexOf("</article>")].TrimEnd(); }
+void Page(string body, string html, string name) => Eq(html, WebNote(body), "export, " + name);
+Page("uno\ndue\n\ntre **a *b* c** ~~x~~ ==y== `z<` #mare", "<p>uno<br>\ndue</p>\n<p>tre <strong>a <em>b</em> c</strong> <del>x</del> <mark>y</mark> <code>z&lt;</code> <span class=\"tag\">#mare</span></p>", "text");
+Page("# T\n### U\n---\n> a\n> b", "<h3 id=\"n1-t\">T</h3>\n<h5 id=\"n1-u\">U</h5>\n<hr>\n<blockquote>\n<p>a<br>\nb</p>\n</blockquote>", "headings, divider, quote");
+Page("- a\n    1. b\n    2. c\n- [x] d\n- [ ] e\n3. f", "<ul>\n<li>a<ol>\n<li value=\"1\">b</li>\n<li value=\"2\">c</li>\n</ol>\n</li>\n<li class=\"check\"><input type=\"checkbox\" disabled checked> <del>d</del></li>\n<li class=\"check\"><input type=\"checkbox\" disabled> e</li>\n</ul>\n<ol>\n<li value=\"3\">f</li>\n</ol>", "lists");
+Page("| A | B |\n| --- | ---: |\n| x \\| y | 1<br>**2** |\nsotto", "<table>\n<thead>\n<tr><th>A</th><th class=\"right\">B</th></tr>\n</thead>\n<tbody>\n<tr><td>x | y</td><td class=\"right\">1<br><strong>2</strong></td></tr>\n</tbody>\n</table>\n<p>sotto</p>", "table");
+Page("```js\nif (a<b) # x\n\n**c**\n```\nfine", "<pre><code><span class=\"Kw\">if</span> (a&lt;b) # x\n\n**c**</code></pre>\n<p>fine</p>", "code");
+Page("> ## T\n> - a\n>> dentro\n> 1. b", "<blockquote>\n<h4 id=\"n1-t\">T</h4>\n<ul>\n<li>a</li>\n</ul>\n<blockquote>\n<p>dentro</p>\n</blockquote>\n<ol>\n<li value=\"1\">b</li>\n</ol>\n</blockquote>", "quotes inside quotes");
+Page("# Mio **titolo**\n[vai](#mio-titolo) \\*no\\* <https://a.it> [**x** `y`](https://a.it \"t\") [https://a.it](https://a.it)", "<h3 id=\"n1-mio-titolo\">Mio <strong>titolo</strong></h3>\n<p><a href=\"#n1-mio-titolo\">vai</a> *no* <a href=\"https://a.it\">https://a.it</a> <a href=\"https://a.it\"><strong>x</strong> <code>y</code></a> <a href=\"https://a.it\">https://a.it</a></p>", "links to headings, escapes");
+Page("A | B\n--- | ---\n1 | 2", "<table>\n<thead>\n<tr><th>A</th><th>B</th></tr>\n</thead>\n<tbody>\n<tr><td>1</td><td>2</td></tr>\n</tbody>\n</table>", "table without side bars");
+Page("```\naperto", "<pre><code>aperto</code></pre>", "code never closed");
+Page("<script>alert(1)</script> <b onclick=\"x\">", "<p>&lt;script&gt;alert(1)&lt;/script&gt; &lt;b onclick=&quot;x&quot;&gt;</p>", "HTML in a note is only text");
+Page("[a](https://a.it?x=1&y) [b](javascript:alert(1)) vai su https://b.it/c. e [[manca]]", "<p><a href=\"https://a.it?x=1&amp;y\">a</a> b vai su <a href=\"https://b.it/c\">https://b.it/c</a>. e manca</p>", "links");
+Page("![|200](immagini/a.png) ![](immagini/b.png) ![mare](https://x.it/c.png)", "<p><img src=\"data:image/png;base64,AA==\" alt=\"\" style=\"width:200px\"> <span class=\"missing\">Immagine non trovata: b.png</span> <a href=\"https://x.it/c.png\">mare</a></p>", "pictures");
+string all = Web("# Casa\n\n## A ★\n\nvedi [B](#b)\n\n# Casa/Conti\n\n## B\n\nx\n\n# Vuota\n\n# Archivio/Casa\n\n## Vecchia\n\ny\n\n# Cestino/Casa\n\n## Buttata\n\nsegreto\n");
+Eq("Casa,Casa › Conti,Archivio › Casa", string.Join(",", Regex.Matches(all, "<h1>(.*?)</h1>").Select(m => m.Groups[1].Value)), "export, folders");
+Eq(true, all.Contains("<a href=\"#n2\">B</a></p>") && all.Contains("<article id=\"n2\">\n<h2>B</h2>") && all.Contains("<li><a href=\"#n2\">B</a></li>") && all.Contains("A <span class=\"star\">★</span></h2>"), "export, index, links between notes, star");
+Eq(false, all.Contains("Buttata") || all.Contains("segreto") || all.Contains("Vuota"), "export, no trash, no empty folders");
+Eq(true, all.Contains("<title>Mie &lt;note&gt;</title>"), "export, title");
+Eq(false, Regex.IsMatch(all, "<script|<link|src=\"http|url\\(|@import"), "export, the page needs nothing else");
+
 // ---- store
 string dir = Directory.CreateTempSubdirectory("sn-test").FullName, file = Path.Combine(dir, "Note.md");
 Store New() => new(file, Path.Combine(dir, "bak"));

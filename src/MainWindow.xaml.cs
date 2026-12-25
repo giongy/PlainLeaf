@@ -94,6 +94,9 @@ public partial class MainWindow : Window
         menu.Add(L.T("Copia altrove…"), "", () => Files.CopyTo(this)).ToolTip = L.T("Copia note e immagini in un altro posto e continua da lì");
         menu.Add(L.T("Mostra nella cartella"), "", Files.ShowInFolder);
         menu.Items.Add(new Separator());
+        menu.Add(L.T("Esporta tutto in PDF…"), "", () => _ = Export.Ask(this, true));
+        menu.Add(L.T("Esporta tutto in HTML…"), "", () => _ = Export.Ask(this, false)).ToolTip = L.T("Una sola pagina con tutte le note e le immagini, da aprire in qualsiasi browser");
+        menu.Items.Add(new Separator());
         foreach (var f in App.Settings.Recent.ToList())
         {
             bool same = App.Settings.Recent.Count(x => Path.GetFileName(x) == Path.GetFileName(f)) > 1; // same name: tell them apart by folder
@@ -172,19 +175,9 @@ public partial class MainWindow : Window
         if (any) App.Current.Touch();
     }
 
-    public static Note? FindNote(string link)
-    {
-        var all = Book.In(Zone.Active).Concat(Book.In(Zone.Archive)).SelectMany(f => f.Notes.Select(n => (F: f, N: n))).ToList();
-        bool Is(string a, string b) => a.Equals(b, StringComparison.CurrentCultureIgnoreCase);
-        if (link.StartsWith('#')) return all.Find(p => Notebook.Slug(p.N.Title) == link[1..].ToLowerInvariant()).N; // standard anchor
-        return all.Find(p => Is(p.N.Title, link)).N
-            ?? all.Find(p => Is(p.F.Name + "/" + p.N.Title, link)).N
-            ?? all.Find(p => link.Contains('/') && Is(p.N.Title, link[(link.LastIndexOf('/') + 1)..])).N;
-    }
-
     public void FollowLink(string link)
     {
-        if (FindNote(link) is { } n)
+        if (Book.Find(link) is { } n)
         {
             ClearFilter();
             if (Book.FolderOf(n) is { } f)
@@ -196,6 +189,7 @@ public partial class MainWindow : Window
             RefreshTree();
             return;
         }
+        if (link.StartsWith('#') && Editor.GoToHeading(link)) return;
         ShowBar(L.T("La nota “{0}” non esiste.", link), (L.T("Creala"), () =>
         {
             HideBar();

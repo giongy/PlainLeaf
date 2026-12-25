@@ -548,12 +548,13 @@ static class UiTests
             var key = All<TextBox>(s).First(t => t.Text == "Ctrl+Alt+U");
             await Click(key); await Key(System.Windows.Input.Key.Y, ModifierKeys.Control | ModifierKeys.Shift);
             Check(App.Settings.QuickKey == "Ctrl+Shift+Y" && key.Text == "Ctrl+Shift+Y", "cambiare scorciatoia", key.Text);
-            var folder = All<ComboBox>(s).First();
+            Check(All<TextBlock>(s).Any(t => t.Text == "PlainLeaf " + SettingsWindow.Version) && SettingsWindow.Version.Split('.').Length == 3, "versione in uso", SettingsWindow.Version);
+            var folder = All<ComboBox>(s).ElementAt(2);
             var names = App.Store.Book.Folders.Select(f => f.Name).Where(n => n != "").ToList();
             Check((string)folder.SelectedItem == names[0], "note rapide: senza scelta, la prima cartella", folder.SelectedItem + "");
             await Click(folder); await Key(System.Windows.Input.Key.Down); await Key(System.Windows.Input.Key.Enter);
             Check(names.Count > 1 && App.Settings.QuickFolder == names[1], "note rapide: cartella scelta", App.Settings.QuickFolder);
-            await Click(All<ComboBox>(s).ElementAt(1)); await Key(System.Windows.Input.Key.Up); await Key(System.Windows.Input.Key.Enter);
+            await Click(All<ComboBox>(s).First()); await Key(System.Windows.Input.Key.Up); await Key(System.Windows.Input.Key.Enter);
             Check(!Theme.Dark, "tema chiaro"); Shot("impostazioni", s);
             await Key(System.Windows.Input.Key.Escape);
             Check(!app.Windows.OfType<SettingsWindow>().Any(), "Esc chiude");
@@ -562,7 +563,7 @@ static class UiTests
             s = Win<SettingsWindow>();
             var ruled = All<CheckBox>(s).First();
             Check(!ruled.IsVisible, "righe sul foglio: solo con il tema carta");
-            All<ComboBox>(s).ElementAt(1).SelectedIndex = Array.IndexOf(Theme.Names, "carta"); await Idle(200);
+            All<ComboBox>(s).First().SelectedIndex = Array.IndexOf(Theme.Names, "carta"); await Idle(200);
             Check(Theme.Paper && !Theme.Dark && ruled.IsVisible, "tema carta");
             await Click(ruled, .1); Check(!App.Settings.Ruled, "foglio senza righe");
             await Click(ruled, .1); Check(App.Settings.Ruled, "foglio a righe");
@@ -938,7 +939,7 @@ static class UiTests
                     var s = Win<SettingsWindow>();
                     Shot("impostazioni-" + L.Code, s);
                     Check(L.Code == "it" || Italian(s) == "", "impostazioni tradotte: " + L.Code, Italian(s));
-                    var box = All<ComboBox>(s).Last();
+                    var box = All<ComboBox>(s).ElementAt(1);
                     await Click(box); await Key(System.Windows.Input.Key.Down); await Key(System.Windows.Input.Key.Enter); await Idle(600);
                     Bind(); await Idle(300);
                     Check(L.Code == code && App.Settings.Language == code && app.Windows.OfType<MainWindow>().Count() == 1, "lingua cambiata: " + code, L.Code);

@@ -39,7 +39,9 @@ public class Prompt : Window
 
 public class SettingsWindow : Window
 {
-    readonly StackPanel _panel = new() { Margin = new Thickness(22, 16, 22, 20) };
+    readonly StackPanel _panel = new() { Margin = new Thickness(22, 16, 22, 16) };
+    /// <summary>The group the next rows go into.</summary>
+    StackPanel _group = null!;
 
     /// <summary>Closed by the choice of a language: the windows must be made again.</summary>
     public bool LanguageChanged { get; private set; }
@@ -47,81 +49,121 @@ public class SettingsWindow : Window
     public SettingsWindow()
     {
         Title = L.T("Impostazioni");
-        Width = 500;
+        Width = 520;
         SizeToContent = SizeToContent.Height;
+        MaxHeight = SystemParameters.WorkArea.Height;
         ResizeMode = ResizeMode.NoResize;
         ShowInTaskbar = false;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         SetResourceReference(BackgroundProperty, "Bg");
-        Content = _panel;
-        var s = App.Settings;
+        Content = new ScrollViewer { Content = _panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false };
+        PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) Close(); };
 
-        Label(L.T("File delle note"));
-        var file = new TextBox { Text = s.File, IsReadOnly = true, ToolTip = s.File };
-        _panel.Children.Add(file);
-        var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0) };
+        LookGroup();
+        KeysGroup();
+        StartGroup();
+        FileGroup();
+        _panel.Children.Add(new TextBlock { Text = "PlainLeaf " + Version, FontSize = 12, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 14, 0, 0) }.Ink("Dim"));
+    }
+
+    /// <summary>The version in use, such as 1.4.0.</summary>
+    public static string Version => typeof(SettingsWindow).Assembly.GetName().Version!.ToString(3);
+
+    static Settings Saved => App.Settings;
+
+    void LookGroup()
+    {
+        Group(L.T("Aspetto"));
+        var theme = new ComboBox { ItemsSource = Theme.Names.Select(L.T).ToList(), SelectedIndex = Math.Max(0, Array.IndexOf(Theme.Names, Saved.Theme)) };
+        Row(L.T("Tema"), theme);
+        var ruled = Check(L.T("Righe sul foglio"), Saved.Ruled, on => { Saved.Ruled = on; Theme.Apply(Saved.Theme); });
+        void ShowRuled() => ruled.Visibility = Theme.Paper ? Visibility.Visible : Visibility.Collapsed;
+        theme.SelectionChanged += (_, _) => { Saved.Theme = Theme.Names[theme.SelectedIndex]; Saved.Save(); Theme.Apply(Saved.Theme); ShowRuled(); };
+        ShowRuled();
+
+        var language = new ComboBox { ItemsSource = L.Names.Prepend(L.T("auto")).ToList(), SelectedIndex = Array.IndexOf(L.Codes, Saved.Language) + 1 };
+        language.SelectionChanged += (_, _) =>
+        {
+            Saved.Language = language.SelectedIndex > 0 ? L.Codes[language.SelectedIndex - 1] : "auto";
+            Saved.Save();
+            LanguageChanged = true;
+            Close();
+        };
+        Row(L.T("Lingua"), language);
+    }
+
+    void KeysGroup()
+    {
+        Group(L.T("Scorciatoie e nota rapida"));
+        KeyRow(L.T("Apri PlainLeaf"), () => Saved.OpenKey, v => Saved.OpenKey = v);
+        KeyRow(L.T("Nota rapida"), () => Saved.QuickKey, v => Saved.QuickKey = v);
+        var folders = QuickWindow.Folders();
+        var folder = new ComboBox { ItemsSource = folders, SelectedItem = QuickWindow.DefaultFolder(folders), ToolTip = L.T("Proposta a ogni nota rapida; lì puoi sceglierne un'altra") };
+        folder.SelectionChanged += (_, _) => { Saved.QuickFolder = (string)folder.SelectedItem; Saved.Save(); };
+        Row(L.T("Cartella delle note rapide"), folder);
+    }
+
+    void StartGroup()
+    {
+        Group(L.T("Avvio e chiusura"));
+        CheckBox auto = null!;
+        auto = Check(L.T("Avvia con Windows, nascosto vicino all'orologio"), Settings.AutoStart, on => auto.IsChecked = Ui.SetAutoStart(on, this));
+        Check(L.T("Quando chiudo la finestra, resta attivo vicino all'orologio"), Saved.StayInTray, on => Saved.StayInTray = on)
+            .ToolTip = L.T("Così le scorciatoie, come la nota rapida, funzionano sempre");
+    }
+
+    void FileGroup()
+    {
+        Group(L.T("File delle note"));
+        _group.Children.Add(new TextBox { Text = Saved.File, IsReadOnly = true, ToolTip = Saved.File, Margin = new Thickness(0, 5, 0, 5) }.Named(L.T("File delle note")));
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 3, 0, 5) };
         foreach (var (text, act) in new (string, Func<Window, bool>)[] { (L.T("Nuovo…"), Files.New), (L.T("Apri…"), Files.Open), (L.T("Copia altrove…"), Files.CopyTo) })
         {
             var b = new Button { Content = text, Margin = new Thickness(0, 0, 8, 0) };
             b.Click += (_, _) => { if (act(this)) DialogResult = true; };
             buttons.Children.Add(b);
         }
-        _panel.Children.Add(buttons);
-
-        Label(L.T("Scorciatoie, valide in tutto Windows"));
-        KeyRow(L.T("Nota rapida"), () => s.QuickKey, v => s.QuickKey = v);
-        KeyRow(L.T("Apri PlainLeaf"), () => s.OpenKey, v => s.OpenKey = v);
-
-        Label(L.T("Cartella delle note rapide"));
-        var folders = QuickWindow.Folders();
-        var folder = new ComboBox { ItemsSource = folders, SelectedItem = QuickWindow.DefaultFolder(folders), MinWidth = 240, MaxWidth = 440, HorizontalAlignment = HorizontalAlignment.Left, ToolTip = L.T("Proposta a ogni nota rapida; lì puoi sceglierne un'altra") };
-        folder.Named(L.T("Cartella delle note rapide"));
-        folder.SelectionChanged += (_, _) => { s.QuickFolder = (string)folder.SelectedItem; s.Save(); };
-        _panel.Children.Add(folder);
-
-        Label(L.T("Aspetto"));
-        var theme = new ComboBox { ItemsSource = Theme.Names.Select(L.T).ToList(), SelectedIndex = Math.Max(0, Array.IndexOf(Theme.Names, s.Theme)), MinWidth = 140, HorizontalAlignment = HorizontalAlignment.Left };
-        theme.Named(L.T("Aspetto"));
-        var ruled = new CheckBox { Content = L.T("Righe sul foglio"), IsChecked = s.Ruled, Margin = new Thickness(0, 6, 0, 0) };
-        void ShowRuled() => ruled.Visibility = Theme.Paper ? Visibility.Visible : Visibility.Collapsed;
-        theme.SelectionChanged += (_, _) => { s.Theme = Theme.Names[theme.SelectedIndex]; s.Save(); Theme.Apply(s.Theme); ShowRuled(); };
-        ruled.Click += (_, _) => { s.Ruled = ruled.IsChecked == true; s.Save(); Theme.Apply(s.Theme); };
-        ShowRuled();
-        _panel.Children.Add(theme);
-        _panel.Children.Add(ruled);
-
-        Label(L.T("Lingua"));
-        var language = new ComboBox { ItemsSource = L.Names.Prepend(L.T("auto")).ToList(), SelectedIndex = Array.IndexOf(L.Codes, s.Language) + 1, MinWidth = 140, HorizontalAlignment = HorizontalAlignment.Left };
-        language.SelectionChanged += (_, _) =>
-        {
-            s.Language = language.SelectedIndex > 0 ? L.Codes[language.SelectedIndex - 1] : "auto";
-            s.Save();
-            LanguageChanged = true;
-            Close();
-        };
-        _panel.Children.Add(language);
-
-        Label(L.T("Avvio e chiusura"));
-        var auto = new CheckBox { Content = L.T("Avvia con Windows, nascosto vicino all'orologio"), IsChecked = Settings.AutoStart };
-        auto.Click += (_, _) => auto.IsChecked = Ui.SetAutoStart(auto.IsChecked == true, this);
-        _panel.Children.Add(auto);
-        var stay = new CheckBox { Content = L.T("Quando chiudo la finestra, resta attivo vicino all'orologio"), IsChecked = s.StayInTray, ToolTip = L.T("Così le scorciatoie, come la nota rapida, funzionano sempre") };
-        stay.Click += (_, _) => { s.StayInTray = stay.IsChecked == true; s.Save(); };
-        _panel.Children.Add(stay);
-        PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) Close(); };
+        _group.Children.Add(buttons);
     }
 
-    void Label(string text)
+    /// <summary>A title, and below it a box for the rows that follow.</summary>
+    void Group(string title)
     {
-        var t = new TextBlock { Text = text, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, _panel.Children.Count == 0 ? 0 : 20, 0, 7) }.Ink("Fg");
-        _panel.Children.Add(t);
+        _panel.Children.Add(new TextBlock { Text = title, FontWeight = FontWeights.SemiBold, Margin = new Thickness(2, _panel.Children.Count == 0 ? 0 : 16, 0, 6) }.Ink("Fg"));
+        _group = new StackPanel();
+        var box = new Border { Child = _group, CornerRadius = Ui.PopupCorner, Padding = new Thickness(14, 6, 14, 6) };
+        box.SetResourceReference(Border.BackgroundProperty, "Side");
+        _panel.Children.Add(box);
+    }
+
+    /// <summary>What it is on the left, the control on the right, all of the same width.</summary>
+    void Row(string text, Control control, TextBlock? note = null)
+    {
+        control.Width = 200;
+        control.Named(text);
+        DockPanel.SetDock(control, Dock.Right);
+        var row = new DockPanel { Margin = new Thickness(0, 5, 0, 5), Children = { control } };
+        if (note != null)
+        {
+            DockPanel.SetDock(note, Dock.Right);
+            row.Children.Add(note);
+        }
+        row.Children.Add(new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap }.Ink("Fg"));
+        _group.Children.Add(row);
+    }
+
+    CheckBox Check(string text, bool on, Action<bool> set)
+    {
+        var box = new CheckBox { Content = text, IsChecked = on, Margin = new Thickness(0, 2, 0, 2) };
+        box.Click += (_, _) => { set(box.IsChecked == true); Saved.Save(); };
+        _group.Children.Add(box);
+        return box;
     }
 
     void KeyRow(string text, Func<string> get, Action<string> set)
     {
-        var label = new TextBlock { Text = text, Width = 150, VerticalAlignment = VerticalAlignment.Center }.Ink("Fg");
-        var box = new TextBox { Text = get(), Width = 180, IsReadOnly = true, ToolTip = L.T("Clicca e premi la nuova combinazione. Canc per disattivarla.") };
-        var note = new TextBlock { Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center }.Ink("Num");
+        var box = new TextBox { Text = get(), IsReadOnly = true, ToolTip = L.T("Funziona in tutto Windows. Clicca e premi la nuova combinazione; Canc per disattivarla.") };
+        var note = new TextBlock { Margin = new Thickness(10, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center }.Ink("Num");
         box.PreviewKeyDown += (_, e) =>
         {
             var key = e.Key == Key.System ? e.SystemKey : e.Key;
@@ -142,7 +184,7 @@ public class SettingsWindow : Window
             box.Text = get();
             App.Settings.Save();
         };
-        _panel.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 6), Children = { label, box, note } });
+        Row(text, box, note);
     }
 }
 

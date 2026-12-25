@@ -50,7 +50,7 @@ public partial class MainWindow
             var name = new TextBlock { Text = text, Margin = new Thickness(9, 0, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis }.Ink("Fg");
             var count = new TextBlock { FontSize = 12, Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center }.Ink("Dim");
             DockPanel.SetDock(count, Dock.Right);
-            var row = new Border { Child = new DockPanel { Children = { icon, count, name } }, CornerRadius = new CornerRadius(5), Padding = new Thickness(10, 4, 10, 5), Cursor = Cursors.Hand, AllowDrop = true };
+            var row = new Border { Child = new DockPanel { Children = { icon, count, name } }, CornerRadius = Ui.Corner, Padding = new Thickness(10, 4, 10, 5), Cursor = Cursors.Hand, AllowDrop = true };
             row.Named(text);
             row.MouseEnter += (_, _) => { if (_view != view) row.SetResourceReference(Border.BackgroundProperty, "Hover"); };
             row.MouseLeave += (_, _) => PaintViews();

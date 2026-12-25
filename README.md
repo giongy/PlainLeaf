@@ -85,6 +85,10 @@ Si converte solo ciò che nell'originale è già titolo, elenco o tabella; nel t
 
 Dal nome del file in basso a sinistra: **Esporta tutto in PDF** o **in HTML**. Un unico documento con indice, tutte le note e le immagini; le note archiviate sono in fondo, il cestino resta fuori. La pagina HTML non ha bisogno di altri file né di Internet. Il PDF lo crea Microsoft Edge, già presente in Windows, sul PC.
 
+## Aspetto
+
+Sei temi nelle impostazioni. **Carta** imita un quaderno: foglio avorio, margine rosso, tratto di evidenziatore e righe che seguono il testo; le righe si possono togliere.
+
 ## Dettagli del Markdown
 
 - Per scrivere un simbolo senza che formatti, metti prima una barra rovescia: `\*`. Nei percorsi di Windows la barra resta com'è.

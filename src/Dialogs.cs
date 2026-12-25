@@ -81,8 +81,14 @@ public class SettingsWindow : Window
 
         Label(L.T("Aspetto"));
         var theme = new ComboBox { ItemsSource = Theme.Names.Select(L.T).ToList(), SelectedIndex = Math.Max(0, Array.IndexOf(Theme.Names, s.Theme)), MinWidth = 140, HorizontalAlignment = HorizontalAlignment.Left };
-        theme.SelectionChanged += (_, _) => { s.Theme = Theme.Names[theme.SelectedIndex]; s.Save(); Theme.Apply(s.Theme); };
+        theme.Named(L.T("Aspetto"));
+        var ruled = new CheckBox { Content = L.T("Righe sul foglio"), IsChecked = s.Ruled, Margin = new Thickness(0, 6, 0, 0) };
+        void ShowRuled() => ruled.Visibility = Theme.Paper ? Visibility.Visible : Visibility.Collapsed;
+        theme.SelectionChanged += (_, _) => { s.Theme = Theme.Names[theme.SelectedIndex]; s.Save(); Theme.Apply(s.Theme); ShowRuled(); };
+        ruled.Click += (_, _) => { s.Ruled = ruled.IsChecked == true; s.Save(); Theme.Apply(s.Theme); };
+        ShowRuled();
         _panel.Children.Add(theme);
+        _panel.Children.Add(ruled);
 
         Label(L.T("Lingua"));
         var language = new ComboBox { ItemsSource = L.Names.Prepend(L.T("auto")).ToList(), SelectedIndex = Array.IndexOf(L.Codes, s.Language) + 1, MinWidth = 140, HorizontalAlignment = HorizontalAlignment.Left };
@@ -165,7 +171,9 @@ public class QuickWindow : Window
         DockPanel.SetDock(bottom, Dock.Bottom);
         bottom.Children.Add(_folder);
         bottom.Children.Add(_hint);
-        Content = new DockPanel { Children = { bottom, _editor } };
+        var sheet = new Sheet();
+        sheet.Attach(_editor);
+        Content = new DockPanel { Children = { bottom, new Grid { Children = { sheet, _editor } } } };
         PreviewKeyDown += (_, e) =>
         {
             if (e.Key == Key.Enter && Keyboard.Modifiers == ModifierKeys.Control) { Commit(); e.Handled = true; }

@@ -11,12 +11,34 @@ namespace PlainLeaf;
 /// <summary>The look of the text.</summary>
 public sealed partial class NoteEditor
 {
-    sealed class CodeBackground(NoteEditor ed) : IBackgroundRenderer
+    /// <summary>Where the lines of a ruled sheet go, from the top of the editor: below each row of text, then on to the given height. None under tables and code.</summary>
+    public IEnumerable<double> RuledLines(double height)
+    {
+        var view = TextArea.TextView;
+        if (!view.VisualLinesValid) yield break;
+        double under = FontSize * .33, next = 0;
+        foreach (var line in view.VisualLines)
+        {
+            int number = line.FirstDocumentLine.LineNumber;
+            next = line.VisualTop + line.Height - view.VerticalOffset;
+            if (IsCode(number) || _tables.Exists(t => t.Start.Offset == line.FirstDocumentLine.Offset)) continue;
+            foreach (var row in line.TextLines) yield return line.GetTextLineVisualYPosition(row, VisualYPosition.Baseline) - view.VerticalOffset + under;
+        }
+        for (double y = next + view.DefaultBaseline + under; y < height; y += view.DefaultLineHeight) yield return y;
+    }
+
+    // The background of some words is drawn by Backdrop, no taller than the letters. Until then an invisible brush tells which one it is.
+    static readonly Dictionary<Brush, string> Bands = new[] { "Mark", "Hit", "CodeBg" }.ToDictionary(_ => (Brush)new SolidColorBrush(Colors.Transparent));
+    static Brush Band(string key) => Bands.First(b => b.Value == key).Key;
+
+    /// <summary>What is behind the text: code blocks, dividers, the bars of the quotes, highlighted words.</summary>
+    sealed class Backdrop(NoteEditor ed) : IBackgroundRenderer
     {
         public KnownLayer Layer => KnownLayer.Background;
         public void Draw(TextView view, DrawingContext dc)
         {
             view.EnsureVisualLines();
+            DrawCode(view, dc);
             foreach (var line in view.VisualLines)
             {
                 var doc = line.FirstDocumentLine;
@@ -28,9 +50,62 @@ public sealed partial class NoteEditor
                 if (!ed._cell && !ed._raw && !ed.IsCode(doc.LineNumber) && QuoteLength(view.Document.GetText(doc)) is > 0 and var quote)
                     for (int i = 0, depth = view.Document.GetText(doc.Offset, quote).Count(c => c == '>'); i < depth; i++)
                         dc.DrawRectangle(Theme.Get("Accent"), null, new Rect(i * QuoteStep + 2, line.VisualTop - view.VerticalOffset, 3, line.Height + 1));
-                if (ed.IsCode(line.FirstDocumentLine.LineNumber))
-                    dc.DrawRectangle(Theme.Get("CodeBg"), null, new Rect(0, line.VisualTop - view.VerticalOffset, view.ActualWidth, line.Height));
+                DrawBands(view, line, dc);
             }
+        }
+
+        /// <summary>One box for each code block. Where the block goes on out of sight, so does the box.</summary>
+        void DrawCode(TextView view, DrawingContext dc)
+        {
+            foreach (var block in ed._fenced)
+            {
+                var seen = view.VisualLines.Where(l => block.First <= l.FirstDocumentLine.LineNumber && l.FirstDocumentLine.LineNumber <= block.Last).ToList();
+                if (seen.Count == 0) continue;
+                double top = seen[0].VisualTop - view.VerticalOffset, bottom = seen[^1].VisualTop + seen[^1].Height - view.VerticalOffset;
+                if (seen[0].FirstDocumentLine.LineNumber > block.First) top -= Ui.Corner.TopLeft;
+                if (seen[^1].LastDocumentLine.LineNumber < block.Last) bottom += Ui.Corner.TopLeft;
+                dc.DrawRoundedRectangle(Theme.Get("CodeBg"), null, new Rect(0, top, view.ActualWidth, bottom - top), Ui.Corner.TopLeft, Ui.Corner.TopLeft);
+            }
+        }
+
+        void DrawBands(TextView view, VisualLine line, DrawingContext dc)
+        {
+            var parts = line.Elements;
+            for (int i = 0; i < parts.Count; i++)
+            {
+                if (parts[i].BackgroundBrush is not { } brush || !Bands.TryGetValue(brush, out var key)) continue;
+                int from = parts[i].VisualColumn;
+                double size = parts[i].TextRunProperties.FontRenderingEmSize;
+                while (i + 1 < parts.Count && ReferenceEquals(parts[i + 1].BackgroundBrush, brush)) i++;
+                foreach (var r in BackgroundGeometryBuilder.GetRectsFromVisualSegment(view, line, from, parts[i].VisualColumn + parts[i].VisualLength))
+                {
+                    double top = r.Top + view.VerticalOffset;
+                    var row = line.GetTextLineByVisualYPosition(top + 1);
+                    double baseline = line.GetTextLineVisualYPosition(row, VisualYPosition.Baseline) - view.VerticalOffset;
+                    double width = Math.Min(r.Right, row.Width) - r.Left; // where the text goes on below, the segment would reach the edge
+                    if (width < 1) continue;
+                    var band = new Rect(r.Left - 1.5, baseline - size * .98, width + 3, size * 1.3);
+                    if (key == "Mark" && Theme.Paper) dc.DrawGeometry(Theme.Get(key), null, Stroke(band));
+                    else dc.DrawRoundedRectangle(Theme.Get(key), null, band, 4, 4);
+                }
+            }
+        }
+
+        /// <summary>The stroke of a marker pen: slanted ends and edges not quite straight, always the same for the same words.</summary>
+        static StreamGeometry Stroke(Rect r)
+        {
+            double wave = Math.Min(1.6, r.Width / 40 + .5), slant = Math.Min(3, r.Width / 6);
+            Point At(double x, double y) => new(r.Left + r.Width * x, y);
+            var g = new StreamGeometry();
+            using (var c = g.Open())
+            {
+                c.BeginFigure(new Point(r.Left + slant - 1, r.Top + wave), true, true);
+                c.BezierTo(At(.3, r.Top - wave), At(.6, r.Top + wave * 1.5), new Point(r.Right + 1.5, r.Top), true, true);
+                c.LineTo(new Point(r.Right + 1.5 - slant, r.Bottom - wave), true, true);
+                c.BezierTo(At(.7, r.Bottom + wave), At(.35, r.Bottom - wave * 1.5), new Point(r.Left - 2, r.Bottom), true, true);
+            }
+            g.Freeze();
+            return g;
         }
     }
 
@@ -47,7 +122,7 @@ public sealed partial class NoteEditor
             {
                 var p = el.TextRunProperties;
                 if (brush != null) p.SetForegroundBrush(Theme.Get(brush));
-                if (background != null) el.BackgroundBrush = Theme.Get(background);
+                if (background != null) el.BackgroundBrush = Band(background);
                 if (weight != null || italic || font != null)
                 {
                     var t = p.Typeface;
@@ -88,7 +163,7 @@ public sealed partial class NoteEditor
             else if (HeadRx().Match(rest) is { Success: true } h)
             {
                 int level = h.Groups[1].Length;
-                Paint(q, s.Length - q, weight: FontWeights.SemiBold, size: size * (level switch { 1 => 1.75, 2 => 1.4, 3 => 1.2, _ => 1.05 }));
+                Paint(q, s.Length - q, weight: FontWeights.SemiBold, font: Theme.Titles, size: size * (level switch { 1 => 1.75, 2 => 1.4, 3 => 1.2, _ => 1.05 }));
                 Paint(q, h.Length, "Dim", FontWeights.Normal);
             }
             else if (ListRx().Match(rest) is { Success: true } l)

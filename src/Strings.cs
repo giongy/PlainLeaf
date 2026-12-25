@@ -133,12 +133,12 @@ public static class L
         ["Avvia con Windows, nascosto vicino all'orologio"] = ["Start with Windows, hidden next to the clock", "Lancer avec Windows, masqué près de l'horloge", "Iniciar con Windows, oculto junto al reloj"],
         ["auto"] = ["auto", "auto", "auto"],
         ["chiaro"] = ["light", "clair", "claro"],
+        ["carta"] = ["paper", "papier", "papel"],
+        ["Righe sul foglio"] = ["Lines on the sheet", "Lignes sur la feuille", "Líneas en la hoja"],
         ["seppia"] = ["sepia", "sépia", "sepia"],
         ["menta"] = ["mint", "menthe", "menta"],
         ["scuro"] = ["dark", "sombre", "oscuro"],
         ["grafite"] = ["graphite", "graphite", "grafito"],
-        ["blu notte"] = ["midnight blue", "bleu nuit", "azul noche"],
-        ["foresta"] = ["forest", "forêt", "bosque"],
 
         // ---- quick note
         ["Cartella: scegline una o scrivi un nome nuovo"] = ["Folder: choose one or type a new name", "Dossier : choisissez-en un ou tapez un nouveau nom", "Carpeta: elige una o escribe un nombre nuevo"],

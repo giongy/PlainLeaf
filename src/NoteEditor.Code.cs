@@ -102,7 +102,7 @@ public sealed partial class NoteEditor
         var anchor = AnchorAt(Document.GetLineByNumber(block.First).Offset);
         Border Tool(string name, UIElement content, string tip, Action act)
         {
-            var b = new Border { Child = content, Padding = new Thickness(7, 1, 7, 2), CornerRadius = new CornerRadius(4), Background = Brushes.Transparent, Cursor = Cursors.Hand, ToolTip = tip };
+            var b = new Border { Child = content, Padding = new Thickness(7, 1, 7, 2), CornerRadius = Ui.Corner, Background = Brushes.Transparent, Cursor = Cursors.Hand, ToolTip = tip };
             b.Named(name);
             b.MouseEnter += (_, _) => b.SetResourceReference(Border.BackgroundProperty, "Hover");
             b.MouseLeave += (_, _) => b.Background = Brushes.Transparent;

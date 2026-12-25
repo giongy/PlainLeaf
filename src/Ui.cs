@@ -11,6 +11,18 @@ static class Ui
 {
     public static readonly FontFamily Icons = new("Segoe Fluent Icons, Segoe MDL2 Assets");
 
+    /// <summary>Corners of buttons and rows, and of what floats over the window.</summary>
+    public static readonly CornerRadius Corner = new(6), PopupCorner = new(8);
+
+    /// <summary>The same letters with more room between the lines: <paramref name="height"/> times their size.</summary>
+    public static FontFamily Spaced(string name, double height)
+    {
+        var plain = new FontFamily(name);
+        var spaced = new FontFamily { LineSpacing = height, Baseline = plain.Baseline + (height - plain.LineSpacing) / 2 };
+        spaced.FamilyMaps.Add(new FontFamilyMap { Target = name });
+        return spaced;
+    }
+
     public static void Say(string text, Window? owner = null)
     {
         if (owner != null) MessageBox.Show(owner, text, "PlainLeaf"); else MessageBox.Show(text, "PlainLeaf");

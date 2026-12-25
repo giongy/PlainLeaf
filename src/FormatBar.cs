@@ -55,7 +55,7 @@ public sealed class FormatBar : WrapPanel
             var a = new TextBlock { Text = "\uE70D", FontFamily = Ui.Icons, FontSize = 9, Margin = new Thickness(7, 1, 0, 0), VerticalAlignment = VerticalAlignment.Center }.Ink("Dim");
             row.Children.Add(a);
         }
-        var b = new Border { Child = row, Height = 32, MinWidth = 34, Padding = new Thickness(8, 0, 8, 0), Margin = new Thickness(1, 0, 1, 0), CornerRadius = new CornerRadius(5), Background = Brushes.Transparent, ToolTip = tip };
+        var b = new Border { Child = row, Height = 32, MinWidth = 34, Padding = new Thickness(8, 0, 8, 0), Margin = new Thickness(1, 0, 1, 0), CornerRadius = Ui.Corner, Background = Brushes.Transparent, ToolTip = tip };
         b.Named(name);
         b.MouseEnter += (_, _) => b.SetResourceReference(Border.BackgroundProperty, "Hover");
         b.MouseLeave += (_, _) => Paint(b);
@@ -121,7 +121,7 @@ public sealed class FormatBar : WrapPanel
             cell.MouseLeftButtonUp += (_, _) => { popup.IsOpen = false; _ed.InsertTable(r, c); };
             grid.Children.Add(cell);
         }
-        var box = new Border { Padding = new Thickness(8), CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(1), Child = new StackPanel { Children = { grid, label } } };
+        var box = new Border { Padding = new Thickness(8), CornerRadius = Ui.PopupCorner, BorderThickness = new Thickness(1), Child = new StackPanel { Children = { grid, label } } };
         box.SetResourceReference(Border.BackgroundProperty, "Popup");
         box.SetResourceReference(Border.BorderBrushProperty, "Line");
         popup.Child = box;

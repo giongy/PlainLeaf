@@ -48,7 +48,7 @@ public sealed partial class NoteEditor
     Popup NewMenu()
     {
         var scroll = new ScrollViewer { Content = _menu, MaxHeight = 320, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false };
-        var border = new Border { Width = 270, CornerRadius = new CornerRadius(9), BorderThickness = new Thickness(1), Padding = new Thickness(5), Child = scroll };
+        var border = new Border { Width = 270, CornerRadius = Ui.PopupCorner, BorderThickness = new Thickness(1), Padding = new Thickness(5), Child = scroll };
         border.SetResourceReference(Border.BackgroundProperty, "Popup");
         border.SetResourceReference(Border.BorderBrushProperty, "Line");
         return new Popup { Child = border, PlacementTarget = TextArea.TextView, Placement = PlacementMode.Bottom, AllowsTransparency = true, StaysOpen = true };
@@ -110,7 +110,7 @@ public sealed partial class NoteEditor
             int index = i;
             var title = new TextBlock { Text = item.Label, FontWeight = FontWeights.SemiBold, FontSize = 13 }.Ink("Fg");
             var sub = new TextBlock { Text = item.Keywords, FontSize = 11, Margin = new Thickness(0, 2, 0, 0) }.Ink("Dim");
-            var row = new Border { Padding = new Thickness(9, 6, 9, 7), CornerRadius = new CornerRadius(6), Cursor = Cursors.Hand, Background = Brushes.Transparent, Child = new StackPanel { Children = { title, sub } } };
+            var row = new Border { Padding = new Thickness(9, 6, 9, 7), CornerRadius = Ui.Corner, Cursor = Cursors.Hand, Background = Brushes.Transparent, Child = new StackPanel { Children = { title, sub } } };
             row.MouseMove += (_, _) => { if (_active != index) { _active = index; Mark(); } };
             row.MouseLeftButtonDown += (_, e) => { e.Handled = true; _active = index; RunSlash(); };
             _menu.Children.Add(row);

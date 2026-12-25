@@ -41,6 +41,7 @@ public partial class MainWindow : Window
         };
         Editor.TextChanged += (_, _) => EditorHint.Visibility = Editor.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
         Format.Attach(Editor);
+        Paper.Attach(Editor);
         Editor.NoteLink += FollowLink;
         TitleBox.GotKeyboardFocus += (_, _) => _renaming = _note == null ? null : (_note, _note.Title);
         TitleBox.LostKeyboardFocus += (_, _) => UpdateLinks();

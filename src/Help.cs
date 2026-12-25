@@ -24,7 +24,7 @@ public class HelpPopup : Popup
         CustomPopupPlacementCallback = (popup, target, _) => [new CustomPopupPlacement(new Point(target.Width - popup.Width, -popup.Height - 8), PopupPrimaryAxis.None)];
         AllowsTransparency = true;
         StaysOpen = false;
-        var card = new Border { Width = 460, CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(1), Child = new ScrollViewer { Content = _panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false } };
+        var card = new Border { Width = 460, CornerRadius = Ui.PopupCorner, BorderThickness = new Thickness(1), Child = new ScrollViewer { Content = _panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false } };
         card.SetResourceReference(Border.BackgroundProperty, "Popup");
         card.SetResourceReference(Border.BorderBrushProperty, "Line");
         Child = card;

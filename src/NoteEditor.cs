@@ -51,6 +51,8 @@ public sealed partial class NoteEditor : TextEditor
     }
     static readonly DependencyProperty CellContentProperty = DependencyProperty.Register("CellContent", typeof(object), typeof(NoteEditor));
 
+    static readonly FontFamily CellFont = new("Segoe UI Variable Text, Segoe UI"), TextFont = Ui.Spaced("Segoe UI Variable Text, Segoe UI", 1.6);
+
     public NoteEditor() : this(false) { }
 
     public NoteEditor(bool cell)
@@ -61,7 +63,7 @@ public sealed partial class NoteEditor : TextEditor
             SetValue(CellContentProperty, TextArea);
             Template = CellTemplate;
         }
-        FontFamily = new FontFamily("Segoe UI Variable Text, Segoe UI");
+        FontFamily = cell ? CellFont : TextFont;
         FontSize = 15;
         WordWrap = true;
         ShowLineNumbers = false;
@@ -74,9 +76,9 @@ public sealed partial class NoteEditor : TextEditor
         Options.ConvertTabsToSpaces = true;
         Options.IndentationSize = 4;
         TextArea.IndentationStrategy = null;
-        TextArea.SelectionCornerRadius = 2;
+        TextArea.SelectionCornerRadius = 3;
         TextArea.SelectionBorder = null;
-        if (cell) Background = Brushes.Transparent; else SetResourceReference(BackgroundProperty, "Bg");
+        Background = Brushes.Transparent; // the sheet, or the cell, is behind
         SetResourceReference(ForegroundProperty, "Fg");
 
         var view = TextArea.TextView;
@@ -87,7 +89,7 @@ public sealed partial class NoteEditor : TextEditor
         view.ElementGenerators.Insert(3, new ImageGenerator(this));
         view.ElementGenerators.Insert(4, new MarkerGenerator(this));
         view.ElementGenerators.Insert(5, new AddressGenerator(this) { RequireControlModifierForClick = true });
-        view.BackgroundRenderers.Add(new CodeBackground(this));
+        view.BackgroundRenderers.Add(new Backdrop(this));
 
         TextChanged += (_, _) =>
         {
@@ -334,6 +336,7 @@ public sealed partial class NoteEditor : TextEditor
                 FontSize = 16, Cursor = Cursors.Hand, Margin = new Thickness(0, 0, 1, -3), Background = Brushes.Transparent
             };
             box.Ink(f.On ? "Accent" : "Dim");
+            box.RenderTransform = new TranslateTransform(0, 3); // centred on the letters
             var anchor = ed.AnchorAt(offset); // text may be added above before the click
             box.MouseLeftButtonDown += (_, e) =>
             {
@@ -496,7 +499,7 @@ public sealed partial class NoteEditor : TextEditor
 
     const double QuoteStep = 18;
 
-    /// <summary>The room for the bars of a quote, drawn by CodeBackground. A long text goes on below its own start, not below the bars.</summary>
+    /// <summary>The room for the bars of a quote, drawn by Backdrop. A long text goes on below its own start, not below the bars.</summary>
     sealed class QuoteElement(int length, int depth, NoteEditor ed) : InlineObjectElement(length, Room(depth, ed))
     {
         /// <summary>As tall as a line of text, also when there is no text.</summary>

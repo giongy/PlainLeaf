@@ -86,7 +86,7 @@ static class StoreShots
             Save("6-one-file", 5, (again, new Point(690, 90)), (plain, new Point(1130, 400)));
 
             var themes = new List<ImageSource>();
-            foreach (var name in new[] { "chiaro", "foresta", "seppia" }) { Theme.Apply(name); await UiTests.Idle(400); themes.Add(Grab(w)); }
+            foreach (var name in new[] { "chiaro", "grafite", "seppia" }) { Theme.Apply(name); await UiTests.Idle(400); themes.Add(Grab(w)); }
             Save("7-themes", 6, (themes[0], new Point(684, 50)), (themes[1], new Point(724, 180)), (themes[2], new Point(764, 310)));
             Console.WriteLine("ok    " + code);
         }

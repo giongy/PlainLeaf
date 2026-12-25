@@ -190,6 +190,9 @@ public sealed partial class TableView : StackPanel
                 if (frame.Parent == null) _grid.Children.Insert(at, frame); // in reading order
                 frame.BorderThickness = new Thickness(c == 0 ? 1 : 0, r == 0 ? 1 : 0, 1, 1);
                 if (r == 0) frame.SetResourceReference(Border.BackgroundProperty, "CodeBg"); else frame.Background = Brushes.Transparent;
+                var (left, right, top, bottom) = (c == 0, c == _aligns.Count - 1, r == 0, r == _rows.Count - 1);
+                double Round(bool corner) => corner ? Ui.Corner.TopLeft : 0;
+                frame.CornerRadius = new CornerRadius(Round(top && left), Round(top && right), Round(bottom && right), Round(bottom && left));
                 box.FontWeight = r == 0 ? FontWeights.SemiBold : FontWeights.Normal;
                 box.HorizontalAlignment = (_aligns[c].StartsWith(':'), _aligns[c].EndsWith(':')) switch { (true, true) => HorizontalAlignment.Center, (false, true) => HorizontalAlignment.Right, _ => HorizontalAlignment.Stretch };
             }

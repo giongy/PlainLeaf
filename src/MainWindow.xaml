@@ -10,7 +10,7 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border x:Name="b" Background="Transparent" CornerRadius="5" Width="32" Height="30">
+            <Border x:Name="b" Background="Transparent" CornerRadius="6" Width="32" Height="30">
               <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
             <ControlTemplate.Triggers>
@@ -34,7 +34,7 @@
         <Button x:Name="FileButton" Focusable="False" Click="FileMenu" AutomationProperties.Name="{l:T 'File delle note'}" Margin="4,0" Cursor="Hand">
           <Button.Template>
             <ControlTemplate TargetType="Button">
-              <Border x:Name="b" Background="Transparent" CornerRadius="5" Height="30" Padding="8,0">
+              <Border x:Name="b" Background="Transparent" CornerRadius="6" Height="30" Padding="8,0">
                 <DockPanel>
                   <TextBlock DockPanel.Dock="Right" Text="&#xE70E;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="9" Margin="6,1,0,0" VerticalAlignment="Center" Foreground="{DynamicResource Dim}"/>
                   <TextBlock x:Name="t" Text="{TemplateBinding Content}" FontSize="12" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Foreground="{DynamicResource Dim}"/>
@@ -70,9 +70,10 @@
         </DockPanel>
       </Border>
       <Grid>
+        <l:Sheet x:Name="Paper"/>
         <DockPanel x:Name="NotePanel">
           <l:FormatBar x:Name="Format" DockPanel.Dock="Top" Margin="28,10,12,0"/>
-          <TextBox x:Name="TitleBox" DockPanel.Dock="Top" Padding="0" BorderThickness="0" Margin="36,14,36,6" FontSize="28" FontWeight="SemiBold" Foreground="{DynamicResource Fg}" CaretBrush="{DynamicResource Fg}"
+          <TextBox x:Name="TitleBox" DockPanel.Dock="Top" Padding="0" BorderThickness="0" Margin="36,14,36,6" FontFamily="{DynamicResource TitleFont}" FontSize="28" FontWeight="SemiBold" Foreground="{DynamicResource Fg}" CaretBrush="{DynamicResource Fg}"
                    AutomationProperties.Name="{l:T 'Titolo della nota'}" TextChanged="TitleChanged" PreviewKeyDown="TitleKey" MaxLength="200">
             <TextBox.Template>
               <ControlTemplate TargetType="TextBox">
@@ -88,7 +89,7 @@
           </TextBox>
           <Grid>
             <l:NoteEditor x:Name="Editor" Margin="36,4,12,12" AutomationProperties.Name="{l:T 'Testo della nota'}"/>
-            <TextBlock x:Name="EditorHint" Text="{l:T 'Scrivi qui, oppure / per il menu'}" Foreground="{DynamicResource Dim}" Opacity="0.7" FontSize="15" Margin="39,4" IsHitTestVisible="False"/>
+            <TextBlock x:Name="EditorHint" Text="{l:T 'Scrivi qui, oppure / per il menu'}" Foreground="{DynamicResource Dim}" Opacity="0.7" FontSize="15" Margin="39,6" IsHitTestVisible="False"/>
           </Grid>
         </DockPanel>
         <TextBlock x:Name="Empty" Text="{l:T 'Scegli una nota oppure premi Ctrl+N per crearne una'}" Foreground="{DynamicResource Dim}" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/>

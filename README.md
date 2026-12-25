@@ -11,8 +11,6 @@ App Windows leggera per prendere note in Markdown. Cartelle e note stanno tutte 
 
 Metti l'exe in una cartella definitiva prima di attivare "Avvia con Windows".
 
-Chi usava l'app quando si chiamava SimpleNotes ritrova impostazioni e note: al primo avvio PlainLeaf le riprende da lì.
-
 ## Formato del file
 
 ```markdown

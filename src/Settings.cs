@@ -28,10 +28,6 @@ public class Settings
     public static readonly string? TestHome = Environment.GetEnvironmentVariable("PLAINLEAF_HOME");
     static readonly string Local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
     public static readonly string Home = TestHome ?? (Packaged.Family != null ? Packaged.DataFolder : Path.Combine(Local, "PlainLeaf"));
-    /// <summary>The name of the app until version 1.0.</summary>
-    const string OldName = "SimpleNotes";
-    /// <summary>Where settings may already be: those of the exe outside the Store, those under the old name.</summary>
-    static string[] Before => TestHome != null ? [Path.Combine(TestHome, "prima")] : [Path.Combine(Local, "PlainLeaf"), Path.Combine(Local, OldName)];
     static string FilePath => Path.Combine(Home, "settings.json");
 
     public static string DefaultFile
@@ -40,15 +36,15 @@ public class Settings
         {
             var cloud = Environment.GetEnvironmentVariable("OneDrive");
             var root = TestHome ?? (Directory.Exists(cloud) ? cloud : Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments));
-            string old = Path.Combine(root!, OldName, "Note.md"); // another PC may already keep the notes there
-            return System.IO.File.Exists(old) ? old : Path.Combine(root!, "PlainLeaf", "Note.md");
+            return Path.Combine(root!, "PlainLeaf", "Note.md");
         }
     }
 
-    /// <summary>First start under the new name, or from the Store: copies settings and backups; the old ones stay where they are.</summary>
+    /// <summary>First start from the Store: copies settings and backups of the exe used before; the old ones stay where they are.</summary>
     static void TakeOver()
     {
-        if (System.IO.File.Exists(FilePath) || Before.FirstOrDefault(d => d != Home && System.IO.File.Exists(Path.Combine(d, "settings.json"))) is not { } old) return;
+        string old = Path.Combine(Local, "PlainLeaf");
+        if (TestHome != null || Packaged.Family == null || System.IO.File.Exists(FilePath) || !System.IO.File.Exists(Path.Combine(old, "settings.json"))) return;
         try
         {
             string from = Path.Combine(old, "backup"), to = Path.Combine(Home, "backup");
@@ -58,11 +54,6 @@ public class Settings
             System.IO.File.Copy(Path.Combine(old, "settings.json"), FilePath);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
-        if (TestHome != null || Packaged.Family != null) return;
-        using var k = Registry.CurrentUser.CreateSubKey(RunKey);
-        if (k.GetValue(OldName) == null) return;
-        AutoStart = true;
-        k.DeleteValue(OldName, false);
     }
 
     public static Settings Load()

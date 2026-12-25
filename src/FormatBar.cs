@@ -11,14 +11,15 @@ public sealed class FormatBar : WrapPanel
     NoteEditor _ed = null!;
     readonly TextBlock _heading = new() { Text = L.T("Testo"), FontSize = 13, FontWeight = FontWeights.SemiBold, MinWidth = 36, TextAlignment = TextAlignment.Center };
     readonly Dictionary<string, Border> _marks = [];
+    /// <summary>What does not exist inside a table cell, with its usual tip.</summary>
+    readonly List<(Border Button, string Tip)> _blocks = [];
     /// <summary>Under the highlighter, its colour.</summary>
     readonly Border _marker = new() { Width = 17, Height = 3, CornerRadius = new CornerRadius(1.5), VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, 3) };
 
     public void Attach(NoteEditor editor)
     {
         _ed = editor;
-        Button(L.T("Vista"), new TextBlock { Text = L.T("Vista"), FontSize = 13 }, L.T("Formattata o Markdown"), b => Menu(b,
-            (L.T("Formattata"), "", !_ed.Raw, () => _ed.Raw = false), ("Markdown", "", _ed.Raw, () => _ed.Raw = true)), true);
+        ViewSwitch();
         Gap();
         Button(L.T("Titolo"), _heading, L.T("Titolo o testo normale"), b => Menu(b, Enumerable.Range(0, 5).Select(i =>
             (i == 0 ? L.T("Testo normale") : L.T("Titolo {0}", i), "Ctrl+" + i, _ed.HeadingLevel == i, (Action)(() => _ed.SetHeading(i)))).ToArray()), true);
@@ -34,12 +35,13 @@ public sealed class FormatBar : WrapPanel
         var icon = pen.Child;
         pen.Child = null;
         pen.Child = new Grid { Children = { icon, _marker } };
-        Button(L.T("Colore dell'evidenziatore"), new TextBlock { Text = "\uE70D", FontFamily = Ui.Icons, FontSize = 9 }, L.T("Colore dell'evidenziatore"), b =>
+        _colours = Button(L.T("Colore dell'evidenziatore"), new TextBlock { Text = "\uE70D", FontFamily = Ui.Icons, FontSize = 9 }, L.T("Colore dell'evidenziatore"), b =>
         {
             var menu = new ContextMenu { PlacementTarget = b, Placement = PlacementMode.Bottom };
             _ed.Focused.AddMarkers(menu); // the menu takes the focus: the cell must be known before
             menu.IsOpen = true;
-        }).MinWidth = 22;
+        });
+        _colours.MinWidth = 18;
         _marks["`"] = Button(L.T("Codice"), Icon("\uE943"), L.T("Codice (Ctrl+E); con più righe selezionate, un blocco"), _ => _ed.Code());
         Gap();
         Button(L.T("Link"), Icon("\uE71B"), L.T("Link (Ctrl+K)"), _ => _ed.InsertLink());
@@ -47,15 +49,81 @@ public sealed class FormatBar : WrapPanel
         Button(L.T("Tabella"), Icon("\uE80A"), L.T("Inserisci tabella"), PickTable, true);
         Button(L.T("Linea divisoria"), Icon("\uE738"), L.T("Linea divisoria"), _ => _ed.InsertRule());
         Button(L.T("Pulisci formattazione"), Icon("\uE75C"), L.T("Pulisci formattazione"), _ => _ed.ClearFormatting());
+        foreach (var child in Children.OfType<Border>())
+            if (System.Windows.Automation.AutomationProperties.GetName(child) is var name && (name == L.T("Titolo") || name == L.T("Elenco") || name == L.T("Tabella") || name == L.T("Linea divisoria"))) _blocks.Add((child, (string)child.ToolTip));
         _ed.TextArea.Caret.PositionChanged += (_, _) => Update();
         _ed.TextChanged += (_, _) => Update();
         _ed.StateChanged += Update;
         Update();
+        _full = Natural(tight: false);
+        Smallest = Natural(tight: true);
+        Pack(false);
+        SizeChanged += (_, _) => Pack(ActualWidth < _full);
+    }
+
+    double _full;
+    bool _tight;
+    readonly TextBlock _view = new() { Text = "Markdown", FontSize = 13 };
+
+    /// <summary>The room all the buttons need to stay on one row, once they are packed.</summary>
+    public double Smallest { get; private set; }
+
+    double Natural(bool tight)
+    {
+        Pack(tight);
+        double width = 2; // for the rounding of each button to whole pixels
+        foreach (UIElement child in Children)
+        {
+            child.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            width += Math.Ceiling(child.DesiredSize.Width);
+        }
+        return width;
+    }
+
+    /// <summary>In a narrow window the buttons come closer, or the last ones would go on a second row.</summary>
+    void Pack(bool tight)
+    {
+        if (_tight == tight) return;
+        _tight = tight;
+        _view.Text = tight ? "MD" : "Markdown";
+        foreach (Border b in Children)
+            if (b.Child == null) b.Width = tight ? 2 : GapWidth;
+            else
+            {
+                b.Padding = new Thickness(tight ? 4 : ButtonPadding, 0, tight ? 4 : ButtonPadding, 0);
+                b.MinWidth = b == _colours ? 18 : tight ? 26 : ButtonWidth;
+            }
+    }
+
+    const double GapWidth = 10, ButtonPadding = 8, ButtonWidth = 34;
+    /// <summary>The arrow with the colours of the highlighter, narrower than the others.</summary>
+    Border? _colours;
+
+    /// <summary>On shows the plain Markdown, off the formatted text.</summary>
+    void ViewSwitch()
+    {
+        var knob = new Border { Width = 12, Height = 12, CornerRadius = new CornerRadius(6), Margin = new Thickness(3) };
+        var track = new Border { Child = knob, Width = 36, Height = 20, CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(1), Margin = new Thickness(8, 1, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+        var b = Button("Markdown", _view, L.T("Mostra il testo Markdown, con tutti i suoi segni"), _ =>
+        {
+            _ed.Raw = !_ed.Raw;
+            _ed.TextArea.Focus();
+        });
+        ((StackPanel)b.Child).Children.Add(track);
+        void Show()
+        {
+            knob.HorizontalAlignment = _ed.Raw ? HorizontalAlignment.Right : HorizontalAlignment.Left;
+            knob.SetResourceReference(Border.BackgroundProperty, _ed.Raw ? "Bg" : "Dim");
+            track.SetResourceReference(Border.BorderBrushProperty, _ed.Raw ? "Accent" : "Dim");
+            if (_ed.Raw) track.SetResourceReference(Border.BackgroundProperty, "Accent"); else track.Background = Brushes.Transparent;
+        }
+        _ed.StateChanged += Show;
+        Show();
     }
 
     static TextBlock Icon(string glyph) => new() { Text = glyph, FontFamily = Ui.Icons, FontSize = 15 };
 
-    void Gap() => Children.Add(new Border { Width = 10 });
+    void Gap() => Children.Add(new Border { Width = GapWidth });
 
     Border Button(string name, TextBlock content, string tip, Action<Border> act, bool arrow = false)
     {
@@ -67,7 +135,7 @@ public sealed class FormatBar : WrapPanel
             var a = new TextBlock { Text = "\uE70D", FontFamily = Ui.Icons, FontSize = 9, Margin = new Thickness(7, 1, 0, 0), VerticalAlignment = VerticalAlignment.Center }.Ink("Dim");
             row.Children.Add(a);
         }
-        var b = new Border { Child = row, Height = 32, MinWidth = 34, Padding = new Thickness(8, 0, 8, 0), Margin = new Thickness(1, 0, 1, 0), CornerRadius = Ui.Corner, Background = Brushes.Transparent, ToolTip = tip };
+        var b = new Border { Child = row, Height = 32, MinWidth = ButtonWidth, Padding = new Thickness(ButtonPadding, 0, ButtonPadding, 0), Margin = new Thickness(1, 0, 1, 0), CornerRadius = Ui.Corner, Background = Brushes.Transparent, ToolTip = tip };
         b.Named(name);
         b.MouseEnter += (_, _) => b.SetResourceReference(Border.BackgroundProperty, "Hover");
         b.MouseLeave += (_, _) => Paint(b);
@@ -91,6 +159,12 @@ public sealed class FormatBar : WrapPanel
         int level = _ed.HeadingLevel;
         _heading.Text = level == 0 ? L.T("Testo") : "H" + level;
         _marker.SetResourceReference(Border.BackgroundProperty, Markdown.MarkKey(App.Settings?.Marker ?? ""));
+        bool cell = _ed.InTableCell;
+        foreach (var (button, tip) in _blocks)
+        {
+            button.Opacity = cell ? .35 : 1;
+            button.ToolTip = cell ? L.T("In una tabella non si può: Markdown ammette solo grassetto, colori e simili") : tip;
+        }
         var on = _ed.MarksAtCaret();
         foreach (var (mark, b) in _marks)
         {

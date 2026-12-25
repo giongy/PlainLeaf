@@ -268,6 +268,35 @@ static class UiTests
             Check(Text.StartsWith("prima\nZ\n|"), "freccia Su esce sopra", Text);
         });
 
+        await Group("più celle insieme", async () =>
+        {
+            const ModifierKeys Ctrl = ModifierKeys.Control;
+            const string Start = "| A | B | C |\n| --- | --- | --- |\n| 1 | 2 | 3 |\n| 4 | 5 |  |";
+            await Fresh(Start);
+            await Click(Cell(1, 0)); await Key(System.Windows.Input.Key.A, Ctrl); Check(!Table.Many, "Ctrl+A: prima la cella");
+            await Key(System.Windows.Input.Key.A, Ctrl); Check(Table.Many, "di nuovo: tutta la tabella"); Shot("celle");
+            await Key(System.Windows.Input.Key.B, Ctrl); Check(Grid_ == "**A**,**B**,**C**/---,---,---/**1**,**2**,**3**/**4**,**5**,", "grassetto a tutte", Grid_);
+            await Key(System.Windows.Input.Key.Z, Ctrl); Check(Grid_ == "A,B,C/---,---,---/1,2,3/4,5,", "un solo Ctrl+Z", Grid_);
+            await Key(System.Windows.Input.Key.Y, Ctrl); Check(Grid_.StartsWith("**A**"), "Ctrl+Y", Grid_);
+            await Key(System.Windows.Input.Key.B, Ctrl); Check(Grid_ == "A,B,C/---,---,---/1,2,3/4,5,", "lo toglie a tutte", Grid_);
+            await Drag(Cell(1, 1), Cell(2, 0)); Check(Table.Many && Cells.All(c => c.SelectionLength == 0), "trascinando si scelgono le celle");
+            await Key(System.Windows.Input.Key.I, Ctrl); Check(Grid_ == "A,B,C/---,---,---/*1*,*2*,3/*4*,*5*,", "corsivo a quattro celle", Grid_);
+            await Move(Screen(Cell(0, 2), 5, 5)); Check(Cells.All(c => c.SelectionLength == 0), "dopo, il mouse non seleziona altro");
+            await Key(System.Windows.Input.Key.C, Ctrl); Check(Clipboard.GetText().Replace("\r", "") == "1\t2\n4\t5", "copia per Excel", Clipboard.GetText());
+            await Key(System.Windows.Input.Key.Delete); Check(Grid_ == "A,B,C/---,---,---/,,3/,,", "Canc svuota", Grid_);
+            await Click(Cell(1, 1)); await Key(System.Windows.Input.Key.V, Ctrl); Check(Grid_ == "A,B,C/---,---,---/,*1*,*2*/,*4*,*5*", "incolla con i formati", Grid_);
+            await Click(Cell(1, 1)); await Type("x"); Check(!Table.Many && Cell(1, 1).Text.Contains('x'), "un clic torna a una cella", Grid_);
+            await Fresh(Start); await Click(TableButton("Seleziona tutto")); await Click(All<Border>((FormatBar)w.FindName("Format")).First(b => System.Windows.Automation.AutomationProperties.GetName(b) == "Colore dell'evidenziatore"));
+            await Key(System.Windows.Input.Key.Down); await Key(System.Windows.Input.Key.Down); await Key(System.Windows.Input.Key.Enter); await Idle(150);
+            Check(Grid_ == "==🟢A==,==🟢B==,==🟢C==/---,---,---/==🟢1==,==🟢2==,==🟢3==/==🟢4==,==🟢5==,", "colore a tutta la tabella", Grid_);
+            await Key(System.Windows.Input.Key.Escape); Check(!Table.Many && Cell(0, 0).IsKeyboardFocusWithin, "Esc lascia la scelta");
+            await Fresh(Start); await Drag(Cell(1, 0), Cell(2, 0)); await Click(TableButton("− riga")); Check(Grid_ == "A,B,C/---,---,---", "− riga: tutte quelle scelte", Grid_);
+            App.Settings.Marker = "";
+            var heading = All<Border>((FormatBar)w.FindName("Format")).First(b => System.Windows.Automation.AutomationProperties.GetName(b) == "Titolo");
+            await Fresh("testo\n\n" + Start); await Click(Cell(1, 0)); Check(heading.Opacity < .5, "in una cella il titolo è spento"); Shot("cella");
+            await Click(ed, .3, .02); Check(heading.Opacity == 1, "fuori si riaccende");
+        });
+
         await Group("tabella stretta e lunga", async () =>
         {
             await Fresh("| Colonna uno | Colonna due | Colonna tre | Colonna quattro |\n| --- | --- | --- | --- |\n| " + string.Join(" | ", Enumerable.Repeat("un testo piuttosto lungo che deve andare a capo da solo", 4)) + " |");
@@ -278,6 +307,25 @@ static class UiTests
             var p = ed.TextArea.TextView.TranslatePoint(new Point(300, ed.TextArea.TextView.ActualHeight - 30), ed);
             await ClickAt(ed, p); await Type("!");
             Check(Text.EndsWith("sotto!"), "clic nello spazio vuoto sotto il testo", Text);
+        });
+
+        await Group("finestra stretta", async () =>
+        {
+            var bar = (FormatBar)w.FindName("Format");
+            var side = ((Grid)w.Content).ColumnDefinitions[0];
+            bool OneRow() => bar.ActualHeight < 40 && bar.Children.OfType<Border>().All(b => b.TranslatePoint(new Point(b.ActualWidth, 0), w).X <= w.ActualWidth);
+            await Fresh("| a | b |\n| --- | --- |\n| x | y |");
+            var (width, height, chosen) = (w.Width, w.Height, side.ActualWidth);
+            Check(OneRow(), "barra su una riga nella misura normale", $"{bar.ActualHeight}");
+            w.Width = 850; await Idle(200); Check(OneRow(), "a 850", $"{bar.ActualHeight}");
+            (w.Width, w.Height) = (300, 200); await Idle(300);
+            Check(OneRow() && w.ActualWidth < 768 && side.ActualWidth >= 170, "alla misura minima, che sta in mezzo schermo", $"{w.ActualWidth}x{w.ActualHeight}, barra {bar.ActualHeight}, lato {side.ActualWidth}");
+            Check(w.ActualHeight >= 420, "altezza minima", $"{w.ActualHeight}");
+            await Click(Cell(1, 0)); Shot("minima");
+            (w.Width, w.Height) = (width, height); await Idle(200);
+            Check(Math.Abs(side.ActualWidth - chosen) < 1, "la barra laterale riprende la sua larghezza", $"{side.ActualWidth}");
+            side.Width = new GridLength(480); await Idle(200); Check(OneRow(), "allargandola, cede prima del testo", $"{side.ActualWidth}, barra {bar.ActualHeight}"); Shot("lato-largo");
+            side.Width = new GridLength(chosen); await Idle(200);
         });
 
         await Group("finestra a schermo intero", async () =>
@@ -425,8 +473,8 @@ static class UiTests
             await Click(Bar("Grassetto")); Check(Cell(0, 0).Text == "**Nome**", "grassetto in una cella", Text);
             Check(Cell(0, 0).TextArea.TextView.VisualLines[0].Elements.Count(e => e.GetType().Name == "HiddenElement") == 2, "senza simboli visibili nella cella");
             await Key(System.Windows.Input.Key.End); await Type("!"); Check(Cell(0, 0).Text == "**Nome**!", "Fine esce dal grassetto", Cell(0, 0).Text);
-            await Key(System.Windows.Input.Key.Escape); await Click(Bar("Vista")); await Click(Menu("Markdown"));
-            Check(!All<TableView>(ed).Any(), "vista Markdown"); await Click(Bar("Vista")); await Click(Menu("Formattata"));
+            await Key(System.Windows.Input.Key.Escape); await Click(Bar("Markdown"));
+            Check(!All<TableView>(ed).Any(), "vista Markdown"); Shot("vista"); await Click(Bar("Markdown"));
             Check(All<TableView>(ed).Any(), "vista formattata");
         });
 

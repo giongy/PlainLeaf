@@ -42,6 +42,7 @@ public partial class MainWindow : Window
         Editor.TextChanged += (_, _) => EditorHint.Visibility = Editor.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
         Format.Attach(Editor);
         Paper.Attach(Editor);
+        ((FrameworkElement)Content).SizeChanged += (_, _) => KeepRoom();
         Editor.NoteLink += FollowLink;
         TitleBox.GotKeyboardFocus += (_, _) => _renaming = _note == null ? null : (_note, _note.Title);
         TitleBox.LostKeyboardFocus += (_, _) => UpdateLinks();
@@ -68,10 +69,18 @@ public partial class MainWindow : Window
         Hide();
     }
 
+    /// <summary>The toolbar always stays on one row: when the window gets narrow the side panel gives way first, then the window stops.</summary>
+    void KeepRoom()
+    {
+        double inside = ((FrameworkElement)Content).ActualWidth, need = Format.Smallest + Format.Margin.Left + Format.Margin.Right;
+        if (WindowState == WindowState.Normal) MinWidth = Math.Ceiling(SideCol.MinWidth + need + ActualWidth - inside);
+        SideCol.MaxWidth = Math.Clamp(inside - need, SideCol.MinWidth, 500);
+    }
+
     public void RememberState()
     {
         var r = RestoreBounds;
-        if (!r.IsEmpty) App.Settings.Window = [r.X, r.Y, r.Width, r.Height, SideCol.ActualWidth];
+        if (!r.IsEmpty) App.Settings.Window = [r.X, r.Y, r.Width, r.Height, SideCol.Width.Value]; // the width chosen, also while a narrow window takes some of it
         if (_note != null) { App.Settings.LastNote = _note.Title; App.Settings.LastFolder = Book.FolderOf(_note)?.Name ?? ""; }
     }
 

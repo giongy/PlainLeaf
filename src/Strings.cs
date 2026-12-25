@@ -150,9 +150,7 @@ public static class L
         ["File delle note non trovato: non posso salvare"] = ["Notes file not found: cannot save", "Fichier des notes introuvable : enregistrement impossible", "No se encuentra el archivo de notas: no se puede guardar"],
 
         // ---- formatting
-        ["Vista"] = ["View", "Affichage", "Vista"],
-        ["Formattata o Markdown"] = ["Formatted or Markdown", "Mise en forme ou Markdown", "Con formato o Markdown"],
-        ["Formattata"] = ["Formatted", "Mise en forme", "Con formato"],
+        ["Mostra il testo Markdown, con tutti i suoi segni"] = ["Shows the plain Markdown, with all its signs", "Affiche le texte Markdown, avec tous ses signes", "Muestra el texto Markdown, con todos sus signos"],
         ["Titolo"] = ["Heading", "Titre", "Título"],
         ["Titolo {0}"] = ["Heading {0}", "Titre {0}", "Título {0}"],
         ["Titolo o testo normale"] = ["Heading or plain text", "Titre ou texte normal", "Título o texto normal"],
@@ -227,6 +225,9 @@ public static class L
         ["+ colonna"] = ["+ column", "+ colonne", "+ columna"],
         ["− riga"] = ["− row", "− ligne", "− fila"],
         ["− colonna"] = ["− column", "− colonne", "− columna"],
+        ["In una tabella non si può: Markdown ammette solo grassetto, colori e simili"] = ["Not available in a table: Markdown only allows bold, colours and the like", "Impossible dans un tableau : Markdown n'admet que gras, couleurs et similaires", "No disponible en una tabla: Markdown solo admite negrita, colores y similares"],
+        ["Seleziona tutto"] = ["Select all", "Tout sélectionner", "Seleccionar todo"],
+        ["Tutte le celle (Ctrl+A due volte). Per alcune, trascina il mouse"] = ["All the cells (Ctrl+A twice). For some of them, drag the mouse", "Toutes les cellules (Ctrl+A deux fois). Pour quelques-unes, faites glisser la souris", "Todas las celdas (Ctrl+A dos veces). Para algunas, arrastra el ratón"],
         ["Elimina tabella"] = ["Delete table", "Supprimer le tableau", "Eliminar tabla"],
         ["Aggiunge una riga sotto quella attiva"] = ["Adds a row below the current one", "Ajoute une ligne sous la ligne active", "Añade una fila debajo de la actual"],
         ["Aggiunge una colonna a destra di quella attiva"] = ["Adds a column to the right of the current one", "Ajoute une colonne à droite de la colonne active", "Añade una columna a la derecha de la actual"],

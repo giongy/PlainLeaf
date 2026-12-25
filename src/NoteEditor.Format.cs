@@ -22,6 +22,7 @@ public sealed partial class NoteEditor
             Rescan();
             SkipHeadSign();
             TextArea.TextView.Redraw();
+            StateChanged?.Invoke();
         }
     }
 
@@ -138,6 +139,7 @@ public sealed partial class NoteEditor
     public void ClearHighlight()
     {
         if (FocusedCell is { } cell) { cell.ClearHighlight(); return; }
+        if (Table?.Share(c => c.ClearHighlight()) == true) return;
         int from = SelectionStart, to = from + SelectionLength, reach = from == to ? 1 : 0;
         using (Document.RunUpdate())
             for (var l = Document.GetLineByOffset(to); l != null && l.EndOffset >= from; l = l.PreviousLine)
@@ -235,10 +237,14 @@ public sealed partial class NoteEditor
         Select(at + fence.Length + 1, text.Length);
     }
 
+    /// <summary>Every line has this mark from its first letter to the last.</summary>
+    public bool IsAll(string mark) => Lines(Text).All(l => l.Trim() == "" || Spans(l).Exists(x => x.Mark == mark && x.Start <= l.Length - l.TrimStart().Length && l.TrimEnd().Length <= x.End));
+
     /// <summary>Bold, italic and the like, on or off. With repaint, a highlighted text takes the colour in use.</summary>
     public void Wrap(string mark, bool repaint = false)
     {
         if (FocusedCell is { } cell) { cell.Wrap(mark, repaint); return; }
+        if (Table?.Share(c => c.Wrap(mark, repaint), repaint ? null : mark) == true) return;
         string dot = mark == "==" ? App.Settings?.Marker ?? "" : "";
         TrimHeadSign();
         int start = SelectionStart, end = start + SelectionLength;
@@ -339,6 +345,7 @@ public sealed partial class NoteEditor
     public void ClearFormatting()
     {
         if (FocusedCell is { } cell) { cell.ClearFormatting(); return; }
+        if (Table?.Share(c => c.ClearFormatting()) == true) return;
         int start = SelectionStart, end = start + SelectionLength;
         DocumentLine first = Document.GetLineByOffset(start), last = Document.GetLineByOffset(end);
         bool part = start != end && first == last && end - start < first.Length;

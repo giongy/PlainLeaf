@@ -13,6 +13,7 @@ public sealed partial class TableView : StackPanel
     readonly List<string> _aligns = [];
     readonly List<List<Cell>> _cells = [];
     readonly Grid _grid = new();
+    readonly WrapPanel _bar;
     int _row, _col;
 
     public string Markdown { get; private set; } = "";
@@ -37,7 +38,7 @@ public sealed partial class TableView : StackPanel
     public double Available
     {
         get => _available;
-        set { if (Math.Abs(_available - value) > .5) { _available = value; Fit(); } }
+        set { if (Math.Abs(_available - value) > .5) { _available = _bar.MaxWidth = value; Fit(); } }
     }
 
     public TableView(string markdown)
@@ -45,19 +46,19 @@ public sealed partial class TableView : StackPanel
         Margin = new Thickness(0, 6, 0, 2);
         HorizontalAlignment = HorizontalAlignment.Left;
         Cursor = Cursors.Arrow;
-        var bar = new StackPanel { Orientation = Orientation.Horizontal, Opacity = 0, Margin = new Thickness(0, 3, 0, 0) };
+        _bar = new WrapPanel { MaxWidth = _available, Opacity = 0, Margin = new Thickness(0, 3, 0, 0) };
         void Button(string text, string tip, Action act)
         {
             var b = new TextBlock { Text = text, ToolTip = tip, FontSize = 12, Padding = new Thickness(6, 2, 6, 2), Cursor = Cursors.Hand, Background = Brushes.Transparent }.Ink("Dim");
             b.MouseEnter += (_, _) => b.Ink("Accent");
             b.MouseLeave += (_, _) => b.Ink("Dim");
             b.MouseLeftButtonDown += (_, e) => { e.Handled = true; act(); };
-            bar.Children.Add(b);
+            _bar.Children.Add(b);
         }
         void Align(string glyph, string tip, string align)
         {
             Button(glyph, tip, () => SetAlign(align));
-            var b = (TextBlock)bar.Children[^1];
+            var b = (TextBlock)_bar.Children[^1];
             (b.FontFamily, b.FontSize, b.VerticalAlignment) = (Ui.Icons, 13, VerticalAlignment.Center);
             b.Named(tip);
         }
@@ -68,8 +69,9 @@ public sealed partial class TableView : StackPanel
         Align("\uE8E4", L.T("Allinea la colonna a sinistra"), "---");
         Align("\uE8E3", L.T("Centra la colonna"), ":-:");
         Align("\uE8E2", L.T("Allinea la colonna a destra"), "--:");
+        Button(L.T("Seleziona tutto"), L.T("Tutte le celle (Ctrl+A due volte). Per alcune, trascina il mouse"), PickAll);
         Button(L.T("Elimina tabella"), L.T("Ctrl+Z nel testo per annullare"), () => Deleted?.Invoke(this));
-        void ShowBar() => bar.Opacity = IsMouseOver || IsKeyboardFocusWithin ? 1 : 0;
+        void ShowBar() => _bar.Opacity = IsMouseOver || IsKeyboardFocusWithin ? 1 : 0;
         MouseEnter += (_, _) => ShowBar();
         MouseLeave += (_, _) => ShowBar();
         IsKeyboardFocusWithinChanged += (_, _) => ShowBar();
@@ -77,8 +79,9 @@ public sealed partial class TableView : StackPanel
         MouseLeftButtonDown += (_, e) => e.Handled = true;
         KeyDown += (_, e) => e.Handled |= IsCommand(e.Key);
         TextInput += (_, e) => e.Handled = true;
+        WatchPicking();
         Children.Add(_grid);
-        Children.Add(bar);
+        Children.Add(_bar);
         Load(markdown);
     }
 
@@ -117,12 +120,19 @@ public sealed partial class TableView : StackPanel
 
     Cell NewCell(string text)
     {
-        var box = new NoteEditor(cell: true) { Margin = new Thickness(7, 5, 4, 5), Highlight = _highlight };
+        var box = new NoteEditor(cell: true) { Margin = new Thickness(7, 5, 4, 5), Highlight = _highlight, Table = this };
         var frame = new Border { Cursor = Cursors.IBeam, Child = box };
         frame.SetResourceReference(Border.BorderBrushProperty, "Line");
         var cell = new Cell { Box = box, Frame = frame };
         box.SetText(text);
-        box.UserEdited += () => { cell.Width = 0; _rows[cell.Row][cell.Col] = box.Text; Fit(); Commit(); };
+        box.UserEdited += () =>
+        {
+            cell.Width = 0;
+            _rows[cell.Row][cell.Col] = box.Text;
+            if (_sharing) return;
+            Fit();
+            Commit();
+        };
         box.TextArea.GotKeyboardFocus += (_, _) => { (_row, _col) = (cell.Row, cell.Col); CellStateChanged?.Invoke(); };
         box.TextArea.LostKeyboardFocus += (_, e) =>
         {
@@ -155,7 +165,12 @@ public sealed partial class TableView : StackPanel
             {
                 string text = _rows[r][c].Replace("<br>", "\n");
                 if (c == _cells[r].Count) _cells[r].Add(NewCell(text));
-                else if (_cells[r][c] is var cell && cell.Box.Text != text) { cell.Box.UpdateText(text); cell.Width = 0; }
+                else if (_cells[r][c] is var cell && cell.Box.Text != text) 
+                {
+                    cell.Box.UpdateText(text);
+                    cell.Box.Document.UndoStack.ClearAll(); // changed from outside: nothing to undo in the cell
+                    cell.Width = 0;
+                }
             }
         }
         Arrange();
@@ -180,6 +195,7 @@ public sealed partial class TableView : StackPanel
         while (rows.Count > _rows.Count) rows.RemoveAt(rows.Count - 1);
         while (cols.Count < _aligns.Count) cols.Add(new ColumnDefinition());
         while (cols.Count > _aligns.Count) cols.RemoveAt(cols.Count - 1);
+        if (Area.Bottom >= _rows.Count || Area.Right >= _aligns.Count) _pick = null;
         int at = 0;
         for (int r = 0; r < _rows.Count; r++)
             for (int c = 0; c < _aligns.Count; c++, at++)
@@ -189,7 +205,7 @@ public sealed partial class TableView : StackPanel
                 Grid.SetColumn(frame, c);
                 if (frame.Parent == null) _grid.Children.Insert(at, frame); // in reading order
                 frame.BorderThickness = new Thickness(c == 0 ? 1 : 0, r == 0 ? 1 : 0, 1, 1);
-                if (r == 0) frame.SetResourceReference(Border.BackgroundProperty, "CodeBg"); else frame.Background = Brushes.Transparent;
+                Dress(_cells[r][c]);
                 var (left, right, top, bottom) = (c == 0, c == _aligns.Count - 1, r == 0, r == _rows.Count - 1);
                 double Round(bool corner) => corner ? Ui.Corner.TopLeft : 0;
                 frame.CornerRadius = new CornerRadius(Round(top && left), Round(top && right), Round(bottom && right), Round(bottom && left));
@@ -260,6 +276,7 @@ public sealed partial class TableView : StackPanel
 
     public void FocusCell(int row, int col)
     {
+        Unpick();
         var b = _cells[row][col].Box;
         if (!b.TextArea.Focus()) Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, () => b.TextArea.Focus());
         b.SelectAll();
@@ -303,10 +320,10 @@ public sealed partial class TableView : StackPanel
         FocusCell(row + rows.Count - 1, cols - 1);
     }
 
-    /// <summary>Alignment of the column with the active cell.</summary>
+    /// <summary>Alignment of the column with the active cell, or of the chosen ones.</summary>
     void SetAlign(string align)
     {
-        _aligns[_col] = align;
+        for (int c = Area.Left; c <= Area.Right; c++) _aligns[c] = align;
         Arrange();
         Commit();
         FocusCell(_row, _col);
@@ -314,9 +331,14 @@ public sealed partial class TableView : StackPanel
 
     void RemoveRow()
     {
-        if (_row == 0) return; // Markdown tables always have a header
-        _rows.RemoveAt(_row);
-        DropRow(_row);
+        int first = Math.Max(Area.Top, 1), last = Area.Bottom; // Markdown tables always have a header
+        if (last < first) return;
+        for (int r = last; r >= first; r--)
+        {
+            _rows.RemoveAt(r);
+            DropRow(r);
+        }
+        Unpick();
         Arrange();
         Commit();
         FocusCell(_row, _col);
@@ -324,10 +346,15 @@ public sealed partial class TableView : StackPanel
 
     void RemoveColumn()
     {
-        if (_aligns.Count == 1) { Deleted?.Invoke(this); return; }
-        _aligns.RemoveAt(_col);
-        foreach (var r in _rows) r.RemoveAt(_col);
-        DropColumn(_col);
+        var (_, first, _, last) = Area;
+        if (last - first + 1 == _aligns.Count) { Deleted?.Invoke(this); return; }
+        for (int c = last; c >= first; c--)
+        {
+            _aligns.RemoveAt(c);
+            foreach (var r in _rows) r.RemoveAt(c);
+            DropColumn(c);
+        }
+        Unpick();
         Arrange();
         Commit();
         FocusCell(_row, _col);
@@ -335,6 +362,7 @@ public sealed partial class TableView : StackPanel
 
     void Commit()
     {
+        _shared = null;
         Markdown = Md.Table(_rows, _aligns);
         Edited?.Invoke(this);
     }

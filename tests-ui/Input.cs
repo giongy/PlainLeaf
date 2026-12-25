@@ -134,6 +134,7 @@ static class Input
             // Press the real key, as a keyboard does: injecting the character directly hides bugs in KeyDown handling.
             short k = VkKeyScan(c);
             int shift = k >> 8;
+            if (char.IsAsciiLetter(c) && Keyboard.IsKeyToggled(System.Windows.Input.Key.CapsLock)) shift ^= 1; // left on by who uses this PC
             if (k == -1 || shift > 7) Send(Keyb(0, c, 4), Keyb(0, c, 4 | 2));
             else
             {

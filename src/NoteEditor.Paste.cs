@@ -79,6 +79,9 @@ public sealed partial class NoteEditor
         return true;
     }
 
+    /// <summary>Cells copied from a table: the Markdown of a table of their own.</summary>
+    public const string TableFormat = "PlainLeaf.Table";
+
     static IDataObject? ClipboardData()
     {
         try { return Clipboard.GetDataObject(); }
@@ -106,6 +109,12 @@ public sealed partial class NoteEditor
         string? html, text;
         try
         {
+            if (data.GetData(TableFormat) is string table)
+            {
+                if (_cell) GridPasted?.Invoke(Lines(table).Where((_, i) => i != 1).Select(SplitRow).ToList()); // the second is the one of the dashes
+                else InsertMarkdown(table);
+                return true;
+            }
             if (data.GetDataPresent(OwnFormat)) return false;
             html = data.GetData(DataFormats.Html) as string;
             text = data.GetData(DataFormats.UnicodeText) as string;

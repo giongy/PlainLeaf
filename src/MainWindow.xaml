@@ -1,5 +1,5 @@
 <Window x:Class="PlainLeaf.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:l="clr-namespace:PlainLeaf"
-        Title="PlainLeaf" Width="1000" Height="680" MinWidth="560" MinHeight="360" WindowStartupLocation="CenterScreen"
+        Title="PlainLeaf" Width="1000" Height="680" MinWidth="560" MinHeight="420" WindowStartupLocation="CenterScreen"
         Background="{DynamicResource Bg}" Foreground="{DynamicResource Fg}">
   <Window.Resources>
     <Style x:Key="Tool" TargetType="Button">
@@ -97,7 +97,7 @@
                 ToolTip="{l:T 'Aiuto'}" AutomationProperties.Name="{l:T 'Aiuto'}">
           <Button.Template>
             <ControlTemplate TargetType="Button">
-              <Border x:Name="b" Background="{DynamicResource Accent}" CornerRadius="19">
+              <Border x:Name="b" Background="{DynamicResource Accent}" CornerRadius="8">
                 <TextBlock Text="?" FontSize="19" FontWeight="Bold" Foreground="{DynamicResource Bg}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
               </Border>
               <ControlTemplate.Triggers>

@@ -36,6 +36,8 @@ public sealed partial class NoteEditor : TextEditor
 
     /// <summary>True inside a table: one paragraph, with inline formatting only.</summary>
     readonly bool _cell;
+    /// <summary>The table of a cell.</summary>
+    public TableView? Table { get; init; }
 
     static ControlTemplate? _cellTemplate;
     /// <summary>No ScrollViewer: a cell grows with its text and lets the mouse wheel scroll the note.</summary>
@@ -61,6 +63,7 @@ public sealed partial class NoteEditor : TextEditor
         if (cell)
         {
             SetValue(CellContentProperty, TextArea);
+            Options.EnableTextDragDrop = false; // dragging chooses more cells
             Template = CellTemplate;
         }
         FontFamily = cell ? CellFont : TextFont;
@@ -235,6 +238,7 @@ public sealed partial class NoteEditor : TextEditor
             Document.Remove(at, block.Length);
             CaretOffset = at;
         };
+        block.View.Undo += back => { if (back) Undo(); else Redo(); };
         block.View.Leave += _ =>
         {
             // Keep an empty line after the table, or Markdown readers take the text for another row.
@@ -597,10 +601,10 @@ public sealed partial class NoteEditor : TextEditor
         void Add(string text, string key, Action act, bool needsSelection = false)
         {
             var i = menu.Add(text, key, () => { TextArea.Focus(); act(); });
-            if (needsSelection) menu.Opened += (_, _) => i.IsEnabled = SelectionLength > 0;
+            if (needsSelection) menu.Opened += (_, _) => i.IsEnabled = SelectionLength > 0 || Table is { Many: true };
         }
-        Add(L.T("Taglia"), "Ctrl+X", Cut, true);
-        Add(L.T("Copia"), "Ctrl+C", Copy, true);
+        Add(L.T("Taglia"), "Ctrl+X", () => { if (Table?.CopyPicked(cut: true) != true) Cut(); }, true);
+        Add(L.T("Copia"), "Ctrl+C", () => { if (Table?.CopyPicked(cut: false) != true) Copy(); }, true);
         Add(L.T("Incolla"), "Ctrl+V", () => { if (!PasteSmart()) Paste(); });
         Add(L.T("Incolla solo testo"), "Ctrl+Shift+V", () => { LeaveCode(); Paste(); });
         menu.Items.Add(new Separator());

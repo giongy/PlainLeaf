@@ -64,6 +64,7 @@ Il file è Markdown standard (CommonMark, più tabelle, caselle e barrato di Git
 | trascinare una cartella | su un'altra: diventa sua sottocartella; sul bordo alto: si sposta prima di quella |
 | Tab, Invio in una tabella | cella a destra, cella sotto (Shift+Invio va a capo) |
 | Tab / Shift+Tab in un elenco o in una citazione | un livello più dentro / più fuori |
+| trascinare sulle celle, o Ctrl+A due volte | sceglie più celle: formati, colori, copia, taglia e Canc valgono per tutte |
 | pulsanti sotto una tabella | righe, colonne, allineamento della colonna |
 | etichetta in alto in un blocco di codice | sceglie il linguaggio per i colori; accanto, copia il codice |
 | Ctrl+clic su un link | lo apre, anche verso un'altra nota |
@@ -75,7 +76,7 @@ Lingue: italiano, inglese, francese e spagnolo. L'app segue quella di Windows; s
 
 La X chiude l'app. Per avere le scorciatoie sempre pronte, attiva **Impostazioni → Quando chiudo la finestra, resta attivo vicino all'orologio**: allora la X nasconde soltanto, e per chiudere davvero c'è **Esci** nel clic destro sull'icona.
 
-I simboli di grassetto, corsivo, barrato, codice, evidenziato, titoli e citazioni sono sempre nascosti. Quelli di link, caselle, linee divisorie e blocchi di codice si vedono solo sulla riga in cui si scrive. Per vederli tutti: **Vista → Markdown**.
+I simboli di grassetto, corsivo, barrato, codice, evidenziato, titoli e citazioni sono sempre nascosti. Quelli di link, caselle, linee divisorie e blocchi di codice si vedono solo sulla riga in cui si scrive. Per vederli tutti: interruttore **Markdown** in alto.
 
 ## Incollare da altri programmi
 

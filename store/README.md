@@ -5,7 +5,7 @@ spagnolo e francese: c'è una scheda per lingua, ognuna con le sue schermate in 
 
 Ciò che si carica in Partner Center sta tutto in `store\upload` (fuori da git):
 
-- `PlainLeaf-<versione>.0.msix`, creato da `packaging\pack.ps1`;
+- `PlainLeaf-<versione>.0.msix`, creato da `packaging\pack.ps1`, che toglie quelli delle versioni precedenti;
 - `PlainLeaf-listing\` (CSV e immagini), creata da `store\make-listing.ps1`.
 
 Le schermate si rifanno con `dotnet run --project tests-ui -c Release -- store` (un minuto senza toccare il PC, app

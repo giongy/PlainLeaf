@@ -144,3 +144,8 @@ $msix = Join-Path $Upload "PlainLeaf-$version.msix"
 & (Join-Path $tools 'makeappx.exe') pack /d $layout /p $msix /o | Out-Null
 if ($LASTEXITCODE -ne 0) { throw 'makeappx pack failed' }
 Write-Host "Package: $msix"
+# Only now that the new one is there: the packages of the other versions are of no use any more.
+Get-ChildItem $Upload -File -Filter 'PlainLeaf-*.msix' | Where-Object { $_.Name -ne "PlainLeaf-$version.msix" } | ForEach-Object {
+    Remove-Item $_.FullName
+    Write-Host "Removed: $($_.Name)"
+}

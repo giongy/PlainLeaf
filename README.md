@@ -108,7 +108,8 @@ Copie di sicurezza (una al giorno per ogni file di note, ultime 30) in `%LOCALAP
 - In VS Code: pannello **Esegui e debug**, scegli **PlainLeaf** e premi la freccia verde. Prima chiudi l'altra copia dell'app (icona → Esci).
 - Mentre si sviluppa: **Terminale → Esegui attività → sviluppo**. Aggiorna l'app a ogni salvataggio e usa note di prova in `.dev`; `Ctrl+R` nel terminale la riavvia (serve dopo le modifiche ai `.xaml`).
 - Creare l'exe: `Ctrl+Shift+B` in VS Code, poi scegli piccola, completa o entrambe. Da terminale: `.\pubblica.ps1`
-- `dotnet run --project tests` esegue i test su formato, unione e salvataggio
+- `dotnet run --project tests` esegue i test su formato, unione e salvataggio (pochi secondi)
+- `dotnet run --project tests-ui -c Release -- veloce` prova le funzioni essenziali con mouse e tastiera veri, senza toccare il PC (circa 20 secondi). Al posto di `veloce`, parte del nome di uno o più gruppi prova solo quelli (`-- incolla tabella`); senza niente prova tutto (due minuti e mezzo), prima di una nuova versione
 - I testi dell'interfaccia stanno in `src/Strings.cs`, nelle quattro lingue: i test segnalano quelli non tradotti
 - Microsoft Store: `packaging\pack.ps1` crea il pacchetto, `store\make-listing.ps1` la scheda; tutti i passi in [store/README.md](store/README.md)
 

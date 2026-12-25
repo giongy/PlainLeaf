@@ -1,5 +1,8 @@
 // Drives the real app with real mouse and keyboard, on throw-away notes.
-// Run with: dotnet run --project tests-ui -c Release [-- group]        (do not touch the PC for about two minutes)
+// Run with: dotnet run --project tests-ui -c Release [-- veloce | group...]        (do not touch the PC meanwhile)
+//   veloce      the short round, for every day: the groups in Quick
+//   group...    the groups whose name contains one of these, for the part that has changed ("incolla" "tabella")
+//   nothing     everything, before a release
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -19,7 +22,8 @@ static class UiTests
     static TextBox title = null!, search = null!;
     static string file = "", shots = "";
     static int ok, failed;
-    static string only = ""; // optional: run just the groups whose name contains this
+    static string[] only = []; // optional: run just the groups whose name contains one of these
+    static readonly string[] Quick = ["scrittura", "tabella da tastiera", "note e cartelle", "ricerca e tag", "scorciatoie globali", "rinomina e link", "immagini", "esportazione", "chiusura"];
     static readonly bool reopen = Environment.GetEnvironmentVariable("PLAINLEAF_REOPEN") == "1"; // second start, on what the first one left
     const string Sample = "# Scuola\n\n## Gabriele\n\n#mate testo\n\n## Alessandro\n\nciao\n\n# Casa\n\n## Spesa\n\n- [ ] latte\n- [ ] pane\n\n## Bollette\n\n#urgente luce\n";
 
@@ -77,9 +81,10 @@ static class UiTests
 
     static async Task Group(string name, Func<Task> body)
     {
-        if (!name.Contains(only)) return;
+        if (only.Length > 0 && !only.Any(name.Contains)) return;
         Console.WriteLine("— " + name);
-        try { await body(); }
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        try { await body(); Console.WriteLine($"      {clock.Elapsed.TotalSeconds:0} s"); }
         catch (Interrupted) { throw; }
         catch (Exception e) { Check(false, name + ": " + e.GetType().Name + " " + e.Message, e.StackTrace?.Split('\n').FirstOrDefault(l => l.Contains("UiTests.cs"))?.Trim()); }
     }
@@ -87,7 +92,7 @@ static class UiTests
     [STAThread]
     static int Main(string[] args)
     {
-        only = args.FirstOrDefault() ?? "";
+        only = args is ["veloce"] ? Quick : args;
         string? home = Settings.TestHome;
         if (home == null) // Settings reads it once: restart with a private folder
         {
@@ -95,7 +100,7 @@ static class UiTests
             psi.Environment["PLAINLEAF_HOME"] = Directory.CreateTempSubdirectory("pl-ui").FullName;
             using var p = System.Diagnostics.Process.Start(psi)!;
             p.WaitForExit();
-            if (p.ExitCode != 0 || only != "") return p.ExitCode;
+            if (p.ExitCode != 0 || only.Length > 0) return p.ExitCode;
             psi.Environment["PLAINLEAF_REOPEN"] = "1";
             using var again = System.Diagnostics.Process.Start(psi)!;
             again.WaitForExit();
@@ -121,10 +126,11 @@ static class UiTests
             try
             {
                 await Start();
-                if (only == "store") await StoreShots.Run(app, file, Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "store", "images"));
+                if (only is ["store"]) await StoreShots.Run(app, file, Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "store", "images"));
                 else await Run();
             }
             catch (Exception e) { Check(false, "INTERROTTO: " + e.Message, e is Interrupted ? null : e.ToString()); }
+            if (ok + failed == 0 && only is not ["store"]) Check(false, "nessun gruppo con questo nome: " + string.Join(", ", only));
             Console.WriteLine($"{ok} ok, {failed} falliti");
             App.Current.Quit();
         };

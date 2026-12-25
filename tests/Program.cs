@@ -50,6 +50,7 @@ void Both(string app, string disk, string name)
 Both("vedi [[Lista spesa]] e [[Casa/Bollette]]", "vedi [Lista spesa](#lista-spesa) e [Casa/Bollette](#bollette)", "note link");
 Both("[qui](#lista-spesa) ![](immagini/a.png) [web](https://a.it)", "[qui](#lista-spesa) ![](immagini/a.png) [web](https://a.it)", "other links");
 Eq("[qui](#perché-no)", Notebook.ToFile("[[Perché no?|qui]]"), "labelled link");
+Both("==🟢a== e ==🔴b **c**==", "<mark>🟢a</mark> e <mark>🔴b **c**</mark>", "highlight colours");
 Both("==a **b** [[C]]== x == y", "<mark>a **b** [C](#c)</mark> x == y", "highlight");
 Both("`[[x]] ==y==` e `` ==z== ``", "`[[x]] ==y==` e `` ==z== ``", "inline code untouched");
 Both("```\n[[x]]\n==y==  \nz\n```", "```\n[[x]]\n==y==  \nz\n```", "code block untouched");
@@ -286,6 +287,7 @@ Page("> ## T\n> - a\n>> dentro\n> 1. b", "<blockquote>\n<h4 id=\"n1-t\">T</h4>\n
 Page("# Mio **titolo**\n[vai](#mio-titolo) \\*no\\* <https://a.it> [**x** `y`](https://a.it \"t\") [https://a.it](https://a.it)", "<h3 id=\"n1-mio-titolo\">Mio <strong>titolo</strong></h3>\n<p><a href=\"#n1-mio-titolo\">vai</a> *no* <a href=\"https://a.it\">https://a.it</a> <a href=\"https://a.it\"><strong>x</strong> <code>y</code></a> <a href=\"https://a.it\">https://a.it</a></p>", "links to headings, escapes");
 Page("A | B\n--- | ---\n1 | 2", "<table>\n<thead>\n<tr><th>A</th><th>B</th></tr>\n</thead>\n<tbody>\n<tr><td>1</td><td>2</td></tr>\n</tbody>\n</table>", "table without side bars");
 Eq(true, WebNote(new string('>', 20000) + " x").Contains("x"), "export, a line of quote signs only");
+Page("==🟢a== ==🟡b== ==🟠c== ==🔵==", "<p><mark class=\"MarkGreen\">a</mark> <mark>b</mark> <mark>&#128992;c</mark> <mark>&#128309;</mark></p>", "highlight colours");
 Page("```\naperto", "<pre><code>aperto</code></pre>", "code never closed");
 Page("<script>alert(1)</script> <b onclick=\"x\">", "<p>&lt;script&gt;alert(1)&lt;/script&gt; &lt;b onclick=&quot;x&quot;&gt;</p>", "HTML in a note is only text");
 Page("[a](https://a.it?x=1&y) [b](javascript:alert(1)) vai su https://b.it/c. e [[manca]]", "<p><a href=\"https://a.it?x=1&amp;y\">a</a> b vai su <a href=\"https://b.it/c\">https://b.it/c</a>. e manca</p>", "links");

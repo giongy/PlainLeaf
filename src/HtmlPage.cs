@@ -234,7 +234,8 @@ public sealed partial class HtmlPage
             else
             {
                 string tag = m.Groups["b"].Success ? "strong" : m.Groups["s"].Success ? "del" : m.Groups["h"].Success ? "mark" : "em";
-                sb.Append($"<{tag}>{Inline(Markdown.InnerText(m).Value)}</{tag}>");
+                string colour = Markdown.MarkKey(m.Groups["hc"].Value) is var key && key != "Mark" ? $" class=\"{key}\"" : "";
+                sb.Append($"<{tag}{colour}>{Inline(Markdown.InnerText(m).Value)}</{tag}>");
             }
         }
         return sb.Append(Text(s[at..])).ToString();
@@ -263,8 +264,8 @@ public sealed partial class HtmlPage
     }
 
     const string Css = """
-        :root { color-scheme: light dark; --bg: #fefdfc; --side: #f4efea; --fg: #26211c; --dim: #665f58; --accent: #b64e00; --line: #d3cfc8; --code: #f4efea; --mark: #fff08a; --link: #005fb8; --str: #4f7a28; --kw: #8a4b9e; --num: #b3541e; }
-        @media (prefers-color-scheme: dark) { :root { --bg: #23211f; --side: #191715; --fg: #edebe7; --dim: #b1ada8; --accent: #fd8204; --line: #504c48; --code: #2d2b28; --mark: #6b6220; --link: #60cdff; --str: #a3be8c; --kw: #b48ead; --num: #d08770; } }
+        :root { color-scheme: light dark; --bg: #fefdfc; --side: #f4efea; --fg: #26211c; --dim: #665f58; --accent: #b64e00; --line: #d3cfc8; --code: #f4efea; --mark: #fff08a; --green: #c9efb4; --blue: #bfe3ff; --pink: #ffc9d6; --violet: #e2d0ff; --link: #005fb8; --str: #4f7a28; --kw: #8a4b9e; --num: #b3541e; }
+        @media (prefers-color-scheme: dark) { :root { --bg: #23211f; --side: #191715; --fg: #edebe7; --dim: #b1ada8; --accent: #fd8204; --line: #504c48; --code: #2d2b28; --mark: #6b6220; --green: #35602b; --blue: #1f5277; --pink: #7a3148; --violet: #573c82; --link: #60cdff; --str: #a3be8c; --kw: #b48ead; --num: #d08770; } }
         * { box-sizing: border-box; }
         body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.55 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; overflow-wrap: anywhere; }
         nav { background: var(--side); padding: 24px; }
@@ -293,6 +294,7 @@ public sealed partial class HtmlPage
         blockquote > :last-child { margin-bottom: 0; }
         .Dim { color: var(--dim); } .Str { color: var(--str); } .Kw { color: var(--kw); } .Num { color: var(--num); }
         mark { background: var(--mark); color: inherit; border-radius: 3px; padding: 0 2px; }
+        .MarkGreen { background: var(--green); } .MarkBlue { background: var(--blue); } .MarkPink { background: var(--pink); } .MarkViolet { background: var(--violet); }
         code { font: 14px "Cascadia Mono", Consolas, monospace; background: var(--code); border-radius: 3px; padding: 1px 4px; }
         pre { background: var(--code); border-radius: 6px; padding: 12px 14px; margin: 0 0 12px; white-space: pre-wrap; }
         pre code { padding: 0; background: none; }
@@ -310,7 +312,7 @@ public sealed partial class HtmlPage
         }
         @page { size: A4; margin: 18mm 16mm 20mm; @bottom-center { content: counter(page); font: 9pt "Segoe UI", sans-serif; color: #665f58; } }
         @media print {
-          :root { color-scheme: light; --bg: #fff; --side: #fff; --fg: #26211c; --dim: #665f58; --accent: #b64e00; --line: #d3cfc8; --code: #f4efea; --mark: #fff08a; --link: #005fb8; --str: #4f7a28; --kw: #8a4b9e; --num: #b3541e; }
+          :root { color-scheme: light; --bg: #fff; --side: #fff; --fg: #26211c; --dim: #665f58; --accent: #b64e00; --line: #d3cfc8; --code: #f4efea; --mark: #fff08a; --green: #c9efb4; --blue: #bfe3ff; --pink: #ffc9d6; --violet: #e2d0ff; --link: #005fb8; --str: #4f7a28; --kw: #8a4b9e; --num: #b3541e; }
           * { print-color-adjust: exact; }
           body { font-size: 11pt; }
           nav { padding: 0; break-after: page; }

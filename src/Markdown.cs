@@ -23,13 +23,19 @@ public static partial class Markdown
     internal static partial Regex ImageRx();
     // A "\" is a sign only before one of these characters, and never inside a Windows path such as C:\_old\x or \\pc\x.
     // The address of a link may have pairs of brackets and a title after it.
-    [GeneratedRegex(@"(?<!(?:\b[A-Za-z]:|%\w+%|(?:^|\s)\.{1,2}|\\\\)(?:\\\S*)?|\\)\\(?<e>[*_`#\[\](){}<>+!~=|-])(?!\S*\\[A-Za-z0-9])|(?<=^\s*\d{1,9})\\(?<e>[.)])|<(?<al>https?://[^\s<>]+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+)>|(?<c>`+)(?<ct>.+?)\k<c>(?!`)|(?<b>\*\*|__)(?=\S)(?<bt>.+?)\k<b>(?!(?<=\*)\*|(?<=_)_)|(?<s>~~)(?=\S)(?<st>.+?)~~|(?<h>==)(?=[^\s=])(?<ht>.+?)==|!\[[^\]]*\]\((?<img>[^)\s]+)(?:\s+""[^""]*"")?\s*\)|\[\[(?<w>[^\]\[|]+)(?:\|(?<wt>[^\]\[]+))?\]\]|(?<![\w*])(?<i>\*)(?=[^\s*])(?<it>[^*]+?)(?<=\S)\*(?!\*)|(?<![\w_])(?<i>_)(?=[^\s_])(?<it>[^_]+?)(?<=\S)_(?!\w)|\[(?<lt>(?:!\[[^\]]*\]\([^)]*\)|\[[^\[\]]*\]|[^\[\]])+)\]\((?=[^)\s])(?<u><[^<>]*>|[^\s()<>]*(?:\([^\s()]*\)[^\s()<>]*)*)(?:\s+(?:""[^""]*""|'[^']*'))?\s*\)|(?<![\w#&/\[(\\])(?<tag>#\p{L}[\w-]*)")]
+    [GeneratedRegex(@"(?<!(?:\b[A-Za-z]:|%\w+%|(?:^|\s)\.{1,2}|\\\\)(?:\\\S*)?|\\)\\(?<e>[*_`#\[\](){}<>+!~=|-])(?!\S*\\[A-Za-z0-9])|(?<=^\s*\d{1,9})\\(?<e>[.)])|<(?<al>https?://[^\s<>]+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+)>|(?<c>`+)(?<ct>.+?)\k<c>(?!`)|(?<b>\*\*|__)(?=\S)(?<bt>.+?)\k<b>(?!(?<=\*)\*|(?<=_)_)|(?<s>~~)(?=\S)(?<st>.+?)~~|(?<h>==)(?=[^\s=])(?<hc>🟢|🔵|🔴|🟣|🟡)?(?<ht>.+?)==|!\[[^\]]*\]\((?<img>[^)\s]+)(?:\s+""[^""]*"")?\s*\)|\[\[(?<w>[^\]\[|]+)(?:\|(?<wt>[^\]\[]+))?\]\]|(?<![\w*])(?<i>\*)(?=[^\s*])(?<it>[^*]+?)(?<=\S)\*(?!\*)|(?<![\w_])(?<i>_)(?=[^\s_])(?<it>[^_]+?)(?<=\S)_(?!\w)|\[(?<lt>(?:!\[[^\]]*\]\([^)]*\)|\[[^\[\]]*\]|[^\[\]])+)\]\((?=[^)\s])(?<u><[^<>]*>|[^\s()<>]*(?:\([^\s()]*\)[^\s()<>]*)*)(?:\s+(?:""[^""]*""|'[^']*'))?\s*\)|(?<![\w#&/\[(\\])(?<tag>#\p{L}[\w-]*)")]
     internal static partial Regex InlineRx();
     [GeneratedRegex(@"^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$")]
     private static partial Regex DelimiterRx();
 
     /// <summary>The text between the marks of a bold, italic, struck or highlighted match of InlineRx.</summary>
     internal static Group InnerText(Match m) => new[] { "bt", "st", "ht", "it" }.Select(n => m.Groups[n]).First(g => g.Success);
+
+    /// <summary>The colours of the highlighter: the dot written after "==", as the app Bear does and the name in the theme. Yellow needs no dot.</summary>
+    internal static readonly (string Dot, string Key)[] Markers = [("", "Mark"), ("🟢", "MarkGreen"), ("🔵", "MarkBlue"), ("🔴", "MarkPink"), ("🟣", "MarkViolet")];
+
+    /// <summary>The colour of a highlighted match of InlineRx, by its name in the theme.</summary>
+    internal static string MarkKey(string dot) => Array.Find(Markers, m => m.Dot == dot).Key ?? "Mark";
 
     /// <summary>The address of a link found by InlineRx.</summary>
     internal static string Address(Match m) => m.Groups["al"] is { Success: true } a ? (a.Value.Contains("://") ? "" : "mailto:") + a.Value : m.Groups["u"].Value.Trim('<', '>').Replace(" ", "%20");

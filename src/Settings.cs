@@ -13,6 +13,8 @@ public class Settings
     public string Theme { get; set; } = "auto";
     /// <summary>Lines on the sheet of the theme "carta".</summary>
     public bool Ruled { get; set; } = true;
+    /// <summary>Last colour of the highlighter: one of the dots of Markdown.Markers.</summary>
+    public string Marker { get; set; } = "";
     /// <summary>"auto" or one of L.Codes.</summary>
     public string Language { get; set; } = "auto";
     public string QuickKey { get; set; } = "Ctrl+Alt+N";

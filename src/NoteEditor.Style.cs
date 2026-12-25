@@ -28,7 +28,7 @@ public sealed partial class NoteEditor
     }
 
     // The background of some words is drawn by Backdrop, no taller than the letters. Until then an invisible brush tells which one it is.
-    static readonly Dictionary<Brush, string> Bands = new[] { "Mark", "Hit", "CodeBg" }.ToDictionary(_ => (Brush)new SolidColorBrush(Colors.Transparent));
+    static readonly Dictionary<Brush, string> Bands = Markers.Select(m => m.Key).Concat(["Hit", "CodeBg"]).ToDictionary(_ => (Brush)new SolidColorBrush(Colors.Transparent));
     static Brush Band(string key) => Bands.First(b => b.Value == key).Key;
 
     /// <summary>What is behind the text: code blocks, dividers, the bars of the quotes, highlighted words.</summary>
@@ -85,7 +85,7 @@ public sealed partial class NoteEditor
                     double width = Math.Min(r.Right, row.Width) - r.Left; // where the text goes on below, the segment would reach the edge
                     if (width < 1) continue;
                     var band = new Rect(r.Left - 1.5, baseline - size * .98, width + 3, size * 1.3);
-                    if (key == "Mark" && Theme.Paper) dc.DrawGeometry(Theme.Get(key), null, Stroke(band));
+                    if (Theme.Paper && key.StartsWith("Mark", StringComparison.Ordinal)) dc.DrawGeometry(Theme.Get(key), null, Stroke(band));
                     else dc.DrawRoundedRectangle(Theme.Get(key), null, band, 4, 4);
                 }
             }
@@ -217,9 +217,11 @@ public sealed partial class NoteEditor
                     var inner = InnerText(m);
                     if (m.Groups["b"].Success) Paint(from + inner.Index, inner.Length, weight: FontWeights.Bold);
                     else if (m.Groups["s"].Success) Paint(from + inner.Index, inner.Length, "Dim", deco: TextDecorations.Strikethrough);
-                    else if (m.Groups["h"].Success) Paint(from + inner.Index, inner.Length, background: "Mark");
+                    else if (m.Groups["h"].Success) Paint(from + inner.Index, inner.Length, background: MarkKey(m.Groups["hc"].Value));
                     else Paint(from + inner.Index, inner.Length, italic: true);
-                    Marks(inner.Index - m.Index);
+                    Paint(at, inner.Index - m.Index, "Dim");
+                    Paint(from + inner.Index + inner.Length, m.Index + m.Length - inner.Index - inner.Length, "Dim");
+                    if (m.Groups["hc"].Success) Paint(from + m.Groups["hc"].Index, m.Groups["hc"].Length, background: MarkKey(m.Groups["hc"].Value)); // seen in the Markdown view
                     Inline(s, from + inner.Index, inner.Length);
                 }
             }

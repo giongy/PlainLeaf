@@ -605,6 +605,10 @@ public sealed partial class NoteEditor : TextEditor
         Add(L.T("Incolla solo testo"), "Ctrl+Shift+V", () => { LeaveCode(); Paste(); });
         menu.Items.Add(new Separator());
         Add(L.T("Evidenzia"), "Ctrl+H", () => Wrap("=="), true);
+        var colours = new MenuItem { Header = L.T("Colore dell'evidenziatore") };
+        colours.SubmenuOpened += (_, _) => { colours.Items.Clear(); AddMarkers(colours); }; // in the colours of the theme in use
+        AddMarkers(colours);
+        menu.Items.Add(colours);
         Add(L.T("Grassetto"), "Ctrl+B", () => Wrap("**"), true);
         Add(L.T("Corsivo"), "Ctrl+I", () => Wrap("*"), true);
         Add(L.T("Barrato"), "", () => Wrap("~~"), true);

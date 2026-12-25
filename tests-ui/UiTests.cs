@@ -430,6 +430,35 @@ static class UiTests
             Check(All<TableView>(ed).Any(), "vista formattata");
         });
 
+        await Group("colori evidenziatore", async () =>
+        {
+            FrameworkElement Tool(string name) => All<Border>((FormatBar)w.FindName("Format")).First(b => System.Windows.Automation.AutomationProperties.GetName(b) == name);
+            async Task Pick(int down) // from the arrow next to the highlighter
+            {
+                await Click(Tool("Colore dell'evidenziatore"));
+                for (int i = 0; i < down; i++) await Key(System.Windows.Input.Key.Down);
+                await Key(System.Windows.Input.Key.Enter); await Idle(100);
+            }
+            const ModifierKeys Ctrl = ModifierKeys.Control;
+            await Fresh("uno due tre"); ed.Select(4, 3); await Pick(2);
+            Check(Text == "uno ==🟢due== tre", "verde dal menu", Text);
+            await Type("X"); Check(Text == "uno ==🟢X== tre", "si scrive nel colore", Text);
+            await Fresh("alfa beta"); ed.Select(5, 4); await Key(System.Windows.Input.Key.H, Ctrl);
+            Check(Text == "alfa ==🟢beta==", "Ctrl+H ricorda il colore", Text);
+            await Key(System.Windows.Input.Key.H, Ctrl); Check(Text == "alfa beta", "e lo toglie", Text);
+            await Fresh("==uno due tre=="); ed.Select(6, 3); await Pick(4);
+            Check(Text == "==uno== ==🔴due== ==tre==", "altro colore a una sola parola", Text);
+            ed.CaretOffset = Text.IndexOf("ue=="); await Pick(5); Check(Text == "==uno== ==🟣due== ==tre==", "cursore dentro: cambia tutto il pezzo", Text);
+            Shot("evidenziatori");
+            ed.SelectAll(); await Pick(3); Check(Text == "==🔵uno due tre==", "più pezzi diventano uno", Text);
+            await Pick(6); Check(Text == "uno due tre", "togli evidenziazione", Text);
+            await Fresh("- uno\n- due"); ed.SelectAll(); await Pick(2); Check(Text == "- ==🟢uno==\n- ==🟢due==", "più righe", Text);
+            await Fresh("a ==🟢bc== d"); ed.CaretOffset = 8; ed.TextArea.Focus(); await Key(System.Windows.Input.Key.Back); await Key(System.Windows.Input.Key.Back);
+            Check(Text == "a  d", "cancellate le lettere, spariscono segni e pallino", Text);
+            await Fresh(""); await Click(ed, .5, .5); await Key(System.Windows.Input.Key.H, Ctrl); await Type("ab\nc"); Check(Text == "==🟢ab==\nc", "pallino e poi si scrive", Text);
+            await Fresh("| a | b |\n| --- | --- |\n| x | y |"); await Click(Cell(1, 0)); await Pick(3); Check(Cell(1, 0).Text == "==🔵x==", "in una cella", Cell(1, 0).Text);
+            await Fresh("solo testo"); ed.Select(0, 4); await Pick(1); Check(Text == "==solo== testo", "giallo, senza pallino", Text);
+        });
         await Group("menu /", async () =>
         {
             await Fresh("");

@@ -11,6 +11,8 @@ public sealed class FormatBar : WrapPanel
     NoteEditor _ed = null!;
     readonly TextBlock _heading = new() { Text = L.T("Testo"), FontSize = 13, FontWeight = FontWeights.SemiBold, MinWidth = 36, TextAlignment = TextAlignment.Center };
     readonly Dictionary<string, Border> _marks = [];
+    /// <summary>Under the highlighter, its colour.</summary>
+    readonly Border _marker = new() { Width = 17, Height = 3, CornerRadius = new CornerRadius(1.5), VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, 3) };
 
     public void Attach(NoteEditor editor)
     {
@@ -28,6 +30,16 @@ public sealed class FormatBar : WrapPanel
         _marks["*"] = Button(L.T("Corsivo"), Icon("\uE8DB"), L.T("Corsivo (Ctrl+I)"), _ => _ed.Wrap("*"));
         _marks["~~"] = Button(L.T("Barrato"), Icon("\uEDE0"), L.T("Barrato"), _ => _ed.Wrap("~~"));
         _marks["=="] = Button(L.T("Evidenzia"), Icon("\uE7E6"), L.T("Evidenzia (Ctrl+H)"), _ => _ed.Wrap("=="));
+        var pen = _marks["=="];
+        var icon = pen.Child;
+        pen.Child = null;
+        pen.Child = new Grid { Children = { icon, _marker } };
+        Button(L.T("Colore dell'evidenziatore"), new TextBlock { Text = "\uE70D", FontFamily = Ui.Icons, FontSize = 9 }, L.T("Colore dell'evidenziatore"), b =>
+        {
+            var menu = new ContextMenu { PlacementTarget = b, Placement = PlacementMode.Bottom };
+            _ed.Focused.AddMarkers(menu); // the menu takes the focus: the cell must be known before
+            menu.IsOpen = true;
+        }).MinWidth = 22;
         _marks["`"] = Button(L.T("Codice"), Icon("\uE943"), L.T("Codice (Ctrl+E); con più righe selezionate, un blocco"), _ => _ed.Code());
         Gap();
         Button(L.T("Link"), Icon("\uE71B"), L.T("Link (Ctrl+K)"), _ => _ed.InsertLink());
@@ -78,6 +90,7 @@ public sealed class FormatBar : WrapPanel
     {
         int level = _ed.HeadingLevel;
         _heading.Text = level == 0 ? L.T("Testo") : "H" + level;
+        _marker.SetResourceReference(Border.BackgroundProperty, Markdown.MarkKey(App.Settings?.Marker ?? ""));
         var on = _ed.MarksAtCaret();
         foreach (var (mark, b) in _marks)
         {

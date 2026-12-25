@@ -53,7 +53,7 @@ Il file è Markdown standard (CommonMark, più tabelle, caselle e barrato di Git
 | Ctrl+F | cerca in tutte le note |
 | Ctrl+O, o il nome del file in basso a sinistra | apre, crea o cambia file di note |
 | / su una riga vuota | menu dei blocchi (tabella, elenco, codice...) |
-| Ctrl+B, Ctrl+I, Ctrl+E, Ctrl+H | grassetto, corsivo, codice (un blocco, se selezioni più righe), evidenziatore (`==testo==`) |
+| Ctrl+B, Ctrl+I, Ctrl+E, Ctrl+H | grassetto, corsivo, codice (un blocco, se selezioni più righe), evidenziatore (`==testo==`), nell'ultimo colore scelto |
 | Ctrl+K | link |
 | Ctrl+1…4, Ctrl+0 | titolo, testo normale |
 | Ctrl+V | incolla. Da Word, Excel, pagine web ed email restano titoli, elenchi, caselle, tabelle, link e grassetto |
@@ -93,6 +93,7 @@ Sei temi nelle impostazioni. **Carta** imita un quaderno: foglio avorio, margine
 
 - Per scrivere un simbolo senza che formatti, metti prima una barra rovescia: `\*`. Nei percorsi di Windows la barra resta com'è.
 - `[testo](#titolo)` porta alla nota con quel titolo o, se non c'è, al titolo dentro la nota aperta.
+- L'evidenziatore ha cinque colori: giallo, oppure quello del pallino scritto dopo i segni, `==🟢verde==`, `==🔵azzurro==`, `==🔴rosa==`, `==🟣viola==`. Nel file i segni sono `<mark>` e `</mark>`, con lo stesso pallino.
 - Le tabelle scritte senza barre ai lati (`a | b`) sono riconosciute.
 - I titoli sottolineati con `===` o `---`, scritti da altri programmi, diventano `#` e `##` quando la nota viene salvata.
 - Colori del codice: Bash, C/C++, C#, CSS, HTML, Java, JavaScript, JSON, PHP, PowerShell, Python, SQL, TypeScript, XML, YAML. Senza linguaggio il codice resta di un solo colore.

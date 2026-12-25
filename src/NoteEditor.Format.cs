@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using System.Windows.Controls;
 using System.Windows.Input;
 using ICSharpCode.AvalonEdit.Document;
 using static PlainLeaf.Markdown;
@@ -29,6 +30,8 @@ public sealed partial class NoteEditor
 
     NoteEditor? FocusedCell => _tables.Select(t => t.View.FocusedCell).FirstOrDefault(c => c != null);
     public bool InTableCell => FocusedCell != null;
+    /// <summary>The cell one is writing in, or the note itself.</summary>
+    public NoteEditor Focused => FocusedCell ?? this;
 
     readonly record struct Span(string Mark, int Start, int End, int InnerStart, int InnerEnd)
     {
@@ -67,13 +70,19 @@ public sealed partial class NoteEditor
         return Spans(Document.GetText(line)).Where(x => x.Start < at && at < x.End || x.InnerStart == at && x.Start < at).Select(x => x.Mark).ToHashSet();
     }
 
-    /// <summary>Adds or removes a mark on part of a line. Without a selection it works on the word, or opens an empty pair.</summary>
-    static (string Text, int Start, int Length) Toggle(string s, int start, int length, string mark)
+    /// <summary>
+    /// Adds or removes a mark on part of a line. Without a selection it works on the word, or opens an empty pair.
+    /// The dot is the colour of a highlight; with repaint, what is highlighted already changes colour instead of going back to plain text.
+    /// </summary>
+    static (string Text, int Start, int Length) Toggle(string s, int start, int length, string mark, string dot = "", bool repaint = false)
     {
+        string open = mark + dot;
         while (length > 0 && char.IsWhiteSpace(s[start])) { start++; length--; }
         while (length > 0 && char.IsWhiteSpace(s[start + length - 1])) length--;
-        int end = start + length, n = mark.Length;
-        var inside = Spans(s).Where(x => x.Mark == mark && x.Start <= start && end <= x.End).ToList();
+        int end = start + length;
+        var spans = Spans(s);
+        var inside = spans.Where(x => x.Mark == mark && x.Start <= start && end <= x.End).ToList();
+        if (repaint && inside.Count > 0) return Repaint(s, inside[^1], start, length, open, mark, spans);
         // At the end of the piece the command means "from here on, plain text".
         if (length == 0 && inside.Count > 0 && start == inside[^1].InnerEnd) return (s, inside[^1].End, 0);
         if (inside.Count > 0 && (length > 0 || inside[^1].Start < start && start < inside[^1].End))
@@ -90,8 +99,67 @@ public sealed partial class NoteEditor
             while (start > 0 && char.IsLetterOrDigit(s[start - 1])) start--;
             while (end < s.Length && char.IsLetterOrDigit(s[end])) end++;
         }
-        string text = s[..start] + mark + s[start..end] + mark + s[end..];
-        return caret >= 0 ? (text, caret + n, 0) : (text, start + n, end - start);
+        else // pieces with the same mark, also those only touched, become one with the new one
+        {
+            var same = spans.Where(x => x.Mark == mark && x.Start < end && start < x.End).ToList();
+            if (same.Count > 0) (start, end) = (Math.Min(start, same[0].Start), Math.Max(end, same[^1].End));
+            foreach (var (at, to) in same.SelectMany(x => x.Signs).OrderByDescending(c => c.At))
+            {
+                s = s.Remove(at, to - at);
+                end -= to - at;
+            }
+        }
+        string text = s[..start] + open + s[start..end] + mark + s[end..];
+        return caret >= 0 ? (text, caret + open.Length, 0) : (text, start + open.Length, end - start);
+    }
+
+    /// <summary>Another colour for a highlighted piece, or only for the words selected in it: then the piece is cut around them.</summary>
+    static (string Text, int Start, int Length) Repaint(string s, Span x, int start, int length, string open, string mark, List<Span> spans)
+    {
+        int from = Math.Clamp(start, x.InnerStart, x.InnerEnd), to = Math.Clamp(start + length, x.InnerStart, x.InnerEnd);
+        bool Cuts(int at) => spans.Exists(y => y != x && x.InnerStart <= y.Start && y.Start < at && at < y.End);
+        string before = s[x.InnerStart..from], after = s[to..x.InnerEnd], old = s[x.Start..x.InnerStart];
+        if (from == to || Cuts(from) || Cuts(to)) return (s[..x.Start] + open + s[x.InnerStart..], from + open.Length - old.Length, to - from);
+        // A mark next to a space would not count.
+        string Piece(string t) => t.Trim() is var w && w == "" ? t : t[..^t.TrimStart().Length] + old + w + mark + t[t.TrimEnd().Length..];
+        string head = s[..x.Start] + Piece(before) + open;
+        return (head + s[from..to] + mark + Piece(after) + s[x.End..], head.Length, to - from);
+    }
+
+    /// <summary>The highlighter in one of the colours of Markers, which stays the one of Ctrl+H.</summary>
+    public void UseMarker(string dot)
+    {
+        if (App.Settings is { } s) { s.Marker = dot; s.Save(); }
+        Wrap("==", repaint: true);
+        StateChanged?.Invoke();
+    }
+
+    /// <summary>Takes the highlighter away from the selection, or from the piece with the caret.</summary>
+    public void ClearHighlight()
+    {
+        if (FocusedCell is { } cell) { cell.ClearHighlight(); return; }
+        int from = SelectionStart, to = from + SelectionLength, reach = from == to ? 1 : 0;
+        using (Document.RunUpdate())
+            for (var l = Document.GetLineByOffset(to); l != null && l.EndOffset >= from; l = l.PreviousLine)
+            {
+                if (IsCode(l.LineNumber) || InTable(l)) continue;
+                foreach (var (at, end) in Spans(Document.GetText(l)).Where(x => x.Mark == "==" && l.Offset + x.Start < to + reach && from - reach < l.Offset + x.End).SelectMany(x => x.Signs).OrderByDescending(c => c.At))
+                    Document.Remove(l.Offset + at, end - at);
+            }
+        TextArea.Focus();
+    }
+
+    /// <summary>The colours of the highlighter, as commands of a menu.</summary>
+    public void AddMarkers(ItemsControl menu)
+    {
+        string[] names = [L.T("Giallo"), L.T("Verde"), L.T("Azzurro"), L.T("Rosa"), L.T("Viola")];
+        foreach (var ((dot, key), name) in Markers.Zip(names))
+        {
+            var spot = new System.Windows.Shapes.Ellipse { Width = 14, Height = 14, Fill = Theme.Get(key), Stroke = Theme.Get("Line") };
+            menu.Add(name, "", () => { TextArea.Focus(); UseMarker(dot); }).Icon = spot;
+        }
+        menu.Items.Add(new Separator());
+        menu.Add(L.T("Togli evidenziazione"), "", () => { TextArea.Focus(); ClearHighlight(); });
     }
 
     /// <summary>
@@ -167,16 +235,18 @@ public sealed partial class NoteEditor
         Select(at + fence.Length + 1, text.Length);
     }
 
-    public void Wrap(string mark)
+    /// <summary>Bold, italic and the like, on or off. With repaint, a highlighted text takes the colour in use.</summary>
+    public void Wrap(string mark, bool repaint = false)
     {
-        if (FocusedCell is { } cell) { cell.Wrap(mark); return; }
+        if (FocusedCell is { } cell) { cell.Wrap(mark, repaint); return; }
+        string dot = mark == "==" ? App.Settings?.Marker ?? "" : "";
         TrimHeadSign();
         int start = SelectionStart, end = start + SelectionLength;
         DocumentLine first = Document.GetLineByOffset(start), last = Document.GetLineByOffset(end);
         if (first == last)
         {
             if (IsCode(first.LineNumber)) return;
-            var r = Toggle(Document.GetText(first), start - first.Offset, end - start, mark);
+            var r = Toggle(Document.GetText(first), start - first.Offset, end - start, mark, dot, repaint);
             Document.Replace(first.Offset, first.Length, r.Text);
             Select(Document.GetLineByNumber(first.LineNumber).Offset + r.Start, r.Length);
         }
@@ -196,9 +266,9 @@ public sealed partial class NoteEditor
             using (Document.RunUpdate())
                 foreach (var p in parts)
                 {
-                    if (!all && Has(p)) continue;
+                    if (!all && !repaint && Has(p)) continue;
                     var l = Document.GetLineByNumber(p.Line);
-                    Document.Replace(l.Offset, l.Length, Toggle(Document.GetText(l), p.From, p.To - p.From, mark).Text);
+                    Document.Replace(l.Offset, l.Length, Toggle(Document.GetText(l), p.From, p.To - p.From, mark, dot, repaint).Text);
                 }
             SelectLines(first.LineNumber, last.LineNumber);
         }

@@ -22,7 +22,7 @@ public static class Theme
     static readonly Dictionary<string, Dictionary<string, string>> Variants = new()
     {
         // Ivory sheet, blue-black ink, cardboard at the side; its lines are a fifth of the ink.
-        ["carta"] = new() { ["Bg"] = "#FDF9EE", ["Side"] = "#EBE0CB", ["Fg"] = "#1F2A44", ["Dim"] = "#6A6253", ["Accent"] = "#2C4F94", ["Line"] = "#CDBFA3", ["CodeBg"] = "#F2EAD8", ["Popup"] = "#FFFDF6", ["Hover"] = "#DFD2B8", ["Sel"] = "#D9CDB4", ["Mark"] = "#FFE64D", ["Rule"] = "#331F5AA8", ["Margin"] = "#99D0454C" },
+        ["carta"] = new() { ["Bg"] = "#FDF9EE", ["Side"] = "#EBE0CB", ["Fg"] = "#1F2A44", ["Dim"] = "#6A6253", ["Accent"] = "#2C4F94", ["Line"] = "#CDBFA3", ["CodeBg"] = "#F2EAD8", ["Popup"] = "#FFFDF6", ["Hover"] = "#DFD2B8", ["Sel"] = "#D9CDB4", ["Mark"] = "#FFE64D", ["MarkGreen"] = "#ABE86F", ["MarkBlue"] = "#94D5FF", ["MarkPink"] = "#FFA9C0", ["MarkViolet"] = "#D2B4FF", ["Rule"] = "#331F5AA8", ["Margin"] = "#99D0454C" },
         ["seppia"] = new() { ["Bg"] = "#FBF3E4", ["Side"] = "#F2E7D3", ["Fg"] = "#4A3B2A", ["Dim"] = "#9C8A72", ["Accent"] = "#A0522D", ["Line"] = "#DFD0B8", ["CodeBg"] = "#F3E8D5", ["Popup"] = "#FFFAF0", ["Hover"] = "#E9DBC3" },
         ["menta"] = new() { ["Bg"] = "#F7FCF9", ["Side"] = "#E9F5EE", ["Fg"] = "#23382E", ["Dim"] = "#7C978A", ["Accent"] = "#1F7A54", ["Line"] = "#CFE3D8", ["CodeBg"] = "#EAF4EE", ["Hover"] = "#D8ECE1" },
         ["grafite"] = new() { ["Bg"] = "#1E1E1E", ["Side"] = "#181818", ["Fg"] = "#DDDDDD", ["Dim"] = "#858585", ["Accent"] = "#E0A458", ["Line"] = "#3A3A3A", ["CodeBg"] = "#262626", ["Popup"] = "#252526", ["Hover"] = "#343434" },
@@ -37,6 +37,7 @@ public static class Theme
         ("Sel", "#F7E2CF", "#443224"), ("Link", "#005FB8", "#60CDFF"),
         ("Str", "#4F7A28", "#A3BE8C"), ("Kw", "#8A4B9E", "#B48EAD"), ("Num", "#B3541E", "#D08770"),
         ("Hit", "#FFC46B", "#8A5A1E"), ("Mark", "#FFF08A", "#6B6220"), ("Bar", "#FFF4D6", "#4A4431"),
+        ("MarkGreen", "#C9EFB4", "#35602B"), ("MarkBlue", "#BFE3FF", "#1F5277"), ("MarkPink", "#FFC9D6", "#7A3148"), ("MarkViolet", "#E2D0FF", "#573C82"),
         ("Rule", "#00000000", "#00000000"), ("Margin", "#00000000", "#00000000"), // only on paper
     ];
 

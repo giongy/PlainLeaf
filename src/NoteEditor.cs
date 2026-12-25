@@ -110,8 +110,7 @@ public sealed partial class NoteEditor : TextEditor
         TextArea.LostMouseCapture += (_, _) => UpdateActiveLine();
         PreviewMouseLeftButtonUp += FollowLink;
         view.QueryCursor += (_, e) => { if (LinkUnder(e.GetPosition(this)) != null) (e.Cursor, e.Handled) = (Cursors.Hand, true); };
-        // Text copied from a note is Markdown already.
-        DataObject.AddCopyingHandler(TextArea, (_, e) => e.DataObject.SetData(OwnFormat, "1"));
+        DataObject.AddCopyingHandler(TextArea, OnCopying);
         AllowDrop = true;
         PreviewDragOver += (_, e) => { if (e.Data.GetDataPresent(DataFormats.FileDrop)) { e.Effects = DragDropEffects.Copy; e.Handled = true; } };
         PreviewDrop += (_, e) =>

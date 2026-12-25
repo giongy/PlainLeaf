@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using ICSharpCode.AvalonEdit.Document;
+using ICSharpCode.AvalonEdit.Highlighting;
 using ICSharpCode.AvalonEdit.Rendering;
 using static PlainLeaf.Markdown;
 
@@ -79,6 +80,50 @@ public sealed partial class NoteEditor
         return true;
     }
 
+    /// <summary>What the editor adds when nothing is selected and the whole line is copied.</summary>
+    const string WholeLineFormat = "MSDEVLineSelect";
+
+    /// <summary>Other programs get the words as one sees them, without signs: a password must stay a password. The Markdown goes along for this one.</summary>
+    void OnCopying(object sender, DataObjectCopyingEventArgs e)
+    {
+        if (e.OriginalSource != TextArea) return; // copied from a cell, which has done it already
+        if (e.IsDragDrop) { e.DataObject.SetData(OwnFormat, SelectedText); return; } // the text is moved as it is
+        var line = Document.GetLineByOffset(CaretOffset);
+        var (from, to) = SelectionLength > 0 ? (SelectionStart, SelectionStart + SelectionLength) : (line.Offset, line.Offset + line.TotalLength);
+        e.DataObject.SetData(OwnFormat, Document.GetText(from, to - from).ReplaceLineEndings("\n"));
+        if (_raw) return;
+        string text = Shown(from, to);
+        e.DataObject.SetData(DataFormats.UnicodeText, text.ReplaceLineEndings());
+        if (e.DataObject is DataObject data) HtmlClipboard.SetHtml(data, System.Net.WebUtility.HtmlEncode(text).Replace("\n", "<br>"));
+    }
+
+    /// <summary>A piece of the note without its hidden signs. Bullets and checkboxes stay, code is untouched, the cells of a table are separated by tabs.</summary>
+    string Shown(int from, int to)
+    {
+        var lines = new List<string>();
+        for (var l = Document.GetLineByOffset(from); l != null && l.Offset <= to; l = l.NextLine)
+        {
+            string s = Document.GetText(l);
+            int a = Math.Max(from - l.Offset, 0), b = Math.Min(to - l.Offset, s.Length);
+            if (a > b) { lines.Add(""); continue; } // only the end of the line is chosen
+            if (_fenced.Exists(f => f.First == l.LineNumber || f.Closed && f.Last == l.LineNumber) && a == 0 && b == s.Length && from != to) continue;
+            if (_tables.Find(t => t.Start.Offset <= l.Offset && l.Offset <= t.End) is { } table)
+            {
+                if (Document.GetLineByOffset(table.Start.Offset).LineNumber + 1 != l.LineNumber) lines.Add(string.Join('\t', SplitRow(s).Select(c => VisibleText(c.Replace("<br>", " ")))));
+                continue;
+            }
+            if (!IsCode(l.LineNumber))
+            {
+                var hidden = Spans(s).SelectMany(x => x.Signs).Append((At: 0, To: HeadSign(l)));
+                var gone = new bool[s.Length];
+                foreach (var (at, end) in hidden) gone.AsSpan(at..end).Fill(true);
+                lines.Add(string.Concat(Enumerable.Range(a, b - a).Where(i => !gone[i]).Select(i => s[i])));
+            }
+            else lines.Add(s[a..b]);
+        }
+        return string.Join("\n", lines);
+    }
+
     /// <summary>Cells copied from a table: the Markdown of a table of their own.</summary>
     public const string TableFormat = "PlainLeaf.Table";
 
@@ -115,7 +160,15 @@ public sealed partial class NoteEditor
                 else InsertMarkdown(table);
                 return true;
             }
-            if (data.GetDataPresent(OwnFormat)) return false;
+            if (data.GetData(OwnFormat) is string own)
+            {
+                bool wholeLine = own.EndsWith('\n') && data.GetDataPresent(WholeLineFormat);
+                if (wholeLine && _cell) own = own.TrimEnd('\n');
+                if (wholeLine && !_cell && SelectionLength == 0) Document.Insert(Document.GetLineByOffset(CaretOffset).Offset, own);
+                else TextArea.Selection.ReplaceSelectionWithText(own);
+                TextArea.Caret.BringCaretToView();
+                return true;
+            }
             html = data.GetData(DataFormats.Html) as string;
             text = data.GetData(DataFormats.UnicodeText) as string;
         }

@@ -271,6 +271,7 @@ static class UiTests
         await Group("più celle insieme", async () =>
         {
             const ModifierKeys Ctrl = ModifierKeys.Control;
+            string old = Clipboard.ContainsText() ? Clipboard.GetText() : "";
             const string Start = "| A | B | C |\n| --- | --- | --- |\n| 1 | 2 | 3 |\n| 4 | 5 |  |";
             await Fresh(Start);
             await Click(Cell(1, 0)); await Key(System.Windows.Input.Key.A, Ctrl); Check(!Table.Many, "Ctrl+A: prima la cella");
@@ -292,6 +293,7 @@ static class UiTests
             await Key(System.Windows.Input.Key.Escape); Check(!Table.Many && Cell(0, 0).IsKeyboardFocusWithin, "Esc lascia la scelta");
             await Fresh(Start); await Drag(Cell(1, 0), Cell(2, 0)); await Click(TableButton("− riga")); Check(Grid_ == "A,B,C/---,---,---", "− riga: tutte quelle scelte", Grid_);
             App.Settings.Marker = "";
+            if (old != "") Clipboard.SetText(old); else Clipboard.Clear();
             var heading = All<Border>((FormatBar)w.FindName("Format")).First(b => System.Windows.Automation.AutomationProperties.GetName(b) == "Titolo");
             await Fresh("testo\n\n" + Start); await Click(Cell(1, 0)); Check(heading.Opacity < .5, "in una cella il titolo è spento"); Shot("cella");
             await Click(ed, .3, .02); Check(heading.Opacity == 1, "fuori si riaccende");
@@ -893,6 +895,29 @@ static class UiTests
             if (old != "") Clipboard.SetText(old); else Clipboard.Clear();
             await Fresh("");
         });
+        await Group("copiare senza segni", async () =>
+        {
+            const ModifierKeys Ctrl = ModifierKeys.Control;
+            string old = Clipboard.ContainsText() ? Clipboard.GetText() : "";
+            string Clip() => Clipboard.GetText().Replace("\r", "");
+            await Fresh("| a | b |\n| --- | --- |\n| ==🟢nome@posta.it== | ==🟢G4!x*y_z== |");
+            await Click(Cell(1, 0)); await Key(System.Windows.Input.Key.C, Ctrl); Check(Clip() == "nome@posta.it", "da una cella, senza selezionare", Clip());
+            await Click(Cell(1, 1)); await Key(System.Windows.Input.Key.A, Ctrl); await Key(System.Windows.Input.Key.C, Ctrl); Check(Clip() == "G4!x*y_z", "da una cella, con Ctrl+A", Clip());
+            Check(!(Clipboard.GetData(DataFormats.Html) as string ?? "").Contains("=="), "nemmeno in HTML");
+            await Click(Cell(1, 0)); await Key(System.Windows.Input.Key.A, Ctrl); await Key(System.Windows.Input.Key.V, Ctrl); Check(Cell(1, 0).Text == "==🟢G4!x*y_z==", "incollato in PlainLeaf resta verde", Cell(1, 0).Text);
+            await Fresh("## Ti**to**lo\n- uno ==due==\n- [ ] `tre` [quattro](https://a.it)\n> cit \\*no\\*\n\n```\n**x** = 1\n```\n\n| A | B |\n| --- | --- |\n| *1* | 2 |\nfine");
+            string all = Text;
+            await Click(ed, .5, .02); ed.SelectAll(); await Key(System.Windows.Input.Key.C, Ctrl);
+            Check(Clip() == "Titolo\n- uno due\n- [ ] tre quattro\ncit *no*\n\n**x** = 1\n\nA\tB\n1\t2\nfine", "nota intera", Clip());
+            await Key(System.Windows.Input.Key.V, Ctrl); Check(Text == all, "incollata resta uguale", Text);
+            await Fresh("alfa **beta** gamma\nsotto"); ed.TextArea.Focus(); ed.Select(2, 9); await Key(System.Windows.Input.Key.X, Ctrl);
+            Check(Clip() == "fa beta" , "taglia", Clip() + " / " + Text);
+            await Fresh("uno **due**\ntre"); ed.TextArea.Focus(); ed.CaretOffset = 2; await Key(System.Windows.Input.Key.C, Ctrl); await Key(System.Windows.Input.Key.V, Ctrl);
+            Check(Text == "uno **due**\nuno **due**\ntre", "riga intera", Text);
+            ed.Raw = true; ed.SelectAll(); await Key(System.Windows.Input.Key.C, Ctrl); Check(Clip().StartsWith("uno **due**"), "vista Markdown: con i segni", Clip()); ed.Raw = false;
+            if (old != "") Clipboard.SetText(old); else Clipboard.Clear();
+        });
+
         await Group("esportazione", async () =>
         {
             string images = Path.Combine(dir, "immagini"), html = Path.Combine(shots, "note.html"), pdf = Path.Combine(shots, "note.pdf");

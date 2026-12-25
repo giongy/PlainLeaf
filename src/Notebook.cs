@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using static PlainLeaf.Markdown;
 
 namespace PlainLeaf;
 
@@ -124,8 +125,13 @@ public partial class Notebook
     /// <summary>Marks the lines that belong to a fenced code block (fences included).</summary>
     public static bool[] CodeLines(IReadOnlyList<string> lines, bool unclosedIsCode, out string? openFence)
     {
-        var code = new bool[lines.Count];
-        foreach (var b in CodeBlocks(lines, unclosedIsCode, out openFence)) Array.Fill(code, true, b.First, b.Last - b.First + 1);
+        return CodeLines(CodeBlocks(lines, unclosedIsCode, out openFence), lines.Count);
+    }
+
+    public static bool[] CodeLines(IEnumerable<CodeBlock> blocks, int count)
+    {
+        var code = new bool[count];
+        foreach (var b in blocks) Array.Fill(code, true, b.First, b.Last - b.First + 1);
         return code;
     }
 
@@ -162,8 +168,6 @@ public partial class Notebook
         return blocks;
     }
 
-    static string[] Lines(string s) => s.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
-
     static string TrimBlank(IEnumerable<string> lines)
     {
         var l = lines.SkipWhile(string.IsNullOrWhiteSpace).ToList();
@@ -177,8 +181,6 @@ public partial class Notebook
     private static partial Regex ShortRx();
     [GeneratedRegex(@"(?<code>`+)(?!`).+?(?<!`)\k<code>(?!`)|(?<!!)\[(?<label>[^\]\[]+)\]\(#(?<slug>[^)\s]+)\)|<mark>(?=\S)(?<h>.+?)(?<=\S)</mark>")]
     private static partial Regex StandardRx();
-    [GeneratedRegex(@"^\s*([-*_])(\s*\1){2,}\s*$")]
-    private static partial Regex RuleRx();
     [GeneratedRegex(@"^\s*(#{1,6}(\s|$)|[-*+](\s|$)|\d+[.)](\s|$)|\||`{3}|~{3})")]
     private static partial Regex BlockRx();
 
@@ -222,7 +224,7 @@ public partial class Notebook
         for (int i = 0; i < lines.Length; i++)
             if (!skip[i]) lines[i] = ToShort(EndsWithBreak(lines[i]) ? lines[i].TrimEnd() : lines[i]);
         var result = lines.ToList();
-        Markdown.Underlined(result, skip);
+        Underlined(result, skip);
         return string.Join("\n", result);
     }
 
@@ -325,7 +327,8 @@ public partial class Notebook
         return blocks.Count == 0 ? "" : string.Join("\n\n", blocks) + "\n";
     }
 
-    public static string OneLine(string s) => Regex.Replace(s, @"\s+", " ").Trim();
+    [GeneratedRegex(@"\s+")] private static partial Regex SpacesRx();
+    public static string OneLine(string s) => SpacesRx().Replace(s, " ").Trim();
 
     public static IEnumerable<string> Tags(string body)
     {

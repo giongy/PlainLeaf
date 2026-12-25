@@ -1,0 +1,188 @@
+using System.Text.RegularExpressions;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using ICSharpCode.AvalonEdit.Document;
+using ICSharpCode.AvalonEdit.Rendering;
+using static PlainLeaf.Markdown;
+
+namespace PlainLeaf;
+
+/// <summary>Pictures, and what is pasted from other programs.</summary>
+public sealed partial class NoteEditor
+{
+    sealed class ImageGenerator(NoteEditor ed) : VisualLineElementGenerator
+    {
+        (Match M, int Offset, string File)? Find(int from)
+        {
+            var line = CurrentContext.Document.GetLineByOffset(from);
+            if (ed._raw || ed.IsCode(line.LineNumber)) return null;
+            foreach (Match m in ImageRx().Matches(CurrentContext.Document.GetText(line)))
+                if (line.Offset + m.Index >= from && Images.Resolve(m.Groups["img"].Value) is { } file) return (m, line.Offset + m.Index, file);
+            return null;
+        }
+        public override int GetFirstInterestedOffset(int startOffset) => Find(startOffset)?.Offset ?? -1;
+        public override VisualLineElement? ConstructElement(int offset)
+        {
+            if (Find(offset) is not { } f || f.Offset != offset) return null;
+            return new InlineObjectElement(f.M.Length, ed.Picture(f.M, f.File, ed.AnchorAt(offset)));
+        }
+    }
+
+    FrameworkElement Picture(Match m, string file, TextAnchor anchor)
+    {
+        var img = new Image { Stretch = Stretch.Uniform, StretchDirection = StretchDirection.DownOnly, MaxHeight = 700, HorizontalAlignment = HorizontalAlignment.Left };
+        img.MaxWidth = Math.Min(TableWidth - 8, int.TryParse(m.Groups["w"].Value, out int w) ? Math.Max(w, 20) : double.MaxValue);
+        var host = new Border { Child = img, Margin = new Thickness(0, 4, 4, 4), Cursor = Cursors.Hand, Background = Brushes.Transparent, ToolTip = L.T("Doppio clic per aprirla, clic destro per la dimensione") };
+        if (Images.TryGet(file, out var ready)) Show(ready);
+        else _ = LoadPicture();
+
+        async Task LoadPicture() => Show(await Images.Load(file));
+        void Show(ImageSource? source)
+        {
+            if (source != null) { img.Source = source; return; }
+            var missing = new TextBlock { Text = L.T("Immagine non trovata: {0}", System.IO.Path.GetFileName(file)), FontSize = 13 }.Ink("Dim");
+            host.Child = missing;
+        }
+        void Replace(string text)
+        {
+            if (anchor.IsDeleted || anchor.Offset + m.Length > Document.TextLength || Document.GetText(anchor.Offset, m.Length) != m.Value) return;
+            Document.Replace(anchor.Offset, m.Length, text);
+        }
+        host.MouseLeftButtonDown += (_, e) =>
+        {
+            e.Handled = true;
+            if (e.ClickCount == 2) { Ui.Launch(file); return; }
+            if (!anchor.IsDeleted) GoTo(Math.Min(anchor.Offset + m.Length, Document.TextLength));
+        };
+        host.MouseRightButtonDown += (_, e) => e.Handled = true;
+        var menu = new ContextMenu();
+        foreach (var (name, width) in new[] { (L.T("Piccola"), "|200"), (L.T("Media"), "|400"), (L.T("Grande"), "|700"), (L.T("Dimensione originale"), "") })
+            menu.Add(name, "", () => Replace($"![{m.Groups["alt"].Value}{width}]({m.Groups["img"].Value}{m.Groups["title"].Value})"));
+        menu.Items.Add(new Separator());
+        menu.Add(L.T("Apri"), "", () => Ui.Launch(file));
+        menu.Add(L.T("Togli dalla nota"), "", () => Replace(""));
+        host.ContextMenu = menu;
+        return host;
+    }
+
+    /// <summary>Inserts the pictures found in the data. Returns false when there are none.</summary>
+    public bool InsertPictures(IDataObject? data)
+    {
+        try
+        {
+            if (data == null || !App.Store.Available || Images.From(data) is not { } text) return false;
+            TextArea.Selection.ReplaceSelectionWithText(text);
+        }
+        catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException or NotSupportedException) { Ui.Say(L.T("Non riesco a salvare l'immagine: {0}", e.Message)); }
+        return true;
+    }
+
+    static IDataObject? ClipboardData()
+    {
+        try { return Clipboard.GetDataObject(); }
+        catch (System.Runtime.InteropServices.COMException) { return null; } // clipboard busy
+    }
+
+    const string OwnFormat = "PlainLeaf.Markdown";
+    [GeneratedRegex(@"^https?://[^\s()]+$")] private static partial Regex AddressRx();
+    /// <summary>A line that needs a place of its own.</summary>
+    [GeneratedRegex(@"^\s*(#{1,6}\s|[-*+]\s|\d+[.)]\s|>|\||`{3}|---$)")] private static partial Regex BlockRx();
+
+    /// <summary>The cells of a table have been pasted in this cell.</summary>
+    public event Action<List<List<string>>>? GridPasted;
+
+    /// <summary>
+    /// Pastes pictures and formatted text of other programs, as Markdown. Returns false when the clipboard
+    /// has only plain text to paste as it is.
+    /// </summary>
+    public bool PasteSmart()
+    {
+        if (ClipboardData() is not { } data) return false;
+        LeaveCode();
+        if (InsertPictures(data)) return true;
+        if (IsCode(Document.GetLineByOffset(SelectionStart).LineNumber)) return false;
+        string? html, text;
+        try
+        {
+            if (data.GetDataPresent(OwnFormat)) return false;
+            html = data.GetData(DataFormats.Html) as string;
+            text = data.GetData(DataFormats.UnicodeText) as string;
+        }
+        catch (Exception e) when (e is System.Runtime.InteropServices.ExternalException or OutOfMemoryException) { return false; }
+
+        string chosen = SelectedText;
+        if (chosen.Trim() != "" && chosen.IndexOfAny(['\n', '[', ']']) < 0 && !AddressRx().IsMatch(chosen.Trim()) && text?.Trim() is { } address && AddressRx().IsMatch(address))
+        {
+            TrimHeadSign();
+            TextArea.Selection.ReplaceSelectionWithText($"[{SelectedText.Trim()}]({address})");
+            return true;
+        }
+        if (_cell)
+        {
+            if (GridPasted != null && PlainLeaf.Paste.Grid(html, text) is { } rows) { GridPasted(rows); return true; }
+            if (PlainLeaf.Paste.ForCell(html) is not { } lines) return false;
+            TextArea.Selection.ReplaceSelectionWithText(lines);
+            return true;
+        }
+        if (PlainLeaf.Paste.Convert(html, text, PastedPicture) is not { } markdown) return false;
+        InsertMarkdown(markdown);
+        return true;
+    }
+
+    static string? PastedPicture(string source)
+    {
+        try { return App.Store.Available ? Images.FromHtml(source) : null; }
+        catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException) { return null; }
+    }
+
+    /// <summary>Headings, lists and tables start on their own line; the text around them stays outside.</summary>
+    void InsertMarkdown(string text)
+    {
+        var lines = text.Split('\n');
+        // In a quote every line that is pasted belongs to it.
+        string here = Document.GetText(Document.GetLineByOffset(SelectionStart)), quote = here[..QuoteLength(here)];
+        if (quote != "") lines = lines.Select((l, i) => i == 0 ? l : quote + l).ToArray();
+        text = string.Join("\n", lines);
+        bool first = BlockRx().IsMatch(lines[0]), last = BlockRx().IsMatch(lines[^1]);
+        // Tables, code and dividers want a blank line; items and headings are fine with a new one.
+        static string Space(string line) => line.TrimStart() is var l && (l.StartsWith('|') || l.StartsWith("```", StringComparison.Ordinal) || l == "---") ? "\n\n" : "\n";
+        using (Document.RunUpdate())
+        {
+            TrimHeadSign();
+            if (SelectionLength > 0) TextArea.Selection.ReplaceSelectionWithText("");
+            var line = Document.GetLineByOffset(CaretOffset);
+            int at = CaretOffset, length = 0;
+            string s = Document.GetText(line), before = s[..(at - line.Offset)], after = s[(at - line.Offset)..], start = "", end = "";
+            if (_tables.Find(t => t.Start.Offset == at || t.End == at) is { } table)
+            {
+                if (table.End == at) start = "\n\n"; else end = "\n\n";
+            }
+            else
+            {
+                if (first && before.Trim() != "" && PrefixRx().Match(before).Length < before.Length) start = Space(lines[0]);
+                else if (first)
+                {
+                    // An empty item or heading gives way to what is pasted.
+                    (at, length) = (line.Offset + quote.Length, before.Length - quote.Length);
+                    if (line.PreviousLine is { } above && Document.GetText(above).Trim() != "" && Space(lines[0]) == "\n\n") start = "\n";
+                }
+                if (last && after.Trim() != "") end = Space(lines[^1]);
+                else if (last && Space(lines[^1]) == "\n\n" && (line.NextLine is not { } below || Document.GetText(below).Trim() != "")) end = "\n";
+            }
+            Document.Replace(at, length, start + text + end);
+            CaretOffset = at + start.Length + text.Length + (lines[^1].StartsWith('|') ? 1 : 0); // after a table, not in its hidden text
+        }
+        TextArea.Caret.BringCaretToView();
+    }
+
+    void ChoosePicture()
+    {
+        var d = new Microsoft.Win32.OpenFileDialog { Filter = Images.Filter, Multiselect = true };
+        if (d.ShowDialog(Window.GetWindow(this)) != true) return;
+        LeaveCode();
+        InsertPictures(new DataObject(DataFormats.FileDrop, d.FileNames));
+        TextArea.Focus();
+    }
+}

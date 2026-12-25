@@ -19,7 +19,7 @@ public class Prompt : Window
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         SetResourceReference(BackgroundProperty, "Bg");
         _box.Text = value;
-        System.Windows.Automation.AutomationProperties.SetName(_box, title);
+        _box.Named(title);
         var ok = new Button { Content = "OK", IsDefault = true, MinWidth = 80, Margin = new Thickness(0, 0, 8, 0) };
         ok.Click += (_, _) => DialogResult = true;
         Content = new StackPanel
@@ -75,7 +75,7 @@ public class SettingsWindow : Window
         Label(L.T("Cartella delle note rapide"));
         var folders = QuickWindow.Folders();
         var folder = new ComboBox { ItemsSource = folders, SelectedItem = QuickWindow.DefaultFolder(folders), MinWidth = 240, MaxWidth = 440, HorizontalAlignment = HorizontalAlignment.Left, ToolTip = L.T("Proposta a ogni nota rapida; lì puoi sceglierne un'altra") };
-        System.Windows.Automation.AutomationProperties.SetName(folder, L.T("Cartella delle note rapide"));
+        folder.Named(L.T("Cartella delle note rapide"));
         folder.SelectionChanged += (_, _) => { s.QuickFolder = (string)folder.SelectedItem; s.Save(); };
         _panel.Children.Add(folder);
 
@@ -107,18 +107,15 @@ public class SettingsWindow : Window
 
     void Label(string text)
     {
-        var t = new TextBlock { Text = text, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, _panel.Children.Count == 0 ? 0 : 20, 0, 7) };
-        t.SetResourceReference(TextBlock.ForegroundProperty, "Fg");
+        var t = new TextBlock { Text = text, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, _panel.Children.Count == 0 ? 0 : 20, 0, 7) }.Ink("Fg");
         _panel.Children.Add(t);
     }
 
     void KeyRow(string text, Func<string> get, Action<string> set)
     {
-        var label = new TextBlock { Text = text, Width = 150, VerticalAlignment = VerticalAlignment.Center };
-        label.SetResourceReference(TextBlock.ForegroundProperty, "Fg");
+        var label = new TextBlock { Text = text, Width = 150, VerticalAlignment = VerticalAlignment.Center }.Ink("Fg");
         var box = new TextBox { Text = get(), Width = 180, IsReadOnly = true, ToolTip = L.T("Clicca e premi la nuova combinazione. Canc per disattivarla.") };
-        var note = new TextBlock { Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
-        note.SetResourceReference(TextBlock.ForegroundProperty, "Num");
+        var note = new TextBlock { Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center }.Ink("Num");
         box.PreviewKeyDown += (_, e) =>
         {
             var key = e.Key == Key.System ? e.SystemKey : e.Key;
@@ -160,9 +157,9 @@ public class QuickWindow : Window
         ResizeMode = ResizeMode.CanResize;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         SetResourceReference(BackgroundProperty, "Bg");
-        _hint.SetResourceReference(TextBlock.ForegroundProperty, "Dim");
-        System.Windows.Automation.AutomationProperties.SetName(_folder, L.T("Cartella"));
-        System.Windows.Automation.AutomationProperties.SetName(_editor, L.T("Nota rapida: la prima riga è il titolo"));
+        _hint.Ink("Dim");
+        _folder.Named(L.T("Cartella"));
+        _editor.Named(L.T("Nota rapida: la prima riga è il titolo"));
         var bottom = new DockPanel { Margin = new Thickness(14, 6, 14, 12) };
         DockPanel.SetDock(_folder, Dock.Right);
         DockPanel.SetDock(bottom, Dock.Bottom);

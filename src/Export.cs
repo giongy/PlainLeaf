@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using System.IO;
 using System.Text;
-using System.Windows;
 using System.Windows.Media.Imaging;
 using Microsoft.Win32;
 
@@ -29,16 +28,10 @@ public static class Export
         try
         {
             await Task.Run(() => { if (pdf) Pdf(book, name, root, d.FileName); else Html(book, name, root, d.FileName); });
-            owner.ShowBar(L.T("Esportato: {0}", Path.GetFileName(d.FileName)), (L.T("Apri"), () => Open(d.FileName)), (L.T("Mostra nella cartella"), () => Files.Show(d.FileName)));
+            owner.ShowBar(L.T("Esportato: {0}", Path.GetFileName(d.FileName)), (L.T("Apri"), () => { if (!Ui.Launch(d.FileName)) Files.Show(d.FileName); }), (L.T("Mostra nella cartella"), () => Files.Show(d.FileName)));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception) { owner.ShowBar(L.T("Esportazione non riuscita: {0}", e.Message)); }
         finally { _busy = false; }
-    }
-
-    static void Open(string file)
-    {
-        try { Process.Start(new ProcessStartInfo(file) { UseShellExecute = true }); }
-        catch (System.ComponentModel.Win32Exception) { Files.Show(file); } // no program for it
     }
 
     public static void Html(Notebook book, string title, string root, string to)

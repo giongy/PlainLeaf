@@ -59,7 +59,7 @@ public class HelpPopup : Popup
         Row("/", L.T("su una riga vuota: titoli, elenchi, tabelle, immagini"));
         Row("Ctrl+B, I, H", L.T("grassetto, corsivo, evidenziato"));
         Row("Ctrl+E", L.T("codice"));
-        Row("[[", L.T("collega un'altra nota; Ctrl+clic la apre"));
+        Row("[[", L.T("collega un'altra nota, come il pulsante in alto; un clic la apre"));
         Row(L.T("#parola"), L.T("etichetta: la trovi a sinistra, un clic filtra le note"));
         Row("Ctrl+V", L.T("incolla: elenchi, tabelle e grassetto di altri programmi restano tali; con Shift, solo il testo"));
         Row(L.T("Nome del file"), L.T("in basso a sinistra: apri, copia, esporta tutto in PDF o HTML"));
@@ -72,8 +72,7 @@ public class HelpPopup : Popup
 
     static TextBlock Block(string text, double size, bool bold, string colour)
     {
-        var t = new TextBlock { Text = text, FontSize = size, FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal, TextWrapping = TextWrapping.Wrap };
-        t.SetResourceReference(TextBlock.ForegroundProperty, colour);
+        var t = new TextBlock { Text = text, FontSize = size, FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal, TextWrapping = TextWrapping.Wrap }.Ink(colour);
         return t;
     }
 

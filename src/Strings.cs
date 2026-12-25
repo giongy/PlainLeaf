@@ -194,6 +194,7 @@ public static class L
 
         // ---- "/" menu: names, and words that find them
         ["Immagine"] = ["Picture", "Image", "Imagen"],
+        ["Link a una nota (Ctrl+Shift+K)"] = ["Link to a note (Ctrl+Shift+K)", "Lien vers une note (Ctrl+Maj+K)", "Enlace a una nota (Ctrl+Mayús+K)"],
         ["Link a una nota"] = ["Link to a note", "Lien vers une note", "Enlace a una nota"],
         ["Blocco di codice"] = ["Code block", "Bloc de code", "Bloque de código"],
         ["Linea divisoria"] = ["Divider", "Ligne de séparation", "Línea divisoria"],
@@ -251,7 +252,7 @@ public static class L
         ["su una riga vuota: titoli, elenchi, tabelle, immagini"] = ["on an empty line: headings, lists, tables, pictures", "sur une ligne vide : titres, listes, tableaux, images", "en una línea vacía: títulos, listas, tablas, imágenes"],
         ["grassetto, corsivo, evidenziato"] = ["bold, italic, highlight", "gras, italique, surligné", "negrita, cursiva, resaltado"],
         ["codice"] = ["code", "code", "código"],
-        ["collega un'altra nota; Ctrl+clic la apre"] = ["links another note; Ctrl+click opens it", "lie une autre note ; Ctrl+clic l'ouvre", "enlaza otra nota; Ctrl+clic la abre"],
+        ["collega un'altra nota, come il pulsante in alto; un clic la apre"] = ["links another note, like the button above; a click opens it", "lie une autre note, comme le bouton en haut ; un clic l'ouvre", "enlaza otra nota, como el botón de arriba; un clic la abre"],
         ["#parola"] = ["#word", "#mot", "#palabra"],
         ["etichetta: la trovi a sinistra, un clic filtra le note"] = ["tag: it appears on the left, one click filters the notes", "étiquette : elle apparaît à gauche, un clic filtre les notes", "etiqueta: aparece a la izquierda, un clic filtra las notas"],
         ["incolla: elenchi, tabelle e grassetto di altri programmi restano tali; con Shift, solo il testo"] = ["pastes: lists, tables and bold from other programs stay as they are; with Shift, just the text", "colle : les listes, tableaux et le gras des autres programmes sont conservés ; avec Maj, le texte seul", "pega: las listas, tablas y negritas de otros programas se conservan; con Mayús, solo el texto"],

@@ -59,7 +59,7 @@ Il file è Markdown standard (CommonMark, più tabelle, caselle e barrato di Git
 | Ctrl+V | incolla. Da Word, Excel, pagine web ed email restano titoli, elenchi, caselle, tabelle, link e grassetto |
 | Ctrl+Shift+V | incolla solo il testo |
 | Ctrl+V su un'immagine copiata, o trascinando un file | inserisce un'immagine (clic destro per la dimensione) |
-| `[[` | link a un'altra nota |
+| `[[` | link a un'altra nota, come il pulsante della barra o Ctrl+Shift+K; un clic lo apre |
 | Ctrl+R / Canc nell'elenco | rinomina / elimina |
 | trascinare una cartella | su un'altra: diventa sua sottocartella; sul bordo alto: si sposta prima di quella |
 | Tab, Invio in una tabella | cella a destra, cella sotto (Shift+Invio va a capo) |

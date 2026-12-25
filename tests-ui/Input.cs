@@ -36,7 +36,7 @@ static class Input
         return (uint)Environment.TickCount - i.time;
     }
 
-    static Point Screen(FrameworkElement e, double x, double y) => e.PointToScreen(new Point(x, y));
+    public static Point Screen(FrameworkElement e, double x, double y) => e.PointToScreen(new Point(x, y));
 
     static void Send(params INPUT[] i) => SendInput(i.Length, i, Marshal.SizeOf<INPUT>());
     static INPUT Mouse(uint flags) => new() { type = 0, mi = new MOUSEINPUT { dwFlags = flags } };

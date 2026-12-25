@@ -34,6 +34,12 @@ public static partial class Markdown
     /// <summary>The address of a link found by InlineRx.</summary>
     internal static string Address(Match m) => m.Groups["al"] is { Success: true } a ? (a.Value.Contains("://") ? "" : "mailto:") + a.Value : m.Groups["u"].Value.Trim('<', '>').Replace(" ", "%20");
 
+    /// <summary>An address the app opens, of a page or of a mailbox; null for anything else, such as a program.</summary>
+    internal static Uri? Web(string address) => Uri.TryCreate(address, UriKind.Absolute, out var u) && u.Scheme is "http" or "https" or "mailto" ? u : null;
+
+    /// <summary>The lines of a text, whatever ends them.</summary>
+    internal static string[] Lines(string s) => s.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
+
     /// <summary>Length of the "> > " that starts a quoted line; 0 when there is none.</summary>
     internal static int QuoteLength(string line) => QuoteRx().Match(line).Length;
 

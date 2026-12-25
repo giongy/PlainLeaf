@@ -15,6 +15,8 @@ public sealed partial class HtmlPage
     readonly Dictionary<Note, string> _ids = [];
     string _note = ""; // id of the note being written: its headings start with it
     readonly HashSet<string> _headings = [];
+    readonly Dictionary<string, Note?> _targets = []; // where the links go: a note is looked for once
+    int _depth; // quotes inside quotes
 
     /// <param name="picture">The address to use for a linked picture, usually its content as "data:"; null when it cannot be read.</param>
     public static void Write(TextWriter to, Notebook book, string title, Func<string, string?> picture) => new HtmlPage(to, book, picture).Page(title);
@@ -71,7 +73,7 @@ public sealed partial class HtmlPage
     {
         _headings.Clear();
         _written.Clear();
-        var lines = body.ReplaceLineEndings("\n").Split('\n');
+        var lines = Markdown.Lines(body);
         var code = Notebook.CodeLines(lines, true, out _);
         for (int i = 0; i < lines.Length; i++)
             if (!code[i] && lines[i][Markdown.QuoteLength(lines[i])..] is var s && Markdown.HeadRx().Match(s) is { Success: true } h) _headings.Add(Slug(s[h.Length..]));
@@ -83,9 +85,9 @@ public sealed partial class HtmlPage
 
     void Body(string body)
     {
-        var lines = body.ReplaceLineEndings("\n").Split('\n');
+        var lines = Markdown.Lines(body);
         var blocks = Notebook.CodeBlocks(lines, true, out _);
-        var code = Notebook.CodeLines(lines, true, out _);
+        var code = Notebook.CodeLines(blocks, lines.Length);
         var paragraph = new List<string>();
         for (int i = 0; i < lines.Length; i++)
         {
@@ -112,7 +114,7 @@ public sealed partial class HtmlPage
                 string slug = Slug(s[h.Length..]);
                 if (h.Length < s.Length) _out.Write($"<h{level}{(slug != "" && _written.Add(slug) ? $" id=\"{_note}-{E(slug)}\"" : "")}>{Inline(s[h.Length..])}</h{level}>\n");
             }
-            else if (Markdown.QuoteRx().IsMatch(s))
+            else if (_depth < 50 && Markdown.QuoteRx().IsMatch(s)) // every level calls this method again: no end of them would run out of stack
             {
                 EndParagraph();
                 var quote = new List<string>();
@@ -120,7 +122,9 @@ public sealed partial class HtmlPage
                 for (; i < lines.Length && !code[i] && Markdown.QuoteLength(lines[i]) > 0; i++) quote.Add(FirstQuoteRx().Replace(lines[i], ""));
                 i--;
                 _out.Write("<blockquote>\n");
+                _depth++;
                 Body(string.Join("\n", quote));
+                _depth--;
                 _out.Write("</blockquote>\n");
             }
             else if (Markdown.ListRx().IsMatch(s))
@@ -239,8 +243,9 @@ public sealed partial class HtmlPage
     /// <param name="html">What to click on, already in HTML.</param>
     string Link(string target, string html)
     {
-        if (Uri.TryCreate(target, UriKind.Absolute, out var u) && u.Scheme is "http" or "https" or "mailto") return $"<a href=\"{E(target)}\">{AnchorRx().Replace(html, "")}</a>";
-        return _book.Find(target) is { } n && _ids.TryGetValue(n, out var id) ? $"<a href=\"#{id}\">{html}</a>"
+        if (Markdown.Web(target) != null) return $"<a href=\"{E(target)}\">{AnchorRx().Replace(html, "")}</a>";
+        if (!_targets.TryGetValue(target, out var note)) _targets[target] = note = _book.Find(target);
+        return note is { } n && _ids.TryGetValue(n, out var id) ? $"<a href=\"#{id}\">{html}</a>"
             : target.StartsWith('#') && _headings.Contains(target[1..].ToLowerInvariant()) ? $"<a href=\"#{_note}-{E(target[1..].ToLowerInvariant())}\">{html}</a>" : html;
     }
 
@@ -251,7 +256,7 @@ public sealed partial class HtmlPage
         var m = Markdown.ImageRx().Match(markdown);
         string link = m.Success ? m.Groups["img"].Value : "";
         // Pictures of the web stay links: the page must not need the network.
-        if (Uri.TryCreate(link, UriKind.Absolute, out var u) && u.Scheme is "http" or "https") return Link(link, m.Groups["alt"].Value is { Length: > 0 } alt ? E(alt) : E(link));
+        if (Markdown.Web(link) != null) return Link(link, m.Groups["alt"].Value is { Length: > 0 } alt ? E(alt) : E(link));
         if (link == "" || _picture(link) is not { } source) return "<span class=\"missing\">" + E(L.T("Immagine non trovata: {0}", link[(link.LastIndexOf('/') + 1)..])) + "</span>";
         string width = m.Groups["w"].Success ? " style=\"width:" + Math.Max(int.Parse(m.Groups["w"].Value, CultureInfo.InvariantCulture), 20) + "px\"" : "";
         return $"<img src=\"{E(source)}\" alt=\"{E(m.Groups["alt"].Value)}\"{width}>";

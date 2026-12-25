@@ -380,7 +380,7 @@ public static partial class Paste
 
         /// <summary>Only addresses the app opens; signs that would end the link early are coded.</summary>
         static string Address(string href) =>
-            Uri.TryCreate(href.Trim(), UriKind.Absolute, out var u) && u.Scheme is "http" or "https" or "mailto" ? href.Trim().Replace(" ", "%20").Replace("(", "%28").Replace(")", "%29") : "";
+            Markdown.Web(href.Trim()) != null ? href.Trim().Replace(" ", "%20").Replace("(", "%28").Replace(")", "%29") : "";
 
         void Say(string text, Look look)
         {

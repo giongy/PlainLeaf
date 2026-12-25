@@ -1,5 +1,3 @@
-using System.Text;
-using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -13,9 +11,8 @@ public sealed partial class TableView : StackPanel
 {
     readonly List<List<string>> _rows = [];
     readonly List<string> _aligns = [];
-    readonly List<List<NoteEditor>> _boxes = [];
+    readonly List<List<Cell>> _cells = [];
     readonly Grid _grid = new();
-    bool _loading;
     int _row, _col;
 
     public string Markdown { get; private set; } = "";
@@ -25,15 +22,15 @@ public sealed partial class TableView : StackPanel
     public event Action<TableView>? Leave;
     /// <summary>The same, towards the text before the table.</summary>
     public event Action<TableView>? LeaveUp;
-    /// <summary>Ctrl+click on a [[link]] inside a cell.</summary>
+    /// <summary>Click on a [[link]] inside a cell.</summary>
     public event Action<string>? NoteLink;
     /// <summary>The caret moved in a cell, or the focus came or went.</summary>
     public event Action? CellStateChanged;
 
-    public NoteEditor? FocusedCell => _boxes.SelectMany(r => r).FirstOrDefault(b => b.TextArea.IsKeyboardFocused);
+    public NoteEditor? FocusedCell => _cells.SelectMany(r => r).Select(c => c.Box).FirstOrDefault(b => b.TextArea.IsKeyboardFocused);
 
     string[] _highlight = [];
-    public string[] Highlight { get => _highlight; set { _highlight = value; foreach (var b in _boxes.SelectMany(r => r)) b.Highlight = value; } }
+    public string[] Highlight { get => _highlight; set { _highlight = value; foreach (var c in _cells.SelectMany(r => r)) c.Box.Highlight = value; } }
 
     double _available = 600;
     /// <summary>Width the grid may take; wider content wraps inside the cells.</summary>
@@ -51,10 +48,9 @@ public sealed partial class TableView : StackPanel
         var bar = new StackPanel { Orientation = Orientation.Horizontal, Opacity = 0, Margin = new Thickness(0, 3, 0, 0) };
         void Button(string text, string tip, Action act)
         {
-            var b = new TextBlock { Text = text, ToolTip = tip, FontSize = 12, Padding = new Thickness(6, 2, 6, 2), Cursor = Cursors.Hand, Background = Brushes.Transparent };
-            b.SetResourceReference(TextBlock.ForegroundProperty, "Dim");
-            b.MouseEnter += (_, _) => b.SetResourceReference(TextBlock.ForegroundProperty, "Accent");
-            b.MouseLeave += (_, _) => b.SetResourceReference(TextBlock.ForegroundProperty, "Dim");
+            var b = new TextBlock { Text = text, ToolTip = tip, FontSize = 12, Padding = new Thickness(6, 2, 6, 2), Cursor = Cursors.Hand, Background = Brushes.Transparent }.Ink("Dim");
+            b.MouseEnter += (_, _) => b.Ink("Accent");
+            b.MouseLeave += (_, _) => b.Ink("Dim");
             b.MouseLeftButtonDown += (_, e) => { e.Handled = true; act(); };
             bar.Children.Add(b);
         }
@@ -63,7 +59,7 @@ public sealed partial class TableView : StackPanel
             Button(glyph, tip, () => SetAlign(align));
             var b = (TextBlock)bar.Children[^1];
             (b.FontFamily, b.FontSize, b.VerticalAlignment) = (Ui.Icons, 13, VerticalAlignment.Center);
-            System.Windows.Automation.AutomationProperties.SetName(b, tip);
+            b.Named(tip);
         }
         Button(L.T("+ riga"), L.T("Aggiunge una riga sotto quella attiva"), () => InsertRow(_row + 1));
         Button(L.T("+ colonna"), L.T("Aggiunge una colonna a destra di quella attiva"), InsertColumn);
@@ -105,58 +101,100 @@ public sealed partial class TableView : StackPanel
         int cols = _rows.Max(r => r.Count);
         while (_aligns.Count < cols) _aligns.Add("---");
         foreach (var r in _rows) while (r.Count < cols) r.Add("");
-        Build();
+        Sync();
     }
 
-    void Build()
+    /// <summary>A cell on screen. Its place is the one of its frame in the grid: rows and columns may be added before it.</summary>
+    sealed class Cell
     {
-        _loading = true;
-        _grid.Children.Clear();
-        _grid.RowDefinitions.Clear();
-        _grid.ColumnDefinitions.Clear();
-        _boxes.Clear();
-        foreach (var _ in _aligns) _grid.ColumnDefinitions.Add(new ColumnDefinition());
+        public required NoteEditor Box;
+        public required Border Frame;
+        /// <summary>The width its text would like; 0 when it must be measured again.</summary>
+        public double Width;
+        public int Row => Grid.GetRow(Frame);
+        public int Col => Grid.GetColumn(Frame);
+    }
+
+    Cell NewCell(string text)
+    {
+        var box = new NoteEditor(cell: true) { Margin = new Thickness(7, 5, 4, 5), Highlight = _highlight };
+        var frame = new Border { Cursor = Cursors.IBeam, Child = box };
+        frame.SetResourceReference(Border.BorderBrushProperty, "Line");
+        var cell = new Cell { Box = box, Frame = frame };
+        box.SetText(text);
+        box.UserEdited += () => { cell.Width = 0; _rows[cell.Row][cell.Col] = box.Text; Fit(); Commit(); };
+        box.TextArea.GotKeyboardFocus += (_, _) => { (_row, _col) = (cell.Row, cell.Col); CellStateChanged?.Invoke(); };
+        box.TextArea.LostKeyboardFocus += (_, e) =>
+        {
+            if (e.NewFocus is not (null or MenuItem or System.Windows.Controls.ContextMenu)) box.TextArea.ClearSelection();
+            CellStateChanged?.Invoke();
+        };
+        box.TextArea.Caret.PositionChanged += (_, _) => CellStateChanged?.Invoke();
+        box.NoteLink += l => NoteLink?.Invoke(l);
+        box.GridPasted += rows => PasteRows(cell.Row, cell.Col, rows);
+        box.PreviewKeyDown += CellKey;
+        frame.MouseLeftButtonDown += (_, e) => // the margins of the cell, or the empty side of an aligned one
+        {
+            e.Handled = true;
+            box.TextArea.ClearSelection();
+            box.CaretOffset = e.GetPosition(box).X <= 0 ? 0 : box.Document.TextLength;
+            box.TextArea.Focus();
+        };
+        return cell;
+    }
+
+    /// <summary>Makes the cells on screen match the rows. An editor is slow to create: those already there are used again.</summary>
+    void Sync()
+    {
+        while (_cells.Count > _rows.Count) DropRow(_cells.Count - 1);
+        while (_cells.Count > 0 && _cells[0].Count > _aligns.Count) DropColumn(_cells[0].Count - 1);
         for (int r = 0; r < _rows.Count; r++)
         {
-            _grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            var boxes = new List<NoteEditor>();
+            if (r == _cells.Count) _cells.Add([]);
             for (int c = 0; c < _aligns.Count; c++)
             {
-                var align = (_aligns[c].StartsWith(':'), _aligns[c].EndsWith(':')) switch { (true, true) => HorizontalAlignment.Center, (false, true) => HorizontalAlignment.Right, _ => HorizontalAlignment.Stretch };
-                var box = new NoteEditor(cell: true) { FontWeight = r == 0 ? FontWeights.SemiBold : FontWeights.Normal, HorizontalAlignment = align, Margin = new Thickness(7, 5, 4, 5), Highlight = _highlight };
-                box.SetText(_rows[r][c].Replace("<br>", "\n"));
-                int row = r, col = c;
-                box.UserEdited += () => { if (!_loading) { _rows[row][col] = box.Text; Fit(); Commit(); } };
-                box.TextArea.GotKeyboardFocus += (_, _) => { (_row, _col) = (row, col); CellStateChanged?.Invoke(); };
-                box.TextArea.LostKeyboardFocus += (_, e) =>
-                {
-                    if (e.NewFocus is not null && e.NewFocus is not MenuItem && e.NewFocus is not System.Windows.Controls.ContextMenu) box.TextArea.ClearSelection();
-                    CellStateChanged?.Invoke();
-                };
-                box.TextArea.Caret.PositionChanged += (_, _) => CellStateChanged?.Invoke();
-                box.NoteLink += l => NoteLink?.Invoke(l);
-                box.GridPasted += rows => PasteRows(row, col, rows);
-                box.PreviewKeyDown += CellKey;
-                var border = new Border { BorderThickness = new Thickness(c == 0 ? 1 : 0, r == 0 ? 1 : 0, 1, 1), Background = Brushes.Transparent, Cursor = Cursors.IBeam, Child = box };
-                border.MouseLeftButtonDown += (_, e) => // the margins of the cell, or the empty side of an aligned one
-                {
-                    e.Handled = true;
-                    box.TextArea.ClearSelection();
-                    box.CaretOffset = e.GetPosition(box).X <= 0 ? 0 : box.Document.TextLength;
-                    box.TextArea.Focus();
-                };
-                border.SetResourceReference(Border.BorderBrushProperty, "Line");
-                if (r == 0) border.SetResourceReference(Border.BackgroundProperty, "CodeBg");
-                Grid.SetRow(border, r);
-                Grid.SetColumn(border, c);
-                _grid.Children.Add(border);
-                boxes.Add(box);
+                string text = _rows[r][c].Replace("<br>", "\n");
+                if (c == _cells[r].Count) _cells[r].Add(NewCell(text));
+                else if (_cells[r][c] is var cell && cell.Box.Text != text) { cell.Box.UpdateText(text); cell.Width = 0; }
             }
-            _boxes.Add(boxes);
         }
+        Arrange();
+    }
+
+    void DropRow(int row)
+    {
+        foreach (var cell in _cells[row]) _grid.Children.Remove(cell.Frame);
+        _cells.RemoveAt(row);
+    }
+
+    void DropColumn(int col)
+    {
+        foreach (var row in _cells) { _grid.Children.Remove(row[col].Frame); row.RemoveAt(col); }
+    }
+
+    /// <summary>Puts every cell in its place, with the look it has there.</summary>
+    void Arrange()
+    {
+        var (rows, cols) = (_grid.RowDefinitions, _grid.ColumnDefinitions);
+        while (rows.Count < _rows.Count) rows.Add(new RowDefinition { Height = GridLength.Auto });
+        while (rows.Count > _rows.Count) rows.RemoveAt(rows.Count - 1);
+        while (cols.Count < _aligns.Count) cols.Add(new ColumnDefinition());
+        while (cols.Count > _aligns.Count) cols.RemoveAt(cols.Count - 1);
+        int at = 0;
+        for (int r = 0; r < _rows.Count; r++)
+            for (int c = 0; c < _aligns.Count; c++, at++)
+            {
+                var (box, frame) = (_cells[r][c].Box, _cells[r][c].Frame);
+                Grid.SetRow(frame, r);
+                Grid.SetColumn(frame, c);
+                if (frame.Parent == null) _grid.Children.Insert(at, frame); // in reading order
+                frame.BorderThickness = new Thickness(c == 0 ? 1 : 0, r == 0 ? 1 : 0, 1, 1);
+                if (r == 0) frame.SetResourceReference(Border.BackgroundProperty, "CodeBg"); else frame.Background = Brushes.Transparent;
+                box.FontWeight = r == 0 ? FontWeights.SemiBold : FontWeights.Normal;
+                box.HorizontalAlignment = (_aligns[c].StartsWith(':'), _aligns[c].EndsWith(':')) switch { (true, true) => HorizontalAlignment.Center, (false, true) => HorizontalAlignment.Right, _ => HorizontalAlignment.Stretch };
+            }
         _row = Math.Min(_row, _rows.Count - 1);
         _col = Math.Min(_col, _aligns.Count - 1);
-        _loading = false;
         Fit();
     }
 
@@ -164,12 +202,10 @@ public sealed partial class TableView : StackPanel
     void Fit()
     {
         double dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
-        var want = _aligns.Select((_, c) => _boxes.Max(r =>
-        {
-            var b = r[c];
-            var text = new FormattedText(NoteEditor.VisibleText(b.Text), System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight, new Typeface(b.FontFamily, b.FontStyle, FontWeights.SemiBold, b.FontStretch), b.FontSize, Brushes.Black, dpi);
-            return Math.Max(90, text.WidthIncludingTrailingWhitespace + 26);
-        })).ToArray();
+        double Measure(NoteEditor b) => Math.Max(90, 26 + new FormattedText(NoteEditor.VisibleText(b.Text), System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
+            new Typeface(b.FontFamily, b.FontStyle, FontWeights.SemiBold, b.FontStretch), b.FontSize, Brushes.Black, dpi).WidthIncludingTrailingWhitespace);
+        foreach (var cell in _cells.SelectMany(r => r)) if (cell.Width == 0) cell.Width = Measure(cell.Box);
+        var want = _aligns.Select((_, c) => _cells.Max(r => r[c].Width)).ToArray();
         double left = Math.Max(_available, 40 * want.Length);
         int n = want.Length;
         foreach (int c in Enumerable.Range(0, want.Length).OrderBy(i => want[i]))
@@ -221,7 +257,7 @@ public sealed partial class TableView : StackPanel
 
     public void FocusCell(int row, int col)
     {
-        var b = _boxes[row][col];
+        var b = _cells[row][col].Box;
         if (!b.TextArea.Focus()) Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, () => b.TextArea.Focus());
         b.SelectAll();
         b.BringIntoView();
@@ -233,7 +269,8 @@ public sealed partial class TableView : StackPanel
     {
         at = Math.Max(at, 1);
         _rows.Insert(at, _aligns.Select(_ => "").ToList());
-        Build();
+        _cells.Insert(at, _aligns.Select(_ => NewCell("")).ToList());
+        Arrange();
         Commit();
         FocusCell(at, _col);
     }
@@ -243,7 +280,8 @@ public sealed partial class TableView : StackPanel
         int at = _col + 1;
         _aligns.Insert(at, "---");
         foreach (var r in _rows) r.Insert(at, "");
-        Build();
+        foreach (var r in _cells) r.Insert(at, NewCell(""));
+        Arrange();
         Commit();
         FocusCell(0, at); // a new column starts from its header
     }
@@ -257,7 +295,7 @@ public sealed partial class TableView : StackPanel
         while (_rows.Count < row + rows.Count) _rows.Add(_aligns.Select(_ => "").ToList());
         for (int r = 0; r < rows.Count; r++)
             for (int c = 0; c < rows[r].Count; c++) _rows[row + r][col + c] = rows[r][c];
-        Build();
+        Sync();
         Commit();
         FocusCell(row + rows.Count - 1, cols - 1);
     }
@@ -266,7 +304,7 @@ public sealed partial class TableView : StackPanel
     void SetAlign(string align)
     {
         _aligns[_col] = align;
-        Build();
+        Arrange();
         Commit();
         FocusCell(_row, _col);
     }
@@ -275,7 +313,8 @@ public sealed partial class TableView : StackPanel
     {
         if (_row == 0) return; // Markdown tables always have a header
         _rows.RemoveAt(_row);
-        Build();
+        DropRow(_row);
+        Arrange();
         Commit();
         FocusCell(_row, _col);
     }
@@ -285,7 +324,8 @@ public sealed partial class TableView : StackPanel
         if (_aligns.Count == 1) { Deleted?.Invoke(this); return; }
         _aligns.RemoveAt(_col);
         foreach (var r in _rows) r.RemoveAt(_col);
-        Build();
+        DropColumn(_col);
+        Arrange();
         Commit();
         FocusCell(_row, _col);
     }

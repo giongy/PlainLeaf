@@ -31,6 +31,7 @@ public sealed class FormatBar : WrapPanel
         _marks["`"] = Button(L.T("Codice"), Icon("\uE943"), L.T("Codice (Ctrl+E); con più righe selezionate, un blocco"), _ => _ed.Code());
         Gap();
         Button(L.T("Link"), Icon("\uE71B"), L.T("Link (Ctrl+K)"), _ => _ed.InsertLink());
+        Button(L.T("Link a una nota"), Icon("\uE8A5"), L.T("Link a una nota (Ctrl+Shift+K)"), _ => _ed.InsertNoteLink());
         Button(L.T("Tabella"), Icon("\uE80A"), L.T("Inserisci tabella"), PickTable, true);
         Button(L.T("Linea divisoria"), Icon("\uE738"), L.T("Linea divisoria"), _ => _ed.InsertRule());
         Button(L.T("Pulisci formattazione"), Icon("\uE75C"), L.T("Pulisci formattazione"), _ => _ed.ClearFormatting());
@@ -46,17 +47,16 @@ public sealed class FormatBar : WrapPanel
 
     Border Button(string name, TextBlock content, string tip, Action<Border> act, bool arrow = false)
     {
-        content.SetResourceReference(TextBlock.ForegroundProperty, "Fg");
+        content.Ink("Fg");
         content.VerticalAlignment = VerticalAlignment.Center;
         var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Children = { content } };
         if (arrow)
         {
-            var a = new TextBlock { Text = "\uE70D", FontFamily = Ui.Icons, FontSize = 9, Margin = new Thickness(7, 1, 0, 0), VerticalAlignment = VerticalAlignment.Center };
-            a.SetResourceReference(TextBlock.ForegroundProperty, "Dim");
+            var a = new TextBlock { Text = "\uE70D", FontFamily = Ui.Icons, FontSize = 9, Margin = new Thickness(7, 1, 0, 0), VerticalAlignment = VerticalAlignment.Center }.Ink("Dim");
             row.Children.Add(a);
         }
         var b = new Border { Child = row, Height = 32, MinWidth = 34, Padding = new Thickness(8, 0, 8, 0), Margin = new Thickness(1, 0, 1, 0), CornerRadius = new CornerRadius(5), Background = Brushes.Transparent, ToolTip = tip };
-        System.Windows.Automation.AutomationProperties.SetName(b, name);
+        b.Named(name);
         b.MouseEnter += (_, _) => b.SetResourceReference(Border.BackgroundProperty, "Hover");
         b.MouseLeave += (_, _) => Paint(b);
         // Act on release: a popup opened while the button is still down closes at once.
@@ -102,8 +102,7 @@ public sealed class FormatBar : WrapPanel
         const int cols = 8, rows = 7;
         var popup = new Popup { PlacementTarget = under, Placement = PlacementMode.Bottom, StaysOpen = false, AllowsTransparency = true };
         var grid = new UniformGrid { Columns = cols, Rows = rows, Background = Brushes.Transparent };
-        var label = new TextBlock { Text = L.T("Scegli la dimensione"), FontSize = 12, Margin = new Thickness(2, 6, 0, 0) };
-        label.SetResourceReference(TextBlock.ForegroundProperty, "Dim");
+        var label = new TextBlock { Text = L.T("Scegli la dimensione"), FontSize = 12, Margin = new Thickness(2, 6, 0, 0) }.Ink("Dim");
         for (int i = 0; i < cols * rows; i++)
         {
             int r = i / cols + 1, c = i % cols + 1;

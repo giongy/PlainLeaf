@@ -214,6 +214,18 @@ static class UiTests
             await Click(Cell(0, 0));
             await Click(TableButton("− riga"));
             Check(Cells.Length == 6, "l'intestazione non si elimina", Text);
+            await Fresh("| A | B | C |\n| --- | --- | --- |\n| 1 | 2 | 3 |\n| 4 | 5 | 6 |");
+            string Shown() => string.Join(",", Cells.Select(c => c.Text));
+            await Click(Cell(1, 1)); await Click(TableButton("+ riga")); await Type("r");
+            Check(Shown() == "A,B,C,1,2,3,,r,,4,5,6" && Grid_ == "A,B,C/---,---,---/1,2,3/,r,/4,5,6", "+ riga in mezzo: ogni testo resta al suo posto", Shown() + "  " + Grid_);
+            await Click(Cell(3, 0)); await Click(TableButton("+ colonna")); await Type("k");
+            Check(Shown() == "A,k,B,C,1,,2,3,,,r,,4,,5,6", "+ colonna in mezzo", Shown() + "  " + Grid_);
+            await Click(Cell(1, 2)); await Click(TableButton("− riga"));
+            Check(Shown() == "A,k,B,C,,,r,,4,,5,6", "− riga in mezzo", Shown());
+            await Click(Cell(2, 0)); await Click(TableButton("− colonna")); await Click(Cell(2, 1)); await Type("x");
+            Check(Shown().StartsWith("k,B,C,,r,,") && Grid_.EndsWith("/,5x,6") , "− colonna in mezzo, e si scrive nella cella giusta", Shown() + "  " + Grid_);
+            await Fresh("prima\n\n| A | B |\n| --- | --- |\n|  | vuota |\n\ndopo");
+            await Click(Cell(1, 1));
             await Click(TableButton("Elimina tabella"));
             Check(!Text.Contains('|'), "elimina tabella", Text);
             await Key(System.Windows.Input.Key.Z, ModifierKeys.Control);
@@ -369,6 +381,30 @@ static class UiTests
             await Click(Item("Gabriele"));
         });
 
+        await Group("link con un clic", async () =>
+        {
+            var view = ed.TextArea.TextView;
+            Point Letter(int line, int col, double right = 3) => view.GetVisualPosition(new ICSharpCode.AvalonEdit.TextViewPosition(line, col), ICSharpCode.AvalonEdit.Rendering.VisualYPosition.LineMiddle) + new Vector(right, 0);
+            async Task Open(string body) { await Click(Item("Gabriele")); await Fresh(body); ed.TextArea.Focus(); ed.CaretOffset = ed.Text.Length; await Idle(120); }
+            Cursor? Pointer() { var e = new QueryCursorEventArgs(Mouse.PrimaryDevice, 0) { RoutedEvent = Mouse.QueryCursorEvent }; view.RaiseEvent(e); return e.Cursor; }
+
+            await Open("vedi [[Bollette]] ora\nfine"); await Move(Screen(view, Letter(1, 10).X, Letter(1, 10).Y)); Check(Pointer() == Cursors.Hand, "manina sul link");
+            await Move(Screen(view, Letter(1, 2).X, Letter(1, 2).Y)); Check(Pointer() != Cursors.Hand, "ma non sul testo vicino");
+            await ClickAt(view, Letter(1, 10)); Check(title.Text == "Bollette", "un clic apre la nota", title.Text);
+            await Open("vedi [[Bollette]]\nfine"); await ClickAt(view, Letter(1, 18, 60)); await Type("!"); Check(title.Text == "Gabriele" && Text == "vedi [[Bollette]]!\nfine", "a destra del link si scrive", Text);
+            await ClickAt(view, Letter(1, 10)); Check(title.Text == "Bollette", "si apre anche dalla riga che si sta scrivendo", title.Text);
+            await Open("vedi [[Bollette]]"); await Key(System.Windows.Input.Key.Left); await Key(System.Windows.Input.Key.Left); await Key(System.Windows.Input.Key.Left); await ClickAt(view, Letter(1, 10)); Check(title.Text == "Gabriele", "col cursore dentro il link il clic sposta il cursore", title.Text);
+            await Open("**vai [[Bollette|qui]]**\nfine"); await ClickAt(view, Letter(1, 18)); Check(title.Text == "Bollette", "con un nome suo, dentro il grassetto", title.Text);
+            await Open("| a | b |\n| --- | --- |\n| [[Bollette]] | x |\n\nfine"); await Click(Cell(1, 0), .15); Check(title.Text == "Bollette", "in una cella", title.Text);
+
+            await Open("vedi "); await Click(Tool("Link a una nota")); Check(ed.SlashOpen && Text == "vedi [[", "il pulsante propone le note", Text); Shot("link-nota");
+            await Type("bol\n"); Check(Text == "vedi [[Bollette]]", "e Invio la collega", Text);
+            await Open("vedi qui ora"); ed.Select(5, 3); await Key(System.Windows.Input.Key.K, ModifierKeys.Control | ModifierKeys.Shift); await Type("bol\n"); Check(Text == "vedi [[Bollette|qui]] ora", "le parole scelte restano il testo del link", Text);
+            await Open("vedi qui ora"); ed.Select(5, 3); await Click(Tool("Link a una nota")); await Key(System.Windows.Input.Key.Escape); Check(Text == "vedi qui ora", "Esc le lascia come prima", Text);
+            await Open("| a | b |\n| --- | --- |\n| x | y |"); await Click(Cell(1, 0)); await Click(Tool("Link a una nota")); await Type("bol\n"); Check(Cell(1, 0).Text.Contains("[[Bollette]]"), "anche in una cella", Cell(1, 0).Text);
+            await Click(Item("Gabriele")); await Fresh("#mate testo");
+        });
+
         await Group("barra di formattazione", async () =>
         {
             FrameworkElement Bar(string name) => All<Border>((FormatBar)w.FindName("Format")).First(b => System.Windows.Automation.AutomationProperties.GetName(b) == name);
@@ -475,6 +511,16 @@ static class UiTests
             Check(tree.Items.Count == 1, "clic su un'etichetta");
             await Click(All<TextBlock>((WrapPanel)w.FindName("TagPanel")).First(t => t.Text == "#urgente"));
             Check(tree.Items.Count == 2, "secondo clic: tutte");
+            // Signs that do not count in a comparison: what is found can be shorter than the word looked for.
+            await Fresh("so\u00ADle strasse sole\nstra\u00DFe\nsole");
+            foreach (string word in (string[])["sole", "strasse", "so\u00ADle", "\u00AD"])
+            {
+                ed.Highlight = [word];
+                ed.TextArea.TextView.Redraw();
+                await Idle(60);
+            }
+            Check(ed.TextArea.TextView.VisualLines.Count == 3, "parole evidenziate con segni invisibili");
+            ed.Highlight = [];
         });
 
         await Group("scorciatoie globali e finestra", async () =>

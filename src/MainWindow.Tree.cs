@@ -205,7 +205,7 @@ public partial class MainWindow
         {
             var text = new TextBlock { Text = "#" + t, FontSize = 12 }.Ink(_tags.Contains(t) ? "Bg" : "Accent");
             var chip = new Border { Child = text, CornerRadius = new CornerRadius(9), Padding = new Thickness(8, 2, 8, 3), Margin = new Thickness(0, 2, 5, 2), Cursor = Cursors.Hand };
-            chip.SetResourceReference(Border.BackgroundProperty, _tags.Contains(t) ? "Accent" : "Hover");
+            chip.SetResourceReference(Border.BackgroundProperty, _tags.Contains(t) ? "Accent" : "Bg");
             chip.MouseLeftButtonUp += (_, _) => FilterTag(t);
             TagPanel.Children.Add(chip);
         }

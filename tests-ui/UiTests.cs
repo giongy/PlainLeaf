@@ -1089,7 +1089,9 @@ static class UiTests
             await Click(Arrow("C2")); Check(!App.Store.Book.FindFolder("C2")!.Expanded, "chiudere le sottocartelle");
             await Click(Named("SectionsToggle")); Shot("colonne-strette"); Check(((FrameworkElement)w.FindName("Tree")).ActualWidth < 50 && tree.Items.Count == 12, "cartelle strette, con le sottocartelle", tree.ActualWidth + "");
             Check(Named("NotesHead").IsVisible && ((TextBlock)Named("NotesName")).Text == "C2", "con le iniziali, il nome della cartella è sopra le note", ((TextBlock)Named("NotesName")).Text);
+            string Paint(object o) => ((SolidColorBrush)((Panel)o).Background).Color.ToString(); string c2 = Paint(Named("NotesPane"));
             await Click(Item("C7")); Check(title.Text == "n7.1", "clic su una casella", title.Text);
+            Check(Paint(Named("NotesPane")) != c2, "la colonna delle note prende il colore della cartella");
             await Drag(Item("n7.2"), Item("C8")); Check(App.Store.Book.FindFolder("C8")!.Notes[0].Title == "n7.2", "trascinare una nota su una casella");
             await Click(Named("SectionsToggle")); await Click(Named("FilesToggle")); Shot("file-larghi"); Check(((Grid)w.Content).ColumnDefinitions[0].ActualWidth > 100, "file larghi"); await Click(Named("FilesToggle"));
             await Click(Item("C8")); await Click(Item("n8.3")); string before = Order(); await Click(Tab(file)); await Idle(400); Check(App.Settings.File == file && Order() == before, "una linguetta apre il suo file, senza cambiare posto", Order());

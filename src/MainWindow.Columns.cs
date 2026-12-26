@@ -18,6 +18,13 @@ static class Tint
     static SolidColorBrush Brush(Color c) { var b = new SolidColorBrush(c); b.Freeze(); return b; }
     public static Brush Solid(int i) => Brush(Of(i));
     public static Brush Soft(int i) { var c = Of(i); return Brush(Color.FromArgb(Theme.Dark ? (byte)70 : (byte)48, c.R, c.G, c.B)); }
+    /// <summary>The panel with just a breath of the colour: behind the notes of a section.</summary>
+    public static Brush Wash(int i)
+    {
+        Color side = ((SolidColorBrush)Theme.Get("Side")).Color, c = Of(i);
+        byte Mix(byte a, byte b) => (byte)(a + (b - a) * .08); // on the bytes: the sums of Color are on light, and on a dark panel they weigh much more
+        return Brush(Color.FromRgb(Mix(side.R, c.R), Mix(side.G, c.G), Mix(side.B, c.B)));
+    }
     /// <summary>The ink of what is written on the full colour.</summary>
     public static Brush On => Brush(Theme.Dark ? Color.FromRgb(25, 23, 21) : Colors.White);
 }
@@ -25,6 +32,9 @@ static class Tint
 /// <summary>What a row of the notes shows. Sub: the folder, where notes of several ones are together. File: the one it is in, which while searching can be another than the open one.</summary>
 public record NoteItem(Note Note, string Sub, int Colour, string File)
 {
+    public Brush Soft => Tint.Soft(Colour);
+    public Brush Solid => Tint.Solid(Colour);
+
     /// <summary>On the first note of a file, how many were found there: its name goes above.</summary>
     public int Found { get; init; }
 
@@ -435,8 +445,9 @@ public partial class MainWindow
         bool section = !mixed;
         NotesName.Text = filtering ? L.T("Risultati") : section ? FolderPath(_folder!) : (string)_views[_view].Row.ToolTip;
         NotesCount.Text = rows.Count.ToString();
-        if (section) (NotesHead.Background, NotesMark.Background) = (Tint.Soft(_colours.GetValueOrDefault(_folder!)), Tint.Solid(_colours.GetValueOrDefault(_folder!)));
-        else { NotesHead.SetResourceReference(Border.BackgroundProperty, "Hover"); NotesMark.SetResourceReference(Border.BackgroundProperty, "Accent"); }
+        if (section) NotesPane.Background = Tint.Wash(_colours.GetValueOrDefault(_folder!)); else NotesPane.SetResourceReference(Panel.BackgroundProperty, "Side");
+        if (section) (NotesHead.Background, NotesMark.Background, NotesName.Foreground, NotesCount.Foreground) = (Tint.Solid(_colours.GetValueOrDefault(_folder!)), Brushes.Transparent, Tint.On, Tint.On);
+        else { NotesHead.SetResourceReference(Border.BackgroundProperty, "Hover"); NotesMark.SetResourceReference(Border.BackgroundProperty, "Accent"); NotesName.Ink("Fg"); NotesCount.Ink("Dim"); }
     }
 
     NoteRow? RowOf(Note n)

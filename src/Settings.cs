@@ -25,6 +25,8 @@ public class Settings
     public string LastNote { get; set; } = "";
     /// <summary>The folders left closed in each notes file, by its path in lower case.</summary>
     public Dictionary<string, List<string>> Closed { get; set; } = [];
+    /// <summary>The folder and the title of the note left open in each notes file, by its path in lower case.</summary>
+    public Dictionary<string, string[]> Left { get; set; } = [];
     /// <summary>The tabs of the files, in the order chosen.</summary>
     public List<string> Tabs { get; set; } = [];
     public bool FilesWide { get; set; }

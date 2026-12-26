@@ -158,6 +158,7 @@ public partial class MainWindow
     {
         App.Settings.Recent.Remove(file);
         App.Settings.Closed.Remove(file.ToLowerInvariant());
+        App.Settings.Left.Remove(file.ToLowerInvariant());
         RefreshFiles();
         App.Settings.Save();
     }

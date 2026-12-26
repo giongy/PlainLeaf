@@ -989,7 +989,9 @@ static class UiTests
             Check(App.Settings.File == two && File.Exists(two), "nuovo file", App.Settings.File);
             await Key(System.Windows.Input.Key.O, Ctrl); await Idle(1500); await Type(file + "\n"); await Idle(1000);
             Check(App.Settings.File == file && Tree.Contains("Gabriele"), "Ctrl+O apre un file", App.Settings.File);
+            var kept = App.Store.Book.NotesIn(Zone.Active).Last(); w.Open(kept); await Idle(200);
             await Click(fb); await Click(Menu("Copia altrove…")); await Idle(1500); await Type(three + "\n"); await Idle(1000);
+            Check(title.Text == kept.Title, "nella copia resta aperta la stessa nota", title.Text);
             Check(App.Settings.File == three && File.ReadAllText(three) == File.ReadAllText(file), "copia altrove", App.Settings.File);
             Check(Directory.Exists(Path.Combine(Path.GetDirectoryName(three)!, "immagini")), "copia anche le immagini");
             await Click(fb); Shot("menu-file"); await Click(Menu("Prove")); await Idle(400); Check(App.Settings.File == file, "file recente", App.Settings.File);
@@ -1079,9 +1081,9 @@ static class UiTests
             await Click(Item("C7")); Check(title.Text == "n7.1", "clic su una casella", title.Text);
             await Drag(Item("n7.2"), Item("C8")); Check(App.Store.Book.FindFolder("C8")!.Notes[0].Title == "n7.2", "trascinare una nota su una casella");
             await Click(Named("SectionsToggle")); await Click(Named("FilesToggle")); Shot("file-larghi"); Check(((Grid)w.Content).ColumnDefinitions[0].ActualWidth > 100, "file larghi"); await Click(Named("FilesToggle"));
-            string before = Order(); await Click(Tab(file)); await Idle(400); Check(App.Settings.File == file && Order() == before, "una linguetta apre il suo file, senza cambiare posto", Order());
+            await Click(Item("C8")); await Click(Item("n8.3")); string before = Order(); await Click(Tab(file)); await Idle(400); Check(App.Settings.File == file && Order() == before, "una linguetta apre il suo file, senza cambiare posto", Order());
             await Drag(Tab(big), Tab(App.Settings.Tabs[0]) is var first && first != Tab(big) ? first : Tab(App.Settings.Tabs[1])); Check(Order() != before, "trascinare una linguetta", Order());
-            await Click(Tab(big)); await Idle(400); Check(!App.Store.Book.FindFolder("C2")!.Expanded && App.Store.Book.FindFolder("C4")!.Expanded, "le cartelle chiuse si ricordano");
+            await Click(Tab(big)); await Idle(400); Check(title.Text == "n8.3" && ((TreeViewItem)tree.SelectedItem).Tag == App.Store.Book.FindFolder("C8"), "tornando su un file si ritrova la nota lasciata", title.Text); Check(!App.Store.Book.FindFolder("C2")!.Expanded && App.Store.Book.FindFolder("C4")!.Expanded, "le cartelle chiuse si ricordano");
             await Key(System.Windows.Input.Key.F, Ctrl); await Type("testo 9-3"); Check(Listed is ["n9.3"], "la ricerca guarda in tutte le cartelle", List());
             await Click(Item("C6")); await Idle(200); Check(search.Text == "" && title.Text == "n6.1", "scegliere una cartella chiude la ricerca", title.Text);
             await Click(Item("n6.3")); await Key(System.Windows.Input.Key.Delete); Check(List() == "n6.1,n6.2,n6.4,n6.5,n6.6" && title.Text.StartsWith("n6"), "eliminare una nota lascia nella cartella", title.Text + " " + List());

@@ -174,7 +174,7 @@ public partial class MainWindow
         if (_foldersOf != App.Store) return; // never read: nothing to say about it
         var closed = App.Settings.Closed;
         closed[App.Store.FilePath.ToLowerInvariant()] = Book.Folders.Where(f => !f.Expanded).Select(f => f.Name).ToList();
-        foreach (var gone in closed.Keys.Except(App.Settings.Recent.Select(r => r.ToLowerInvariant())).ToList()) closed.Remove(gone);
+        foreach (var gone in closed.Keys.Union(App.Settings.Left.Keys).Except(App.Settings.Recent.Select(r => r.ToLowerInvariant())).ToList()) { closed.Remove(gone); App.Settings.Left.Remove(gone); }
     }
 
     bool Filtering => Terms.Length > 0 || _tags.Count > 0;

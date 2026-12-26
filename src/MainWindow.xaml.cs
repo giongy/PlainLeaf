@@ -75,7 +75,11 @@ public partial class MainWindow : Window
     {
         var r = RestoreBounds;
         if (!r.IsEmpty) App.Settings.Window = [r.X, r.Y, r.Width, r.Height, SideCol.Width.Value]; // the width chosen, also while a narrow window takes some of it
-        if (_note != null) { App.Settings.LastNote = _note.Title; App.Settings.LastFolder = Book.FolderOf(_note)?.Name ?? ""; }
+        if (_note != null)
+        {
+            (App.Settings.LastFolder, App.Settings.LastNote) = (Book.FolderOf(_note)?.Name ?? "", _note.Title);
+            App.Settings.Left[App.Store.FilePath.ToLowerInvariant()] = [App.Settings.LastFolder, App.Settings.LastNote];
+        }
         RememberFolders();
     }
 
@@ -87,6 +91,8 @@ public partial class MainWindow : Window
         HideBar(); // its buttons, such as "Annulla", belong to the previous file
         _lastNote.Clear();
         _note = null; // before anything looks for it in the new file
+        // Never opened: the same note as before, if there is one, as in a copy of the file.
+        if (App.Settings.Left.GetValueOrDefault(App.Store.FilePath.ToLowerInvariant()) is [var folder, var title]) (App.Settings.LastFolder, App.Settings.LastNote) = (folder, title);
         ClearFilter();
         BookChanged();
     }

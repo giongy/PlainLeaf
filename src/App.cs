@@ -151,7 +151,7 @@ public class App : Application
         Settings.File = path;
         Settings.Recent.RemoveAll(f => f.Equals(path, StringComparison.OrdinalIgnoreCase));
         Settings.Recent.Insert(0, path);
-        if (Settings.Recent.Count > 8) Settings.Recent.RemoveRange(8, Settings.Recent.Count - 8);
+        if (Settings.Recent.Count > 20) Settings.Recent.RemoveRange(20, Settings.Recent.Count - 20);
         Settings.Save();
         _main?.FileChanged();
         return true;

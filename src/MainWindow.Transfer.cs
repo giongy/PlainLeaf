@@ -62,7 +62,7 @@ public partial class MainWindow
         int index = target is Note ? home.Notes.IndexOf(notes[0]) : 0;
 
         Transfer sent;
-        try { sent = Transfer.Send(App.Store.FilePath, file, Path.Combine(Settings.Home, "backup"), loads, Images.Resolve); }
+        try { sent = Transfer.Send(App.Store.FilePath, file, Settings.BackupFolder, loads, Images.Resolve); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Ui.Say(e.Message, this); return; }
 
         // Written there: now it can leave.

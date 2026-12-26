@@ -138,7 +138,7 @@ public class App : Application
     /// <summary>Opens a notes file. When it cannot be read the current one stays; quiet: without a message.</summary>
     public bool OpenStore(string path, bool create, string? initial = null, bool quiet = false)
     {
-        var next = new Store(path, Path.Combine(Settings.Home, "backup"));
+        var next = new Store(path, Settings.BackupFolder);
         try { next.Open(create, initial ?? L.Welcome); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {

@@ -111,7 +111,7 @@ Stanno nella cartella `immagini` accanto al file delle note: va sincronizzata in
 ## Sincronizzazione
 
 Prima di ogni salvataggio l'app rilegge il file e unisce le modifiche nota per nota. Se la stessa nota è cambiata su due dispositivi, tiene entrambe le versioni.
-Copie di sicurezza (una al giorno per ogni file di note, ultime 30) in `%LOCALAPPDATA%\PlainLeaf\backup`; con la versione dello Store, in `%LOCALAPPDATA%\Packages\lsgag.PlainLeaf…\LocalState\backup`.
+Copie di sicurezza (una al giorno per ogni file di note, ultime 30): **Impostazioni → Copie di sicurezza → Apri la cartella**. Si trovano in `%LOCALAPPDATA%\PlainLeaf\backup`; con la versione dello Store, in `%LOCALAPPDATA%\Packages\lsgag.PlainLeaf…\LocalState\backup`.
 
 ## Sviluppo
 

@@ -143,10 +143,15 @@ public sealed class Store(string path, string backupDir) : IDisposable
         return c;
     }
 
+    /// <summary>The newest of the daily copies of this file, or null.</summary>
+    public string? LastCopy => Directory.Exists(backupDir) ? Directory.GetFiles(backupDir, "giorno-*" + CopyName).Max(StringComparer.Ordinal) : null;
+
+    string CopyName => $" - {Path.GetFileNameWithoutExtension(FilePath)} ({Path.GetFileName(Path.GetDirectoryName(FilePath))}).md";
+
     /// <summary>Every notes file has its own copies, told apart by its name and folder: "ultimo - Note (PlainLeaf).md".</summary>
     void Backup(string name, string text, bool daily = false)
     {
-        string which = $" - {Path.GetFileNameWithoutExtension(FilePath)} ({Path.GetFileName(Path.GetDirectoryName(FilePath))}).md";
+        string which = CopyName;
         try
         {
             Directory.CreateDirectory(backupDir);

@@ -30,6 +30,7 @@ public class SettingsWindow : Window
         LookGroup();
         KeysGroup();
         StartGroup();
+        CopiesGroup();
         _panel.Children.Add(new TextBlock { Text = "PlainLeaf " + Version, FontSize = 12, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 14, 0, 0) }.Ink("Dim"));
     }
 
@@ -99,6 +100,18 @@ public class SettingsWindow : Window
             if (!ok) Ui.Say(L.T("Windows non ha permesso di creare il collegamento sul desktop."), this);
         };
         Row(L.T("Collegamento sul desktop"), desktop, done);
+    }
+
+    void CopiesGroup()
+    {
+        Group(L.T("Copie di sicurezza"));
+        var open = new Button { Content = L.T("Apri la cartella"), ToolTip = L.T("Per riavere una nota com'era: apri la copia di quel giorno e copia il testo che ti serve") };
+        open.Click += (_, _) =>
+        {
+            if (App.Store.LastCopy is { } file) Files.Show(file);
+            else { Directory.CreateDirectory(Settings.BackupFolder); Ui.Launch(Settings.BackupFolder); }
+        };
+        Row(L.T("Una al giorno per ogni file, le ultime 30"), open);
     }
 
     /// <summary>A title, and below it a box for the rows that follow.</summary>
@@ -262,7 +275,7 @@ public class QuickWindow : Window
         if (name == "") name = L.T("Appunti");
         if (_file != "" && _file != App.Settings.File)
         {
-            try { Transfer.Send(App.Store.FilePath, _file, Path.Combine(Settings.Home, "backup"), [new(null, name, [Make(_editor.Text)])], Images.Resolve); }
+            try { Transfer.Send(App.Store.FilePath, _file, Settings.BackupFolder, [new(null, name, [Make(_editor.Text)])], Images.Resolve); }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { _hint.ToolTip = _hint.Text = e.Message.ReplaceLineEndings(" "); return; } // the text stays here, to try again
         }
         else

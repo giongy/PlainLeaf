@@ -43,6 +43,7 @@ public class Settings
     public static readonly string? TestHome = Environment.GetEnvironmentVariable("PLAINLEAF_HOME");
     static readonly string Local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
     public static readonly string Home = TestHome ?? (Packaged.Family != null ? Packaged.DataFolder : Path.Combine(Local, "PlainLeaf"));
+    public static string BackupFolder => Path.Combine(Home, "backup");
     static string FilePath => Path.Combine(Home, "settings.json");
 
     public static string DefaultFile

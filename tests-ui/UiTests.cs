@@ -721,6 +721,7 @@ static class UiTests
             string link = Path.Combine(Settings.TestHome!, "PlainLeaf.lnk");
             dynamic shell = Activator.CreateInstance(System.Type.GetTypeFromProgID("WScript.Shell")!)!;
             Check(File.Exists(link) && ((string)shell.CreateShortcut(link).TargetPath).Equals(Settings.Exe, StringComparison.OrdinalIgnoreCase) && All<TextBlock>(s).Any(t => t.Text == "Fatto"), "collegamento sul desktop", Settings.Exe);
+            Check(All<Button>(s).Any(b => b.Content is "Apri la cartella" && b.IsVisible) && App.Store.LastCopy is { } copy && File.Exists(copy) && copy.Contains(DateTime.Now.ToString("yyyy-MM-dd")), "copie di sicurezza: quella di oggi", App.Store.LastCopy);
             Check(!Theme.Dark, "tema chiaro"); Shot("impostazioni", s);
             await Key(System.Windows.Input.Key.Escape);
             Check(!app.Windows.OfType<SettingsWindow>().Any(), "Esc chiude");

@@ -443,10 +443,14 @@ public partial class MainWindow
         // The wide sections already show what is chosen: no need to say it twice.
         NotesHead.Visibility = Narrow || filtering ? Visibility.Visible : Visibility.Collapsed;
         bool section = !mixed;
+        NotesQuery.Visibility = NotesClose.Visibility = filtering ? Visibility.Visible : Visibility.Collapsed;
+        NotesWords.Text = string.Join("  ", _tags.Order().Select(t => "#" + t).Prepend(Search.Text.Trim()).Where(t => t != ""));
+        NotesQuery.ToolTip = NotesWords.Text;
         NotesName.Text = filtering ? L.T("Risultati") : section ? FolderPath(_folder!) : (string)_views[_view].Row.ToolTip;
         NotesCount.Text = rows.Count.ToString();
         if (section) NotesPane.Background = Tint.Wash(_colours.GetValueOrDefault(_folder!)); else NotesPane.SetResourceReference(Panel.BackgroundProperty, "Side");
         if (section) (NotesHead.Background, NotesMark.Background, NotesName.Foreground, NotesCount.Foreground) = (Tint.Solid(_colours.GetValueOrDefault(_folder!)), Brushes.Transparent, Tint.On, Tint.On);
+        else if (filtering) { NotesHead.SetResourceReference(Border.BackgroundProperty, "Accent"); NotesMark.Background = Brushes.Transparent; NotesName.Ink("Bg"); NotesCount.Ink("Bg"); } // it cannot be taken for a list of notes
         else { NotesHead.SetResourceReference(Border.BackgroundProperty, "Hover"); NotesMark.SetResourceReference(Border.BackgroundProperty, "Accent"); NotesName.Ink("Fg"); NotesCount.Ink("Dim"); }
     }
 

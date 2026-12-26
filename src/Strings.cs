@@ -48,6 +48,7 @@ public static class L
         ["Restringi le cartelle"] = ["Narrow the folders", "Réduire les dossiers", "Reducir las carpetas"],
         ["Cartelle"] = ["Folders", "Dossiers", "Carpetas"],
         ["Note"] = ["Notes", "Notes", "Notas"],
+        ["Chiudi la ricerca e torna alle note"] = ["Close the search and go back to the notes", "Fermer la recherche et revenir aux notes", "Cerrar la búsqueda y volver a las notas"],
         ["Risultati"] = ["Results", "Résultats", "Resultados"],
         ["Primo livello"] = ["First level", "Premier niveau", "Primer nivel"],
         ["Rinomina file"] = ["Rename file", "Renommer le fichier", "Cambiar nombre del archivo"],

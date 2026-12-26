@@ -228,6 +228,13 @@ public partial class MainWindow
         RefreshNotes();
     }
 
+    /// <summary>The words and the tags: back to the notes of the section of the open one.</summary>
+    void NotesCloseClick(object sender, RoutedEventArgs e)
+    {
+        ClearSearch();
+        RefreshNotes();
+    }
+
     void SearchClearClick(object sender, RoutedEventArgs e)
     {
         Search.Text = "";

@@ -625,7 +625,7 @@ static class UiTests
             Check(Seen("Bollette") && Seen("Gabriele") && !Seen("Spesa") && !Seen("Alessandro"), "due etichette: le note con almeno una");
             await Click(search); await Type("luce"); Check(Seen("Bollette") && !Seen("Gabriele"), "due etichette e una ricerca"); await Key(System.Windows.Input.Key.Escape);
             await Click(Chip("#urgente")); Check(!Seen("Bollette") && Seen("Gabriele"), "toglierne una lascia l'altra");
-            await Click(Chip("#mate")); Check(Whole() && Seen("Alessandro"), "tolte entrambe: tutte");
+            await Click(search); await Type("a"); await Click((FrameworkElement)w.FindName("NotesClose")); Check(Whole() && search.Text == "", "la × dei risultati toglie parole ed etichette", string.Join(",", Listed));
             // Signs that do not count in a comparison: what is found can be shorter than the word looked for.
             await Fresh("so\u00ADle strasse sole\nstra\u00DFe\nsole");
             foreach (string word in (string[])["sole", "strasse", "so\u00ADle", "\u00AD"])
@@ -1112,7 +1112,9 @@ static class UiTests
             await Click(Item("n4.1")); await Idle(400); await Drag(Item("vicina"), Item("C5")); await Idle(400); Check(File.ReadAllText(far).Contains("## vicina") && !App.Store.Book.Notes.Any(n => n.Title == "vicina") || App.Settings.File == far, "una nota di un altro file non si trascina nelle cartelle di questo");
             if (App.Settings.File != big) { await Click(Item("n4.1")); await Idle(400); }
             await Click(Item("vicina"), right: true); await Idle(300); Check(App.Settings.File == far && title.Text == "vicina" && Menu("Archivia") != null, "clic destro su un risultato di un altro file: prima lo apre", title.Text); await Key(System.Windows.Input.Key.Escape, anyWindow: true);
-            await Click(Tab(big)); await Idle(400); Check(search.Text == "" && title.Text == "n4.1", "una linguetta chiude la ricerca", title.Text);
+            await Click(Tab(big)); await Idle(400); Check(search.Text == "" && title.Text == "n4.1" && !Named("NotesClose").IsVisible, "una linguetta chiude la ricerca", title.Text);
+            await Key(System.Windows.Input.Key.F, Ctrl); await Type("zufolo"); await Idle(300); Check(((TextBlock)Named("NotesWords")).Text == "zufolo", "sopra i risultati c'è quello che si cerca");
+            await Click(Named("NotesClose")); Check(search.Text == "" && !Named("NotesHead").IsVisible && List().StartsWith("n4.1,n4.2"), "la × dei risultati torna alle note della cartella", List());
             App.Settings.Recent.Remove(far); File.Delete(far); w.BookChanged(); await Click(Item("C6")); await Idle(200);
             Check(!Named("NotesHead").IsVisible, "il nome della cartella non si ripete sopra le note"); Shot("senza-testata");
             await Click(Item("n6.3")); await Key(System.Windows.Input.Key.Delete); Check(List() == "n6.1,n6.2,n6.4,n6.5,n6.6" && title.Text.StartsWith("n6"), "eliminare una nota lascia nella cartella", title.Text + " " + List());

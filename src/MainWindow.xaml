@@ -108,6 +108,22 @@
       <Border x:Name="NotesHead" DockPanel.Dock="Top" Margin="10,6,10,4" CornerRadius="6" Padding="0,0,2,0">
         <DockPanel>
           <Border x:Name="NotesMark" Width="5" CornerRadius="6,0,0,6"/>
+          <Button x:Name="NotesClose" DockPanel.Dock="Right" Focusable="False" Cursor="Hand" Click="NotesCloseClick" ToolTip="{l:T 'Chiudi la ricerca e torna alle note'}" AutomationProperties.Name="{l:T 'Chiudi la ricerca e torna alle note'}">
+            <Button.Template>
+              <ControlTemplate TargetType="Button">
+                <Border x:Name="b" Background="Transparent" CornerRadius="5" Width="28" Height="28" Margin="4,0,2,0">
+                  <TextBlock Text="&#xE711;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12" Foreground="{DynamicResource Bg}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <ControlTemplate.Triggers>
+                  <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#48FFFFFF"/></Trigger>
+                </ControlTemplate.Triggers>
+              </ControlTemplate>
+            </Button.Template>
+          </Button>
+          <DockPanel x:Name="NotesQuery" DockPanel.Dock="Bottom" Margin="9,-3,4,6">
+            <TextBlock Text="&#xE721;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="11" Margin="0,1,6,0" VerticalAlignment="Center" Foreground="{DynamicResource Bg}"/>
+            <TextBlock x:Name="NotesWords" FontSize="12" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Bg}"/>
+          </DockPanel>
           <TextBlock x:Name="NotesCount" DockPanel.Dock="Right" FontSize="12" Margin="8,0,4,0" VerticalAlignment="Center" Foreground="{DynamicResource Dim}"/>
           <TextBlock x:Name="NotesName" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="9,5,0,6" VerticalAlignment="Center" Foreground="{DynamicResource Fg}"/>
         </DockPanel>

@@ -345,6 +345,22 @@ static class UiTests
             Check(Table.Many && Menu("Copia").IsEnabled, "clic destro su più celle"); await Click(Menu("Copia")); await Idle(100); Check(Clipboard.GetText().Replace("\r", "") == "parola\ndue", "copia più celle", Clipboard.GetText());
             App.Settings.Marker = "";
             if (old != "") Clipboard.SetText(old); else Clipboard.Clear();
+            // Ctrl+Z from inside the table, also for what was done with its buttons.
+            const string Before = "A,B,C/---,---,---/1,2,3/4,5,";
+            async Task Back(int times, ModifierKeys mod = Ctrl) { for (int i = 0; i < times; i++) await Key(System.Windows.Input.Key.Z, mod); }
+            foreach (string button in new[] { "− colonna", "− riga", "+ colonna", "+ riga" })
+            {
+                await Fresh(Start); await Click(Cell(1, 1)); await Click(TableButton(button)); string after = Grid_;
+                await Back(1); Check(after != Before && Grid_ == Before && Table.FocusedCell != null, button + ": Ctrl+Z", after + "  " + Grid_);
+                await Key(System.Windows.Input.Key.Y, Ctrl); Check(Grid_ == after && Table.FocusedCell != null, button + ": Ctrl+Y", Grid_);
+            }
+            await Fresh(Start); await Click(Cell(1, 1)); await Click(TableButton("− colonna")); await Click(TableButton("− colonna")); await Back(2); Check(Grid_ == Before, "due colonne tolte, due Ctrl+Z", Grid_);
+            await Fresh(Start); await Click(Cell(1, 0)); await Type("xy"); await Click(Cell(1, 1)); await Click(TableButton("− colonna")); await Back(1); Check(Grid_.Contains("xy") && Grid_.StartsWith("A,B,C"), "prima torna la colonna", Grid_);
+            await Back(3); Check(Grid_ == Before, "poi si annulla ciò che era scritto, senza andare avanti e indietro", Grid_);
+            await Fresh(Start.Replace("| 1 |", "| parola |")); await Click(Cell(1, 0)); Cell(1, 0).CaretOffset = 3; await Type("z"); await Back(1); await Type("k"); Check(Grid_.Contains("parkola"), "dopo Ctrl+Z il cursore resta al suo posto", Grid_);
+            await Fresh("testo"); ed.Document.Insert(5, "\n\n| A | B |\n| --- | --- |"); await Idle(100);
+            if (All<TableView>(ed).Any()) { Table.FocusCell(0, 0); await Idle(50); await Back(1); await Type("q"); Check(!All<TableView>(ed).Any() && Text.Contains('q'), "annullare la tabella stessa riporta nel testo", Text); }
+            else Check(false, "tabella inserita", Text);
             var heading = All<Border>((FormatBar)w.FindName("Format")).First(b => System.Windows.Automation.AutomationProperties.GetName(b) == "Titolo");
             await Fresh("testo\n\n" + Start); await Click(Cell(1, 0)); Check(heading.Opacity < .5, "in una cella il titolo è spento"); Shot("cella");
             await Click(ed, .3, .02); Check(heading.Opacity == 1, "fuori si riaccende");

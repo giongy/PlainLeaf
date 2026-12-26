@@ -174,7 +174,6 @@ public sealed partial class TableView : StackPanel
                 else if (_cells[r][c] is var cell && cell.Box.Text != text) 
                 {
                     cell.Box.UpdateText(text);
-                    cell.Box.Document.UndoStack.ClearAll(); // changed from outside: nothing to undo in the cell
                     cell.Width = 0;
                 }
             }
@@ -370,7 +369,6 @@ public sealed partial class TableView : StackPanel
 
     void Commit()
     {
-        _shared = null;
         Markdown = Md.Table(_rows, _aligns);
         Edited?.Invoke(this);
     }

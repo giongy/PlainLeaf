@@ -238,7 +238,13 @@ public sealed partial class NoteEditor : TextEditor
             Document.Remove(at, block.Length);
             CaretOffset = at;
         };
-        block.View.Undo += back => { if (back) Undo(); else Redo(); };
+        block.View.Undo = back =>
+        {
+            if (back) Undo(); else Redo();
+            bool here = _tables.Contains(block);
+            if (!here) TextArea.Focus();
+            return here;
+        };
         // The caret beside the table is drawn at its top, where the text typed before it goes, and not below it.
         TextBlock.SetBaselineOffset(block.View, block.View.Margin.Top + FontFamily.Baseline * FontSize);
         block.View.Leave += _ => GoBelow(block);

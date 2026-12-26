@@ -13,11 +13,12 @@ public sealed partial class TableView
     ((int Row, int Col) From, (int Row, int Col) To)? _pick;
     (int Row, int Col)? _pressed;
     bool _sharing;
-    /// <summary>The table before and after the last change to many cells: Ctrl+Z and Ctrl+Y go through the note as long as nothing else happens.</summary>
-    (string Before, string After)? _shared;
 
-    /// <summary>Ctrl+Z (true) or Ctrl+Y for the text of the note.</summary>
-    public event Action<bool>? Undo;
+    /// <summary>
+    /// Ctrl+Z (true) or Ctrl+Y. It is always the note that goes back, one step at a time: letters typed in a cell, and rows or
+    /// columns taken away, in the order they were done. Returns false when the table itself is gone.
+    /// </summary>
+    public Func<bool, bool>? Undo { get; set; }
 
     /// <summary>More than one cell is chosen.</summary>
     public bool Many => _pick != null;
@@ -114,11 +115,11 @@ public sealed partial class TableView
             case Key.A when ctrl && (Many || box.SelectionLength == box.Document.TextLength): // the first time, only the cell
                 PickAll();
                 break;
-            case Key.Z when ctrl && _shared?.After == Markdown:
-                Undo?.Invoke(true);
+            case Key.Z when ctrl:
+                GoBack(true);
                 break;
-            case Key.Y when ctrl && _shared?.Before == Markdown:
-                Undo?.Invoke(false);
+            case Key.Y when ctrl:
+                GoBack(false);
                 break;
             case Key.Escape when Many:
                 Unpick();
@@ -149,6 +150,20 @@ public sealed partial class TableView
         e.Handled = true;
     }
 
+    void GoBack(bool undo)
+    {
+        var box = FocusedCell;
+        string old = box?.Text ?? "";
+        if (Undo?.Invoke(undo) != true) return;
+        if (FocusedCell == null) FocusCell(_row, _col); // its row or column went away
+        else if (box != null && box.Text != old) // the caret goes where the text has changed
+        {
+            int same = 0;
+            while (same < Math.Min(old.Length, box.Text.Length) && old[^(same + 1)] == box.Text[^(same + 1)]) same++;
+            box.CaretOffset = box.Text.Length - same;
+        }
+    }
+
     /// <summary>
     /// Does the same in all the chosen cells, as one change for Ctrl+Z. A mark is taken away only when all of them have it.
     /// Returns false when a single cell is meant.
@@ -160,7 +175,6 @@ public sealed partial class TableView
         var boxes = _cells[top..(bottom + 1)].SelectMany(r => r[left..(right + 1)]).Select(c => c.Box).Where(b => b.Text.Trim() != "").ToList();
         if (mark != null && !boxes.TrueForAll(b => b.IsAll(mark))) boxes.RemoveAll(b => b.IsAll(mark));
         var focused = FocusedCell;
-        string before = Markdown;
         _sharing = true;
         try
         {
@@ -169,14 +183,12 @@ public sealed partial class TableView
                 box.SelectAll();
                 act(box);
                 box.TextArea.ClearSelection();
-                box.Document.UndoStack.ClearAll(); // the change belongs to the note
             }
         }
         finally { _sharing = false; }
         focused?.TextArea.Focus();
         Fit();
         Commit();
-        _shared = (before, Markdown);
         return true;
     }
 

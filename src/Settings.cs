@@ -25,6 +25,11 @@ public class Settings
     public string LastNote { get; set; } = "";
     /// <summary>The folders left closed in each notes file, by its path in lower case.</summary>
     public Dictionary<string, List<string>> Closed { get; set; } = [];
+    /// <summary>The tabs of the files, in the order chosen.</summary>
+    public List<string> Tabs { get; set; } = [];
+    public bool FilesWide { get; set; }
+    public bool SectionsNarrow { get; set; }
+    public double SectionsWidth { get; set; } = 190;
     public double[]? Window { get; set; }
     public bool Maximized { get; set; }
     /// <summary>The X hides the window and the program stays next to the clock, ready for its shortcuts; otherwise the X closes it.</summary>

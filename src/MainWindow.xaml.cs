@@ -52,11 +52,13 @@ public partial class MainWindow : Window
         Activated += (_, _) => App.Current.PullNow();
         Deactivated += (_, _) => App.Current.SaveNow();
         BookChanged();
+        LayoutSections();
+        Theme.Changed += Recolour;
     }
 
     bool _discarded;
     /// <summary>Really closes the window, to make it again in another language.</summary>
-    public void Discard() { _discarded = true; Close(); }
+    public void Discard() { _discarded = true; Theme.Changed -= Recolour; Close(); }
 
     protected override void OnClosing(CancelEventArgs e)
     {
@@ -67,14 +69,6 @@ public partial class MainWindow : Window
         RememberState();
         App.Settings.Save();
         Hide();
-    }
-
-    /// <summary>The toolbar always stays on one row: when the window gets narrow the side panel gives way first, then the window stops.</summary>
-    void KeepRoom()
-    {
-        double inside = ((FrameworkElement)Content).ActualWidth, need = Format.Smallest + Format.Margin.Left + Format.Margin.Right;
-        if (WindowState == WindowState.Normal) MinWidth = Math.Ceiling(SideCol.MinWidth + need + ActualWidth - inside);
-        SideCol.MaxWidth = Math.Clamp(inside - need, SideCol.MinWidth, 500);
     }
 
     public void RememberState()
@@ -91,6 +85,7 @@ public partial class MainWindow : Window
     public void FileChanged()
     {
         HideBar(); // its buttons, such as "Annulla", belong to the previous file
+        _lastNote.Clear();
         _note = null; // before anything looks for it in the new file
         ClearFilter();
         BookChanged();
@@ -131,17 +126,12 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Takes files off the list of the recent ones. The files stay where they are; the open one cannot leave.</summary>
-    static MenuItem ForgetMenu()
+    MenuItem ForgetMenu()
     {
         var forget = new MenuItem { Header = L.T("Togli dall'elenco"), Icon = Ui.Sign("\uE738") };
         foreach (var f in App.Settings.Recent.ToList())
         {
-            var i = forget.Add(RecentName(f), "", () =>
-            {
-                App.Settings.Recent.Remove(f);
-                App.Settings.Closed.Remove(f.ToLowerInvariant());
-                App.Settings.Save();
-            });
+            var i = forget.Add(RecentName(f), "", () => Forget(f));
             bool open = f == App.Settings.File;
             i.IsEnabled = !open;
             i.ToolTip = f + "\n" + (open ? L.T("È il file aperto: per toglierlo aprine prima un altro") : L.T("Il file non viene cancellato"));
@@ -153,8 +143,9 @@ public partial class MainWindow : Window
     /// <summary>The notebook changed outside the editor (load, sync, merge).</summary>
     public void BookChanged()
     {
-        FileButton.Content = Path.GetFileNameWithoutExtension(App.Store.FilePath);
-        FileButton.ToolTip = App.Store.FilePath;
+        RefreshFiles();
+        FileName.Text = Path.GetFileNameWithoutExtension(App.Store.FilePath);
+        FileName.ToolTip = App.Store.FilePath;
         if (!App.Store.Available)
             ShowBar(L.T("Non trovo il file delle note: {0}. Se è su OneDrive, forse non è ancora sincronizzato.", App.Store.FilePath),
                 (L.T("Scegli file…"), () => Files.Open(this)), (L.T("Crealo"), () => { HideBar(); App.Current.OpenStore(App.Store.FilePath, true); }));
@@ -178,6 +169,11 @@ public partial class MainWindow : Window
     {
         _loading = true;
         _note = note;
+        if (note != null && Book.FolderOf(note) is { } home)
+        {
+            _lastNote[home] = note;
+            if (_folder != null) { _folder = home; ShowSection(); }
+        }
         TitleBox.Text = note?.Title ?? "";
         Editor.SetText(note?.Body ?? "");
         EditorHint.Visibility = Editor.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -191,7 +187,7 @@ public partial class MainWindow : Window
         if (_loading || _note == null) return;
         _note.Title = Notebook.OneLine(TitleBox.Text).TrimEnd(Notebook.Star, ' '); // at the end it would mark a favourite
         App.Current.Touch();
-        if (Find(_note) is { } item) item.Header = NoteHeader(_note, item.Parent is not TreeViewItem folder ? -1 : folder.Parent is TreeViewItem ? 1 : 0);
+        RowOf(_note)?.Build();
     }
 
     // ---------- links between notes ----------
@@ -300,7 +296,7 @@ public partial class MainWindow : Window
         ClearFilter();
         if (Book.Folders.Find(x => x.Name == (parent == null ? name : parent.Name + "/" + name)) is { } known) { Expand(known); RefreshTree(known); return; }
         var f = parent == null ? Book.Need(name) : new Folder { Name = name };
-        if (parent != null) { Book.Folders.Add(f); MoveFolder(f, parent); return; }
+        if (parent != null) { Book.Folders.Add(f); MoveFolder(f, parent); RefreshTree(f); return; }
         App.Current.Touch();
         RefreshTree(f);
     }
@@ -359,7 +355,7 @@ public partial class MainWindow : Window
     void AfterDelete(Note? gone)
     {
         App.Current.Touch();
-        if (gone != null && gone == _note) Open(Book.NotesIn(Zone.Active).FirstOrDefault());
+        if (gone == _note) Open(_folder != null && Book.Folders.Contains(_folder) ? _folder.Notes.FirstOrDefault() : Book.NotesIn(Zone.Active).FirstOrDefault());
         RefreshTags();
         RefreshTree();
     }
@@ -388,25 +384,20 @@ public partial class MainWindow : Window
 
     void TreeKey(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Delete) Delete(Selected);
-        else if (e.Key == Key.Enter && Selected is Note) Editor.TextArea.Focus();
+        if (e.Key == Key.Delete) Delete(sender == Tree ? (Tree.SelectedItem as TreeViewItem)?.Tag : (NoteList.SelectedItem as NoteItem)?.Note); // only what is seen
+        else if (e.Key == Key.Enter && sender == NoteList) Editor.TextArea.Focus();
         else return;
         e.Handled = true;
     }
 
-    static TreeViewItem? ItemAt(object source)
-    {
-        var d = source as DependencyObject;
-        while (d != null && d is not TreeViewItem) d = d is Visual ? VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d);
-        return d as TreeViewItem;
-    }
-
     void TreeRightClick(object sender, MouseButtonEventArgs e)
     {
-        var item = ItemAt(e.OriginalSource);
+        var item = Box(e.OriginalSource);
+        var tag = TagAt(e.OriginalSource);
         var menu = new ContextMenu();
-        if (item != null) { item.IsSelected = true; item.Focus(); }
-        switch (item?.Tag)
+        if (item is TreeViewItem t) t.IsSelected = true; else if (item is ListBoxItem l) l.IsSelected = true;
+        item?.Focus();
+        switch (tag)
         {
             case Folder f when _view != View.All:
                 menu.Add(L.T("Ripristina"), "", () => Send(f, Zone.Active));
@@ -440,16 +431,10 @@ public partial class MainWindow : Window
                 menu.Add(zone == Zone.Trash ? L.T("Elimina per sempre") : L.T("Elimina"), L.T("Canc"), () => Delete(n));
                 break;
             default:
-                menu.Add(L.T("Nuova cartella"), "Ctrl+Shift+N", NewFolder);
+                if (sender == NoteList) menu.Add(L.T("Nuova nota"), "Ctrl+N", () => NewNote(SelectedFolder)); else menu.Add(L.T("Nuova cartella"), "Ctrl+Shift+N", NewFolder);
                 break;
         }
-        if (Tree.Items.Cast<TreeViewItem>().Any(i => i.Tag is Folder))
-        {
-            menu.Items.Add(new Separator());
-            menu.Add(L.T("Chiudi tutte le cartelle"), "", () => ExpandAll(false));
-            menu.Add(L.T("Apri tutte le cartelle"), "", () => ExpandAll(true));
-        }
-        menu.PlacementTarget = Tree;
+        menu.PlacementTarget = (UIElement)sender;
         menu.IsOpen = true;
         e.Handled = true;
     }

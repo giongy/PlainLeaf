@@ -65,7 +65,21 @@ static class UiTests
     static NoteEditor[] Cells => All<NoteEditor>(Table).ToArray();
     static NoteEditor Cell(int r, int c) => Cells[r * (Cells.Count(x => Grid.GetRow((UIElement)x.Parent) == 0)) + c];
     static TextBlock TableButton(string t) => All<TextBlock>(Table).First(b => b.Text == t);
-    static FrameworkElement Item(string name) => All<TextBlock>(tree).First(t => t.Text == name);
+    static ListBox list => (ListBox)w.FindName("NoteList");
+    static string[] Listed => list.Items.Cast<NoteItem>().Select(i => i.Note.Title).ToArray();
+    /// <summary>A folder, or a note: when it is of another folder all the notes are listed.</summary>
+    static FrameworkElement Item(string name)
+    {
+        if (Seen() is { } seen) return seen;
+        ShowAll();
+        return Seen() ?? throw new Exception("non si vede: " + name);
+        FrameworkElement? Seen() => All<TextBlock>(tree).Concat(All<TextBlock>(list)).FirstOrDefault(t => t.Text == name);
+    }
+    static void ShowAll()
+    {
+        ((StackPanel)w.FindName("ViewsTop")).Children[0].RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left) { RoutedEvent = UIElement.MouseLeftButtonUpEvent });
+        w.UpdateLayout();
+    }
     static string Tree => string.Join("|", App.Store.Book.In(Zone.Active).Select(f => f.Name + ":" + string.Join(",", f.Notes.Select(n => n.Title))));
     static string Grid_ => string.Join("/", Text.Split('\n').Where(l => l.StartsWith('|')).Select(l => string.Join(",", l.Trim('|').Split('|').Select(c => c.Trim() is var s && s.Trim('-', ':') == "" && s != "" ? "---" : s))));
     static T Win<T>() where T : Window => app.Windows.OfType<T>().First(x => x.IsVisible);
@@ -315,16 +329,17 @@ static class UiTests
         await Group("finestra stretta", async () =>
         {
             var bar = (FormatBar)w.FindName("Format");
-            var side = ((Grid)w.Content).ColumnDefinitions[0];
+            var side = ((Grid)w.Content).ColumnDefinitions[2];
             bool OneRow() => bar.ActualHeight < 40 && bar.Children.OfType<Border>().All(b => b.TranslatePoint(new Point(b.ActualWidth, 0), w).X <= w.ActualWidth);
             await Fresh("| a | b |\n| --- | --- |\n| x | y |");
             var (width, height, chosen) = (w.Width, w.Height, side.ActualWidth);
             Check(OneRow(), "barra su una riga nella misura normale", $"{bar.ActualHeight}");
             w.Width = 850; await Idle(200); Check(OneRow(), "a 850", $"{bar.ActualHeight}");
             (w.Width, w.Height) = (300, 200); await Idle(300);
-            Check(OneRow() && w.ActualWidth < 768 && side.ActualWidth >= 170, "alla misura minima, che sta in mezzo schermo", $"{w.ActualWidth}x{w.ActualHeight}, barra {bar.ActualHeight}, lato {side.ActualWidth}");
+            Check(OneRow() && w.ActualWidth < 768 && side.ActualWidth >= 116, "alla misura minima, che sta in mezzo schermo", $"{w.ActualWidth}x{w.ActualHeight}, barra {bar.ActualHeight}, lato {side.ActualWidth}");
             Check(w.ActualHeight >= 420, "altezza minima", $"{w.ActualHeight}");
             await Click(Cell(1, 0)); Shot("minima");
+            Check(((UIElement)w.FindName("FileButton")).IsVisible && All<Button>(w).Any(b => b.IsVisible && (string?)b.ToolTip == L.T("Impostazioni")), "file e impostazioni restano a portata");
             (w.Width, w.Height) = (width, height); await Idle(200);
             Check(Math.Abs(side.ActualWidth - chosen) < 1, "la barra laterale riprende la sua larghezza", $"{side.ActualWidth}");
             side.Width = new GridLength(480); await Idle(200); Check(OneRow(), "allargandola, cede prima del testo", $"{side.ActualWidth}, barra {bar.ActualHeight}"); Shot("lato-largo");
@@ -339,7 +354,7 @@ static class UiTests
             var view = ed.TextArea.TextView;
             double right = view.TranslatePoint(new Point(view.ActualWidth, 0), w).X, left = view.TranslatePoint(new Point(0, 0), w).X;
             Shot("schermo-intero");
-            Check(w.ActualWidth - right < 60 && left < 360, "la nota usa tutta la larghezza", $"{left}-{right} di {w.ActualWidth}");
+            Check(w.ActualWidth - right < 60 && left < 520, "la nota usa tutta la larghezza", $"{left}-{right} di {w.ActualWidth}");
             Check(Table.ActualWidth > grid + 100, "la tabella si allarga", $"{grid} → {Table.ActualWidth}");
             w.WindowState = WindowState.Normal; await Idle(500);
             Check(Table.ActualWidth <= view.ActualWidth + 1, "e torna stretta", $"{Table.ActualWidth} > {view.ActualWidth}");
@@ -581,26 +596,28 @@ static class UiTests
 
         await Group("ricerca e tag", async () =>
         {
+            ShowAll();
+            bool Whole() => Listed.Length == App.Store.Book.NotesIn(Zone.Active).Count();
             await Key(System.Windows.Input.Key.F, ModifierKeys.Control); await Type("luce");
-            Check(tree.Items.Count == 1, "Ctrl+F filtra");
+            Check(Listed is ["Bollette"], "Ctrl+F filtra", string.Join(",", Listed));
             await Key(System.Windows.Input.Key.Down);
             Check(title.Text == "Bollette", "Giù apre il risultato", title.Text);
             await Click(search); await Key(System.Windows.Input.Key.Escape);
-            Check(tree.Items.Count == 2 && search.Text == "", "Esc azzera");
+            Check(Whole() && search.Text == "", "Esc azzera");
             await Click(search); await Type("luce"); await Click((FrameworkElement)w.FindName("SearchClear"));
-            Check(tree.Items.Count == 2 && search.Text == "" && search.IsKeyboardFocused && !((UIElement)w.FindName("SearchClear")).IsVisible, "la × svuota la ricerca e si continua a scrivere");
+            Check(Whole() && search.Text == "" && search.IsKeyboardFocused && !((UIElement)w.FindName("SearchClear")).IsVisible, "la × svuota la ricerca e si continua a scrivere");
             await Click(All<TextBlock>((WrapPanel)w.FindName("TagPanel")).First(t => t.Text == "#urgente"));
-            Check(tree.Items.Count == 1, "clic su un'etichetta");
+            Check(Listed.Contains("Bollette") && !Whole(), "clic su un'etichetta");
             await Click(All<TextBlock>((WrapPanel)w.FindName("TagPanel")).First(t => t.Text == "#urgente"));
-            Check(tree.Items.Count == 2, "secondo clic: tutte");
+            Check(Whole(), "secondo clic: tutte");
             TextBlock Chip(string t) => All<TextBlock>((WrapPanel)w.FindName("TagPanel")).First(x => x.Text == t);
-            bool Seen(string t) => All<TextBlock>(tree).Any(x => x.Text == t);
+            bool Seen(string t) => Listed.Contains(t);
             App.Store.Book.Notes.First(n => n.Title == "Gabriele").Body = "#mate testo"; w.BookChanged(); await Idle(200); // other groups may have written there
             await Click(Chip("#urgente")); await Click(Chip("#mate"));
             Check(Seen("Bollette") && Seen("Gabriele") && !Seen("Spesa") && !Seen("Alessandro"), "due etichette: le note con almeno una");
             await Click(search); await Type("luce"); Check(Seen("Bollette") && !Seen("Gabriele"), "due etichette e una ricerca"); await Key(System.Windows.Input.Key.Escape);
             await Click(Chip("#urgente")); Check(!Seen("Bollette") && Seen("Gabriele"), "toglierne una lascia l'altra");
-            await Click(Chip("#mate")); Check(tree.Items.Count == 2 && Seen("Alessandro"), "tolte entrambe: tutte");
+            await Click(Chip("#mate")); Check(Whole() && Seen("Alessandro"), "tolte entrambe: tutte");
             // Signs that do not count in a comparison: what is found can be shorter than the word looked for.
             await Fresh("so\u00ADle strasse sole\nstra\u00DFe\nsole");
             foreach (string word in (string[])["sole", "strasse", "so\u00ADle", "\u00AD"])
@@ -957,10 +974,11 @@ static class UiTests
             await Idle(4000); Check(!App.Store.Dirty && !Bar2().Contains("salvare"), "poi salva da sola", Bar2());
             File.WriteAllText(file, File.ReadAllText(file).Replace("# Casa", "# &#x20;Casa")); await Idle(1800);
             Check(Tree.Contains("|Casa:"), "spazio in codice nel titolo: non si vede", Tree);
-            var sv = All<ScrollViewer>(tree).First();
-            var name = All<TextBlock>(tree).First(t => t.Text.StartsWith("Bollette (conflitto"));
+            ShowAll(); await Idle(150);
+            var sv = All<ScrollViewer>(list).First();
+            var name = All<TextBlock>(list).First(t => t.Text.StartsWith("Bollette (conflitto"));
             name.Text += " con un nome molto lungo"; await Idle(150);
-            Check(sv.ComputedHorizontalScrollBarVisibility != Visibility.Visible && name.TranslatePoint(new Point(name.ActualWidth, 0), tree).X <= tree.ActualWidth, "un nome lungo resta nell'elenco", $"{name.TranslatePoint(new Point(name.ActualWidth, 0), tree).X} > {tree.ActualWidth}");
+            Check(sv.ComputedHorizontalScrollBarVisibility != Visibility.Visible && name.TranslatePoint(new Point(name.ActualWidth, 0), list).X <= list.ActualWidth, "un nome lungo resta nell'elenco", $"{name.TranslatePoint(new Point(name.ActualWidth, 0), list).X} > {list.ActualWidth}");
             Shot("nome-lungo");
         });
         await Group("menu del file", async () =>
@@ -987,7 +1005,7 @@ static class UiTests
             await Click(Item("Conti")); await Key(System.Windows.Input.Key.N, Ctrl); await Type("Gas\ntesto gas"); await Idle(150);
             Check(Tree.Contains("Casa/Conti:Gas") && Disk.Contains("# Casa/Conti\n\n## Gas\n\ntesto gas"), "nota nella sottocartella, nel file", Tree);
             await Key(System.Windows.Input.Key.F, Ctrl); await Type("testo gas"); await Key(System.Windows.Input.Key.Down);
-            Check(title.Text == "Gas" && tree.SelectedItem is TreeViewItem { Tag: Note }, "Giù dalla ricerca apre la nota, non la sottocartella", title.Text);
+            Check(title.Text == "Gas" && list.SelectedItem is NoteItem, "Giù dalla ricerca apre la nota, non la sottocartella", title.Text);
             await Click(search); await Key(System.Windows.Input.Key.Escape);
             await Drag(Item("Gabriele"), Item("Conti")); Check(Tree.Contains("Casa/Conti:Gabriele,Gas"), "trascinare una nota nella sottocartella", Tree);
             Shot("sottocartelle");
@@ -1001,7 +1019,7 @@ static class UiTests
             await Drag(Item("Casa"), Item("Scuola")); Check(!Tree.Contains("Scuola/Casa"), "niente terzo livello", Tree);
             await Click(Item("Casa")); await Key(System.Windows.Input.Key.R, Ctrl); await Idle(200); await Type("Home\n"); Check(Tree.Contains("Home/Conti:") && !Tree.Contains("Casa"), "rinominare la cartella principale", Tree);
             await Click(Item("Conti")); await Key(System.Windows.Input.Key.R, Ctrl); await Idle(200); await Type("Spese\n"); Check(Tree.Contains("Home/Spese:"), "rinominare la sottocartella", Tree);
-            await Key(System.Windows.Input.Key.F, Ctrl); await Type("testo gas"); Check(tree.Items.Count == 1 && All<TextBlock>(tree).Any(t => t.Text == "Gas"), "la ricerca trova dentro le sottocartelle");
+            await Key(System.Windows.Input.Key.F, Ctrl); await Type("testo gas"); Check(Listed is ["Gas"], "la ricerca trova dentro le sottocartelle");
             await Key(System.Windows.Input.Key.Escape); await Idle(100);
             string before = Tree; await Click(Item("Home")); await Key(System.Windows.Input.Key.Delete); Check(!Tree.Contains("Home"), "eliminare anche le sottocartelle", Tree);
             await Click(All<Button>(w).First(b => b.Content?.ToString() == "Annulla")); Check(Tree == before, "Annulla le riporta", Tree);
@@ -1010,7 +1028,7 @@ static class UiTests
         await Group("barra laterale", async () =>
         {
             Border Row(string name) => All<Border>(w).First(b => b.IsVisible && System.Windows.Automation.AutomationProperties.GetName(b) == name);
-            string Shown() => string.Join(",", tree.Items.Cast<TreeViewItem>().SelectMany(i => i.Tag is Note n ? [n.Title] : i.Items.Cast<TreeViewItem>().Select(x => x.Tag is Note m ? m.Title : "[]")));
+            string Shown() => string.Join(",", Listed);
             var kept = Disk; // also saves: changes still in memory would be merged with the file below
             File.WriteAllText(file, "# Uno\n\n## alfa\n\ntesto a\n\n## beta\n\n# Due\n\n## gamma\n\nvedi\n"); await Idle(1800);
             await Click(Row("Tutte le note")); Shot("barra"); Check(Shown() == "alfa,beta,gamma", "tutte le note", Shown());
@@ -1019,7 +1037,7 @@ static class UiTests
             await Click(Row("Tutte le note")); await Drag(Item("alfa"), Row("Preferiti")); await Click(Row("Preferiti"));
             Check(Shown() == "alfa,beta", "trascinare sui preferiti", Shown());
             bool Named(string name) => All<TextBlock>(Row(name)).Any(t => t.IsVisible && t.Text == name);
-            Check(Named("Preferiti") && !Named("Tutte le note"), "solo il filtro attivo mostra il nome");
+            Check(Named("Preferiti") && Named("Tutte le note"), "i filtri mostrano il nome");
             Check(!All<Border>(w).Any(b => b.IsVisible && System.Windows.Automation.AutomationProperties.GetName(b) == "Senza cartella"), "senza note sciolte il filtro non si vede");
             await Click(Row("Tutte le note")); await Click(Item("gamma"), right: true); await Click(Menu("Sposta in")); await Idle(400); await Click(Menu("Senza cartella"));
             await Click(Row("Senza cartella")); Check(Shown() == "gamma" && Disk.StartsWith("## gamma"), "senza cartella", Disk);
@@ -1037,40 +1055,53 @@ static class UiTests
             Check(!Disk.Contains("Cestino"), "svuota il cestino", Disk);
             File.WriteAllText(file, kept); await Idle(1800); await Click(Row("Tutte le note"));
         });
-        await Group("cartelle chiuse", async () =>
+        await Group("colonne", async () =>
         {
             string big = Path.Combine(Settings.Home, "grande.md");
             File.WriteAllText(big, string.Concat(Enumerable.Range(1, 12).Select(f => $"# {(f == 3 ? "C2/Dentro" : "C" + f)}\n\n" + string.Concat(Enumerable.Range(1, 6).Select(n => $"## n{f}.{n}\n\ntesto {f}-{n}\n\n")))));
-            string Open() => string.Join(",", App.Store.Book.Folders.Where(f => f.Expanded).Select(f => f.Name));
+            var tabs = (StackPanel)w.FindName("FilesPanel");
+            FrameworkElement Tab(string f) => tabs.Children.Cast<FrameworkElement>().First(t => (string)t.ToolTip == f);
+            string Order() => string.Join(",", App.Settings.Tabs.Select(Path.GetFileNameWithoutExtension));
+            FrameworkElement Named(string name) => (FrameworkElement)w.FindName(name);
             FrameworkElement Arrow(string name) { DependencyObject d = Item(name); while (d is not TreeViewItem) d = VisualTreeHelper.GetParent(d); return All<System.Windows.Controls.Primitives.ToggleButton>(d).First(); }
+            string List() => string.Join(",", Listed);
             Files.Switch(big); await Idle(400);
-            Check(Open() == "C1" && title.Text == "n1.1" && All<TreeViewItem>(tree).Count() == 17, "file grande mai visto: aperta solo la cartella della nota", Open());
-            Check(All<TextBlock>(tree).Any(t => t.Text == "12"), "il numero conta anche le sottocartelle chiuse");
-            await Click(Arrow("C2")); Check(Open() == "C1,C2" && All<TextBlock>(tree).Any(t => t.Text == "n2.1") && All<TextBlock>(tree).Any(t => t.Text == "Dentro"), "aprire una cartella mostra note e sottocartelle", Open());
-            await Click(Item("n2.1")); Check(title.Text == "n2.1", "clic su una nota appena comparsa", title.Text);
-            await Click(Item("C2"), right: true); Shot("menu-cartella"); await Click(Menu("Chiudi tutte le cartelle"));
-            Check(Open() == "" && All<TreeViewItem>(tree).Count() == 11 && title.Text == "n2.1", "chiudi tutte", Open());
-            Shot("tutte-chiuse");
-            await Click(title); await Key(System.Windows.Input.Key.A, Ctrl); await Type("rinominata"); await Click(Arrow("C2"));
-            Check(All<TextBlock>(tree).Any(t => t.Text == "rinominata"), "titolo cambiato a cartella chiusa");
-            await Click((FrameworkElement)w.FindName("FoldButton")); Check(Open() == "", "il pulsante chiude se una è aperta", Open()); await Click((FrameworkElement)w.FindName("FoldButton")); Check(App.Store.Book.Folders.All(f => f.Expanded) && All<TextBlock>(tree).Any(t => t.Text == "n3.1"), "apri tutte", Open());
-            await Click((FrameworkElement)w.FindName("FoldButton")); Check(Open() == "", "il pulsante chiude e apre tutte", Open()); await Click(Arrow("C4"));
-            Files.Switch(file); await Idle(400); Check(App.Store.Book.Folders.All(f => f.Expanded), "un file piccolo resta aperto", Open());
-            Files.Switch(big); await Idle(400); Check(Open() == "C4", "si ritrovano le cartelle come erano", Open());
-            Check(Settings.Load().Closed.Values.Any(c => c.Count == 11 && !c.Contains("C4")), "scritte nelle impostazioni");
-            await Key(System.Windows.Input.Key.F, Ctrl); await Type("testo 9-3"); Check(tree.Items.Count == 1 && All<TextBlock>(tree).Any(t => t.Text == "n9.3"), "la ricerca trova nelle cartelle chiuse");
-            await Key(System.Windows.Input.Key.Escape); await Idle(100); Check(Open() == "C4", "dopo la ricerca tornano chiuse", Open());
-            await Click(Item("C1"), right: true); await Click(Menu("Chiudi tutte le cartelle"));
-            await Key(System.Windows.Input.Key.F, Ctrl); await Key(System.Windows.Input.Key.Down); Check(title.Text == "n1.1" && Open() == "C1", "Giù senza ricerca apre la prima nota", title.Text + " " + Open());
-            app.SaveNow(); File.WriteAllText(big, File.ReadAllText(big) + "\n# Nuova\n\n## fuori\n\nx\n"); await Idle(1800); Check(Open() == "C1,Nuova", "modifica da fuori: le altre restano chiuse", Open());
-            Files.Switch(file); await Idle(400);
+            Check(title.Text == "n1.1" && List() == "n1.1,n1.2,n1.3,n1.4,n1.5,n1.6", "un file si apre sulla cartella della sua nota", List());
+            await Click(Item("C2")); Check(title.Text == "n2.1" && Listed.Length == 6, "un clic su una cartella mostra le sue note", title.Text + " " + List());
+            await Click(Item("n2.4")); Check(title.Text == "n2.4", "un clic su una nota la apre", title.Text);
+            await Drag(Item("n2.4"), Item("n2.1"), .1); Check(List() == "n2.4,n2.1,n2.2,n2.3,n2.5,n2.6", "trascinare una nota nella sua cartella", List());
+            await Drag(Item("n2.6"), Item("C5")); Check(App.Store.Book.FindFolder("C5")!.Notes[0].Title == "n2.6" && Listed.Length == 5, "trascinarla in un'altra", List());
+            await Click(Item("Dentro")); Check(title.Text == "n3.1", "sottocartella", title.Text);
+            await Click(Item("C2")); Check(title.Text == "n2.4", "tornando si ritrova l'ultima nota letta", title.Text);
+            await Key(System.Windows.Input.Key.Down); Check(title.Text == "n3.1", "frecce tra le cartelle", title.Text);
+            await Click(Arrow("C2")); Check(!App.Store.Book.FindFolder("C2")!.Expanded, "chiudere le sottocartelle");
+            await Click(Named("SectionsToggle")); Shot("colonne-strette"); Check(((FrameworkElement)w.FindName("Tree")).ActualWidth < 50 && tree.Items.Count == 12, "cartelle strette, con le sottocartelle", tree.ActualWidth + "");
+            await Click(Item("C7")); Check(title.Text == "n7.1", "clic su una casella", title.Text);
+            await Drag(Item("n7.2"), Item("C8")); Check(App.Store.Book.FindFolder("C8")!.Notes[0].Title == "n7.2", "trascinare una nota su una casella");
+            await Click(Named("SectionsToggle")); await Click(Named("FilesToggle")); Shot("file-larghi"); Check(((Grid)w.Content).ColumnDefinitions[0].ActualWidth > 100, "file larghi"); await Click(Named("FilesToggle"));
+            string before = Order(); await Click(Tab(file)); await Idle(400); Check(App.Settings.File == file && Order() == before, "una linguetta apre il suo file, senza cambiare posto", Order());
+            await Drag(Tab(big), Tab(App.Settings.Tabs[0]) is var first && first != Tab(big) ? first : Tab(App.Settings.Tabs[1])); Check(Order() != before, "trascinare una linguetta", Order());
+            await Click(Tab(big)); await Idle(400); Check(!App.Store.Book.FindFolder("C2")!.Expanded && App.Store.Book.FindFolder("C4")!.Expanded, "le cartelle chiuse si ricordano");
+            await Key(System.Windows.Input.Key.F, Ctrl); await Type("testo 9-3"); Check(Listed is ["n9.3"], "la ricerca guarda in tutte le cartelle", List());
+            await Click(Item("C6")); await Idle(200); Check(search.Text == "" && title.Text == "n6.1", "scegliere una cartella chiude la ricerca", title.Text);
+            await Click(Item("n6.3")); await Key(System.Windows.Input.Key.Delete); Check(List() == "n6.1,n6.2,n6.4,n6.5,n6.6" && title.Text.StartsWith("n6"), "eliminare una nota lascia nella cartella", title.Text + " " + List());
+            await Click(Item("n6.4")); int active = App.Store.Book.NotesIn(Zone.Active).Count(); await Drag(Tab(file), (FrameworkElement)((StackPanel)Named("ViewsBottom")).Children[1]);
+            Check(App.Store.Book.NotesIn(Zone.Active).Count() == active, "una linguetta lasciata sul cestino non elimina la nota aperta");
+            await Drag(Tab(file), Item("C9")); Check(App.Store.Book.FindFolder("C9")!.Notes.Count == 6 && Listed.Length == 5, "né la sposta, se lasciata su una cartella", List());
+            await Click((FrameworkElement)((StackPanel)Named("ViewsTop")).Children[1]); await Click(Item("C7")); Check(List() == "n7.1,n7.3,n7.4,n7.5,n7.6", "dai preferiti a una cartella: tutte le sue note", List());
+            await Click(Item("C6")); await Key(System.Windows.Input.Key.F, Ctrl); await Type("testo 9-3"); await Click(Item("n9.3")); await Click(Named("SearchClear"));
+            Check(((TreeViewItem)tree.SelectedItem).Tag == App.Store.Book.FindFolder("C9") && Listed.Length == 6, "chiusa la ricerca, è scelta la cartella della nota aperta", List());
+            await Type("testo 9-4"); await Click(Item("C9")); Check(search.Text == "" && Listed.Length == 6, "un clic sulla cartella già scelta chiude la ricerca", search.Text);
+            await Click(Item("C6"));
+            app.SaveNow(); File.WriteAllText(big, File.ReadAllText(big) + "\n# Nuova\n\n## fuori\n\nx\n"); await Idle(1800); Check(Listed.Length == 5 && All<TextBlock>(tree).Any(t => t.Text == "Nuova"), "modifica da fuori: si resta dove si era", List());
+            await Click(Tab(file)); await Idle(400); await Click(Tab(big), right: true); await Click(Menu("Togli dall'elenco")); Check(tabs.Children.Count == App.Settings.Recent.Count && !App.Settings.Recent.Contains(big) && File.Exists(big), "togliere una linguetta", Order());
         });
         await Group("guida e lingue", async () =>
         {
             FrameworkElement Card() => PresentationSource.CurrentSources.OfType<System.Windows.Interop.HwndSource>().Select(s => s.RootVisual).OfType<FrameworkElement>()
                 .Where(r => r != w).SelectMany(r => All<Border>(r)).FirstOrDefault(b => b.IsVisible && b.Parent is HelpPopup)!;
-            // Any text that is still in Italian although the table has a different translation.
-            string Italian(DependencyObject o) => string.Join(", ", All<TextBlock>(o).Where(t => t.IsVisible).Select(t => t.Text).Concat(All<FrameworkElement>(o).Select(e => e.ToolTip as string ?? ""))
+            // Any text that is still in Italian although the table has a different translation. File names are left out: they are not translated.
+            string Italian(DependencyObject o) => string.Join(", ", All<TextBlock>(o).Where(t => t.IsVisible && t.Name != "FileName" && !((StackPanel)w.FindName("FilesPanel")).IsAncestorOf(t)).Select(t => t.Text).Concat(All<FrameworkElement>(o).Select(e => e.ToolTip as string ?? ""))
                 .Where(t => L.Texts.ContainsKey(t) && !L.Texts[t].Contains(t)).Distinct());
             await Click(Item("Bollette")); await Click(ed, .5, .5);
             foreach (var (index, code) in new[] { (1, "it"), (2, "en"), (3, "fr"), (4, "es") })

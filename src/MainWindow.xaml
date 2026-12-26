@@ -23,30 +23,45 @@
   </Window.Resources>
   <Grid>
     <Grid.ColumnDefinitions>
-      <ColumnDefinition x:Name="SideCol" Width="260" MinWidth="170" MaxWidth="500"/>
+      <ColumnDefinition x:Name="FilesCol" Width="40"/>
+      <ColumnDefinition x:Name="SecCol" Width="190"/>
+      <ColumnDefinition x:Name="SideCol" Width="210" MinWidth="116" MaxWidth="420"/>
       <ColumnDefinition Width="*"/>
     </Grid.ColumnDefinitions>
-    <DockPanel Background="{DynamicResource Side}">
-      <DockPanel DockPanel.Dock="Bottom" Margin="8,4,8,8">
-        <Button Style="{StaticResource Tool}" DockPanel.Dock="Right" Content="&#xE713;" ToolTip="{l:T 'Impostazioni'}" AutomationProperties.Name="{l:T 'Impostazioni'}" Click="OpenSettings"/>
-        <Button Style="{StaticResource Tool}" DockPanel.Dock="Left" Content="&#xE70B;" ToolTip="{l:T 'Nuova nota (Ctrl+N)'}" AutomationProperties.Name="{l:T 'Nuova nota'}" Click="NewNoteClick"/>
-        <Button Style="{StaticResource Tool}" DockPanel.Dock="Left" Content="&#xE8F4;" ToolTip="{l:T 'Nuova cartella (Ctrl+Shift+N)'}" AutomationProperties.Name="{l:T 'Nuova cartella'}" Click="NewFolderClick"/>
-        <Button x:Name="FileButton" Focusable="False" Click="FileMenu" AutomationProperties.Name="{l:T 'File delle note'}" Margin="4,0" Cursor="Hand">
-          <Button.Template>
-            <ControlTemplate TargetType="Button">
-              <Border x:Name="b" Background="Transparent" CornerRadius="6" Height="30" Padding="8,0">
-                <DockPanel>
-                  <TextBlock DockPanel.Dock="Right" Text="&#xE70E;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="9" Margin="6,1,0,0" VerticalAlignment="Center" Foreground="{DynamicResource Dim}"/>
-                  <TextBlock x:Name="t" Text="{TemplateBinding Content}" FontSize="12" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Foreground="{DynamicResource Dim}"/>
-                </DockPanel>
-              </Border>
-              <ControlTemplate.Triggers>
-                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="{DynamicResource Hover}"/></Trigger>
-              </ControlTemplate.Triggers>
-            </ControlTemplate>
-          </Button.Template>
-        </Button>
+    <Border Background="{DynamicResource Side}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,1,0">
+      <DockPanel>
+        <Button x:Name="FilesToggle" Style="{StaticResource Tool}" DockPanel.Dock="Top" Content="&#xE700;" HorizontalAlignment="Left" Margin="3,12,0,8" Click="FilesToggleClick"/>
+        <StackPanel x:Name="FilesFoot" DockPanel.Dock="Bottom" Margin="3,4,0,8" HorizontalAlignment="Left">
+          <StackPanel x:Name="FileButtons">
+          <Button x:Name="FileButton" Style="{StaticResource Tool}" Content="&#xE710;" ToolTip="{l:T 'File delle note'}" AutomationProperties.Name="{l:T 'File delle note'}" Click="FileMenu"/>
+          <Button Style="{StaticResource Tool}" Content="&#xE713;" ToolTip="{l:T 'Impostazioni'}" AutomationProperties.Name="{l:T 'Impostazioni'}" Click="OpenSettings"/>
+          </StackPanel>
+        </StackPanel>
+        <ScrollViewer VerticalScrollBarVisibility="Hidden">
+          <StackPanel x:Name="FilesPanel"/>
+        </ScrollViewer>
       </DockPanel>
+    </Border>
+    <Border Grid.Column="1" Background="{DynamicResource Side}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,1,0">
+      <DockPanel>
+        <Grid DockPanel.Dock="Top" Margin="8,12,6,6" Height="32">
+          <TextBlock x:Name="FileName" FontWeight="SemiBold" FontSize="15" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="6,0,34,0" Foreground="{DynamicResource Fg}"/>
+          <Button x:Name="SectionsToggle" Style="{StaticResource Tool}" HorizontalAlignment="Right" FontSize="12" Click="SectionsToggleClick"/>
+        </Grid>
+        <StackPanel x:Name="ViewsTop" DockPanel.Dock="Top" Margin="6,0,6,6"/>
+        <Border DockPanel.Dock="Top" Height="1" Margin="12,0,12,4" Background="{DynamicResource Line}"/>
+        <StackPanel x:Name="SectionsFoot" DockPanel.Dock="Bottom" HorizontalAlignment="Left" Margin="8,2,0,8">
+          <Button Style="{StaticResource Tool}" Content="&#xE8F4;" ToolTip="{l:T 'Nuova cartella (Ctrl+Shift+N)'}" AutomationProperties.Name="{l:T 'Nuova cartella'}" Click="NewFolderClick"/>
+        </StackPanel>
+        <StackPanel x:Name="ViewsBottom" DockPanel.Dock="Bottom" Margin="6,4,6,0"/>
+        <Border DockPanel.Dock="Bottom" Height="1" Margin="12,4,12,0" Background="{DynamicResource Line}"/>
+        <TreeView x:Name="Tree" ScrollViewer.HorizontalScrollBarVisibility="Disabled" Background="Transparent" BorderThickness="0" Margin="2,0" AllowDrop="True" AutomationProperties.Name="{l:T 'Cartelle'}"
+                SelectedItemChanged="TreeSelected" PreviewMouseLeftButtonUp="TreeMouseUp" PreviewKeyDown="TreeKey" PreviewMouseLeftButtonDown="TreeMouseDown" PreviewMouseMove="TreeMouseMove"
+                PreviewMouseRightButtonDown="TreeRightClick" DragOver="TreeDragOver" DragLeave="TreeDragLeave" Drop="TreeDrop"/>
+      </DockPanel>
+    </Border>
+    <GridSplitter x:Name="SecSplitter" Grid.Column="1" HorizontalAlignment="Right" Width="4" Background="Transparent" Focusable="False" DragCompleted="SectionsResized"/>
+    <DockPanel Grid.Column="2" Background="{DynamicResource Side}">
       <Grid DockPanel.Dock="Top" Margin="10,12,10,4">
         <TextBox x:Name="Search" Padding="0" AutomationProperties.Name="{l:T 'Cerca'}" TextChanged="SearchChanged" PreviewKeyDown="SearchKey" Foreground="{DynamicResource Fg}" CaretBrush="{DynamicResource Fg}">
           <TextBox.Template>
@@ -67,22 +82,41 @@
         <TextBlock x:Name="SearchHint" Text="{l:T 'Cerca (Ctrl+F)'}" Foreground="{DynamicResource Dim}" Margin="34,0,8,1" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" IsHitTestVisible="False"/>
         <Button x:Name="SearchClear" Style="{StaticResource Tool}" Content="&#xE711;" FontSize="10" HorizontalAlignment="Right" Visibility="Collapsed" ToolTip="{l:T 'Svuota la ricerca (Esc)'}" AutomationProperties.Name="{l:T 'Svuota la ricerca (Esc)'}" Click="SearchClearClick"/>
       </Grid>
-      <DockPanel DockPanel.Dock="Top" Margin="8,2,8,4">
-        <Button x:Name="FoldButton" Style="{StaticResource Tool}" DockPanel.Dock="Right" VerticalAlignment="Top" Click="FoldClick">
-          <Path x:Name="FoldSign" Stroke="{DynamicResource Dim}" StrokeThickness="1.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
-        </Button>
-        <WrapPanel x:Name="ViewsTop"/>
-      </DockPanel>
-      <StackPanel x:Name="ViewsBottom" DockPanel.Dock="Bottom" Margin="8,4,8,0"/>
       <ScrollViewer DockPanel.Dock="Top" MaxHeight="84" VerticalScrollBarVisibility="Auto" Margin="10,2,10,2">
         <WrapPanel x:Name="TagPanel"/>
       </ScrollViewer>
-      <TreeView x:Name="Tree" ScrollViewer.HorizontalScrollBarVisibility="Disabled" Background="Transparent" BorderThickness="0" Margin="4,2" AllowDrop="True" AutomationProperties.Name="{l:T 'Cartelle e note'}"
-                SelectedItemChanged="TreeSelected" PreviewKeyDown="TreeKey" PreviewMouseLeftButtonDown="TreeMouseDown" PreviewMouseMove="TreeMouseMove"
-                PreviewMouseRightButtonDown="TreeRightClick" DragOver="TreeDragOver" DragLeave="TreeDragLeave" Drop="TreeDrop"/>
+      <Border x:Name="NotesHead" DockPanel.Dock="Top" Margin="10,6,10,4" CornerRadius="6" Padding="0,0,2,0">
+        <DockPanel>
+          <Border x:Name="NotesMark" Width="5" CornerRadius="6,0,0,6"/>
+          <Button Style="{StaticResource Tool}" DockPanel.Dock="Right" Content="&#xE70B;" ToolTip="{l:T 'Nuova nota (Ctrl+N)'}" AutomationProperties.Name="{l:T 'Nuova nota'}" Click="NewNoteClick"/>
+          <TextBlock x:Name="NotesCount" DockPanel.Dock="Right" FontSize="12" Margin="8,0,4,0" VerticalAlignment="Center" Foreground="{DynamicResource Dim}"/>
+          <TextBlock x:Name="NotesName" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="9,0,0,1" VerticalAlignment="Center" Foreground="{DynamicResource Fg}"/>
+        </DockPanel>
+      </Border>
+      <ListBox x:Name="NoteList" Background="Transparent" BorderThickness="0" Padding="0" Margin="10,0,4,8" AllowDrop="True" ScrollViewer.HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch"
+               VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" AutomationProperties.Name="{l:T 'Note'}" SelectionChanged="NoteSelected" PreviewKeyDown="TreeKey" PreviewMouseLeftButtonDown="TreeMouseDown" PreviewMouseMove="TreeMouseMove"
+                PreviewMouseRightButtonDown="TreeRightClick" DragOver="TreeDragOver" DragLeave="TreeDragLeave" Drop="TreeDrop">
+        <ListBox.ItemTemplate><DataTemplate><l:NoteRow/></DataTemplate></ListBox.ItemTemplate>
+        <ListBox.ItemContainerStyle>
+          <Style TargetType="ListBoxItem">
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+              <Setter.Value>
+                <ControlTemplate TargetType="ListBoxItem">
+                  <Border x:Name="b" Background="Transparent" CornerRadius="6" Padding="14,5,8,6" Margin="0,0,6,1"><ContentPresenter/></Border>
+                  <ControlTemplate.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="{DynamicResource Hover}"/></Trigger>
+                    <Trigger Property="IsSelected" Value="True"><Setter TargetName="b" Property="Background" Value="{DynamicResource Sel}"/></Trigger>
+                  </ControlTemplate.Triggers>
+                </ControlTemplate>
+              </Setter.Value>
+            </Setter>
+          </Style>
+        </ListBox.ItemContainerStyle>
+      </ListBox>
     </DockPanel>
-    <GridSplitter Grid.Column="0" HorizontalAlignment="Right" Width="4" Background="Transparent" Focusable="False"/>
-    <DockPanel Grid.Column="1">
+    <GridSplitter Grid.Column="2" HorizontalAlignment="Right" Width="4" Background="Transparent" Focusable="False"/>
+    <DockPanel Grid.Column="3">
       <Border x:Name="Bar" DockPanel.Dock="Top" Background="{DynamicResource Bar}" Padding="16,8" Visibility="Collapsed">
         <DockPanel>
           <Button x:Name="BarClose" Style="{StaticResource Tool}" DockPanel.Dock="Right" Content="&#xE711;" FontSize="11" AutomationProperties.Name="{l:T 'Chiudi avviso'}" Click="BarCloseClick"/>

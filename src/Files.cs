@@ -34,6 +34,7 @@ public static class Files
         Ui.Say(L.T("Non trovo più questo file:") + "\n" + path);
         App.Settings.Recent.Remove(path);
         App.Settings.Save();
+        App.Current.NotebookChanged(); // its tab goes too
         return false;
     }
 

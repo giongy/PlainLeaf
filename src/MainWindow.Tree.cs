@@ -6,7 +6,7 @@ using System.Windows.Media;
 
 namespace PlainLeaf;
 
-/// <summary>The list on the left: folders and notes, views, tags, drag and drop.</summary>
+/// <summary>What the lists on the left show and do: views, tags, search, drag and drop. How they look: MainWindow.Columns.cs.</summary>
 public partial class MainWindow
 {
     // ---------- tree ----------
@@ -15,28 +15,11 @@ public partial class MainWindow
 
     static string OrElse(string s, string fallback) => s == "" ? fallback : s;
 
-    static FrameworkElement Header(string glyph, string text, bool bold, int depth, string extra = "")
-    {
-        var p = new DockPanel { Margin = new Thickness(0, 1, 0, 1), HorizontalAlignment = HorizontalAlignment.Left };
-        // The items of a tree may grow without limit: hold them to its width, less their indent and the scroll bar.
-        p.SetBinding(MaxWidthProperty, new Binding("ActualWidth") { RelativeSource = new RelativeSource(RelativeSourceMode.FindAncestor, typeof(TreeView), 1), Converter = new Less((bold ? 47 : 67) + 20 * depth) });
-        var icon = new TextBlock { Text = glyph, FontFamily = Ui.Icons, Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center }.Ink(bold ? "Accent" : "Dim");
-        var label = new TextBlock { Text = text, FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal, TextTrimming = TextTrimming.CharacterEllipsis }.Ink("Fg");
-        var count = new TextBlock { Text = extra, Margin = new Thickness(8, 0, 0, 0), FontSize = 12, VerticalAlignment = VerticalAlignment.Center }.Ink("Dim");
-        p.Children.Add(icon);
-        DockPanel.SetDock(count, Dock.Right); // measured before the name: a long name is cut, the number stays
-        p.Children.Add(count);
-        p.Children.Add(label);
-        return p;
-    }
-
     sealed class Less(double by) : IValueConverter
     {
         public object Convert(object v, Type t, object p, System.Globalization.CultureInfo c) => Math.Max(0, (double)v - by);
         public object ConvertBack(object v, Type t, object p, System.Globalization.CultureInfo c) => throw new NotSupportedException();
     }
-
-    static FrameworkElement NoteHeader(Note n, int depth) => Header("\uE8A5", OrElse(n.Title, L.T("Senza titolo")), false, depth, n.Favorite ? "★" : "");
 
     // ---------- views: what the list shows ----------
 
@@ -54,7 +37,7 @@ public partial class MainWindow
             DockPanel.SetDock(count, Dock.Right);
             var row = new Border { Child = new DockPanel { Children = { icon, count, name } }, CornerRadius = Ui.Corner, Padding = new Thickness(10, 4, 10, 5), Cursor = Cursors.Hand, AllowDrop = true };
             row.Named(text);
-            row.MouseEnter += (_, _) => { if (_view != view) row.SetResourceReference(Border.BackgroundProperty, "Hover"); };
+            row.MouseEnter += (_, _) => { if (_view != view || _folder != null) row.SetResourceReference(Border.BackgroundProperty, "Hover"); };
             row.MouseLeave += (_, _) => PaintViews();
             row.MouseLeftButtonUp += (_, _) => Show(view);
             row.DragOver += (_, e) => { e.Effects = CanDrop(view) ? DragDropEffects.Move : DragDropEffects.None; e.Handled = true; if (CanDrop(view)) row.SetResourceReference(Border.BackgroundProperty, "Hover"); };
@@ -69,7 +52,7 @@ public partial class MainWindow
             };
             to.Children.Add(row);
             _views[view] = (row, name, count);
-            if (to == ViewsTop) row.ToolTip = text; // only an icon while it is not the one shown
+            row.ToolTip = text;
         }
         Make(View.All, "\uE8A9", L.T("Tutte le note"), ViewsTop);
         Make(View.Favorites, "\uE734", L.T("Preferiti"), ViewsTop);
@@ -82,8 +65,10 @@ public partial class MainWindow
     {
         foreach (var (view, (row, name, count)) in _views)
         {
-            if (view == _view) row.SetResourceReference(Border.BackgroundProperty, "Sel"); else row.Background = Brushes.Transparent;
-            if (row.Parent == ViewsTop) name.Visibility = count.Visibility = view == _view ? Visibility.Visible : Visibility.Collapsed;
+            bool shown = view == _view && _folder == null;
+            if (shown) row.SetResourceReference(Border.BackgroundProperty, "Sel"); else row.Background = Brushes.Transparent;
+            name.Visibility = count.Visibility = Narrow ? Visibility.Collapsed : Visibility.Visible;
+            row.Padding = new Thickness(Narrow ? 12 : 10, 4, 10, 5);
         }
         _views[View.Loose].Row.Visibility = _view == View.Loose || NotesOf(View.Loose).Any() ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -101,6 +86,7 @@ public partial class MainWindow
     void Show(View view)
     {
         _view = view;
+        _folder = null;
         RefreshTags();
         RefreshTree();
     }
@@ -172,52 +158,15 @@ public partial class MainWindow
         if (Book.Parent(f) is { } p) p.Expanded = true;
     }
 
-    /// <summary>Opens or closes all the folders of the view.</summary>
-    void ExpandAll(bool open)
-    {
-        if (Filtering) // only what is in sight: without the filter the folders are as before
-        {
-            foreach (var i in Under(Tree).Where(i => i.Tag is Folder).ToList()) i.IsExpanded = open;
-            return;
-        }
-        foreach (var f in Book.In(ZoneOf(_view))) f.Expanded = open;
-        var select = Selected as Folder;
-        if (!open && _view == View.All && select != null) select = Book.Parent(select) ?? select; // a subfolder is no longer in sight
-        RefreshTree(select);
-    }
-
-    /// <summary>Some folder in sight is open: the button closes them all, otherwise it opens them.</summary>
-    bool AnyOpen => Tree.Items.Cast<TreeViewItem>().Any(i => i.Tag is Folder && i.HasItems && i.IsExpanded);
-
-    void FoldClick(object sender, RoutedEventArgs e) => ExpandAll(!AnyOpen);
-
-    static readonly Geometry FoldAll = Geometry.Parse("M0,0 L4.5,4 L9,0 M0,14 L4.5,10 L9,14"), UnfoldAll = Geometry.Parse("M0,4.5 L4.5,0 L9,4.5 M0,8.5 L4.5,13 L9,8.5");
-
-    void PaintFold()
-    {
-        bool open = AnyOpen;
-        FoldButton.Visibility = Tree.Items.Cast<TreeViewItem>().Any(i => i.Tag is Folder) ? Visibility.Visible : Visibility.Hidden;
-        FoldSign.Data = open ? FoldAll : UnfoldAll;
-        string text = open ? L.T("Chiudi tutte le cartelle") : L.T("Apri tutte le cartelle");
-        FoldButton.ToolTip = text;
-        FoldButton.Named(text);
-    }
-
-    /// <summary>With more notes than this, a file never seen before opens with only the folder of the current note open.</summary>
-    const int Many = 50;
     Store? _foldersOf; // the store whose folders are as they were left
 
     void RestoreFolders()
     {
         if (_foldersOf == App.Store || !App.Store.Available) return;
         _foldersOf = App.Store;
+        _folder = _note == null ? null : Book.FolderOf(_note);
         if (App.Settings.Closed.TryGetValue(App.Store.FilePath.ToLowerInvariant(), out var closed))
             foreach (var f in Book.Folders) f.Expanded = !closed.Contains(f.Name);
-        else if (Book.Notes.Count() > Many)
-        {
-            foreach (var f in Book.Folders) f.Expanded = false;
-            if (_note != null && Book.FolderOf(_note) is { } home) Expand(home);
-        }
     }
 
     void RememberFolders()
@@ -230,100 +179,9 @@ public partial class MainWindow
 
     bool Filtering => Terms.Length > 0 || _tags.Count > 0;
 
-    public void RefreshTree(object? select = null)
-    {
-        select ??= _note;
-        var terms = Terms;
-        bool filtering = Filtering;
-        _loading = true;
-        Tree.Items.Clear();
-        if (_view is View.Favorites or View.Loose)
-        {
-            foreach (var n in NotesOf(_view))
-                if (Book.FolderOf(n) is { } f && (!filtering || Matches(f, n, terms)))
-                {
-                    var item = NoteItem(n, -1);
-                    item.ToolTip = FolderPath(f);
-                    Tree.Items.Add(item);
-                }
-        }
-        else
-            foreach (var f in Book.In(ZoneOf(_view)).Where(f => _view != View.All || Book.Parent(f) == null))
-                if (FolderItem(f, 0) is { } row) Tree.Items.Add(row.Item);
-        foreach (var (view, (_, _, count)) in _views) count.Text = NotesOf(view).Count() is > 0 and var c ? c.ToString() : "";
-        PaintViews();
-        PaintFold();
-        Tree.UpdateLayout(); // items selected before they are laid out are ignored
-        if (select != null && Find(select) is { } found) { found.IsSelected = true; found.BringIntoView(); }
-        _loading = false;
-
-        // Subfolders come before the notes. Null when nothing inside matches the search.
-        (TreeViewItem Item, int Count)? FolderItem(Folder f, int depth)
-        {
-            var subs = depth > 0 || _view != View.All ? [] : Book.Subfolders(f).Select(s => FolderItem(s, 1)).OfType<(TreeViewItem Item, int Count)>().ToList();
-            var notes = f.Notes.Where(n => !filtering || Matches(f, n, terms)).ToList();
-            if (filtering && notes.Count == 0 && subs.Count == 0) return null;
-            string name = OrElse(_view == View.All ? Book.ShortName(f) : Notebook.Origin(f.Name), L.T("Senza cartella"));
-            int count = notes.Count + subs.Sum(s => s.Count);
-            var fi = new TreeViewItem { Padding = Tight, Margin = default, Tag = f, IsExpanded = filtering || f.Expanded, Header = Header("\uE8B7", name, true, depth, count.ToString()) };
-            fi.Named(name);
-            fi.Expanded += (_, e) => { if (e.Source != fi) return; Fill(fi); if (!filtering) f.Expanded = true; PaintFold(); };
-            fi.Collapsed += (_, e) => { if (e.Source != fi) return; if (!filtering) f.Expanded = false; PaintFold(); };
-            foreach (var s in subs) fi.Items.Add(s.Item);
-            // A closed folder gets its notes when it is opened: with hundreds of them the list would be slow to make.
-            if (fi.IsExpanded) AddNotes();
-            else if (notes.Count > 0) fi.Items.Add(new TreeViewItem { Tag = (Action)AddNotes });
-            return (fi, count);
-
-            void AddNotes() { foreach (var n in notes) fi.Items.Add(NoteItem(n, depth)); }
-        }
-
-        static TreeViewItem NoteItem(Note n, int depth)
-        {
-            var ni = new TreeViewItem { Padding = Tight, Margin = default, Tag = n, Header = NoteHeader(n, depth) };
-            ni.Named(OrElse(n.Title, L.T("Senza titolo")));
-            return ni;
-        }
-    }
-
-    TreeViewItem? Find(object tag) => Under(Tree).FirstOrDefault(i => i.Tag == tag);
-    static IEnumerable<TreeViewItem> Under(ItemsControl c) => c.Items.Cast<TreeViewItem>().SelectMany(i => Under(i).Prepend(i));
-
-    /// <summary>Puts the notes of a folder in place of the item that stood for them while it was closed.</summary>
-    void Fill(TreeViewItem folder)
-    {
-        int last = folder.Items.Count - 1;
-        if (last < 0 || folder.Items[last] is not TreeViewItem { Tag: Action addNotes }) return;
-        folder.Items.RemoveAt(last);
-        addNotes();
-        if (Tree.SelectedItem != null || _note == null || folder.Items.Cast<TreeViewItem>().FirstOrDefault(i => i.Tag == _note) is not { } open) return;
-        bool loading = _loading;
-        _loading = true;
-        open.IsSelected = true;
-        _loading = loading;
-    }
-
-    /// <summary>The first note of the list, also inside a closed folder.</summary>
-    TreeViewItem? FirstNote(ItemsControl c)
-    {
-        foreach (var i in c.Items.Cast<TreeViewItem>().ToList())
-        {
-            if (i.Tag is Note) return i;
-            Fill(i);
-            if (FirstNote(i) is { } found) return found;
-        }
-        return null;
-    }
-
-    object? Selected => (Tree.SelectedItem as TreeViewItem)?.Tag;
     /// <summary>Where a new note goes.</summary>
     Folder? SelectedFolder => _view == View.Loose ? Book.Need("")
-        : (Selected as Folder ?? (_note != null ? Book.FolderOf(_note) : null)) is { } f && Notebook.ZoneOf(f.Name) == Zone.Active ? f : Book.In(Zone.Active).FirstOrDefault();
-
-    void TreeSelected(object sender, RoutedPropertyChangedEventArgs<object> e)
-    {
-        if (!_loading && Selected is Note n && n != _note) Open(n);
-    }
+        : (_folder ?? (_note != null ? Book.FolderOf(_note) : null)) is { } f && Notebook.ZoneOf(f.Name) == Zone.Active ? f : Book.In(Zone.Active).FirstOrDefault();
 
     void RefreshTags()
     {
@@ -341,7 +199,7 @@ public partial class MainWindow
             chip.MouseLeftButtonUp += (_, _) => FilterTag(t);
             TagPanel.Children.Add(chip);
         }
-        if (dropped) RefreshTree();
+        if (dropped) RefreshNotes();
     }
 
     /// <summary>Adds a tag to the ones chosen, or takes it away.</summary>
@@ -349,7 +207,7 @@ public partial class MainWindow
     {
         if (!_tags.Remove(tag)) _tags.Add(tag);
         RefreshTags();
-        RefreshTree();
+        RefreshNotes();
     }
 
     void SearchChanged(object sender, TextChangedEventArgs e)
@@ -357,7 +215,7 @@ public partial class MainWindow
         SearchHint.Visibility = Search.Text == "" ? Visibility.Visible : Visibility.Collapsed;
         SearchClear.Visibility = Search.Text == "" ? Visibility.Collapsed : Visibility.Visible;
         Editor.Highlight = Terms;
-        RefreshTree();
+        RefreshNotes();
     }
 
     void SearchClearClick(object sender, RoutedEventArgs e)
@@ -369,12 +227,11 @@ public partial class MainWindow
     void SearchKey(object sender, KeyEventArgs e)
     {
         if (e.Key == Key.Escape) { Search.Text = ""; Editor.TextArea.Focus(); e.Handled = true; }
-        else if (e.Key is Key.Enter or Key.Down && FirstNote(Tree) is { } first)
+        else if (e.Key is Key.Enter or Key.Down && NoteList.Items.Count > 0)
         {
-            for (var up = first.Parent as TreeViewItem; up != null; up = up.Parent as TreeViewItem) up.IsExpanded = true;
-            Tree.UpdateLayout();
-            first.IsSelected = true;
-            first.Focus();
+            NoteList.SelectedIndex = 0;
+            NoteList.UpdateLayout();
+            (NoteList.ItemContainerGenerator.ContainerFromIndex(0) as ListBoxItem)?.Focus();
             e.Handled = true;
         }
     }
@@ -382,47 +239,47 @@ public partial class MainWindow
     // ---------- drag & drop ----------
 
     Point _down;
-    object? _dragged;
+    object? _pressed, _dragged; // dragged: only while it is, or something else dropped here, such as a tab, would move it
 
     void TreeMouseDown(object sender, MouseButtonEventArgs e)
     {
-        _down = e.GetPosition(Tree);
-        _dragged = ItemAt(e.OriginalSource)?.Tag;
+        _down = e.GetPosition(this);
+        _pressed = TagAt(e.OriginalSource);
     }
 
     void TreeMouseMove(object sender, MouseEventArgs e)
     {
-        if (e.LeftButton != MouseButtonState.Pressed || _dragged == null) return;
-        var d = e.GetPosition(Tree) - _down;
+        if (e.LeftButton != MouseButtonState.Pressed || _pressed == null) return;
+        var d = e.GetPosition(this) - _down;
         if (Math.Abs(d.X) < 6 && Math.Abs(d.Y) < 6) return;
-        DragDrop.DoDragDrop(Tree, new DataObject("PlainLeaf", _dragged), DragDropEffects.Move);
-        Mark(null);
-        _dragged = null;
+        (_dragged, _pressed) = (_pressed, null);
+        try { DragDrop.DoDragDrop((DependencyObject)sender, new DataObject("PlainLeaf", _dragged), DragDropEffects.Move); }
+        finally { Mark(null); _dragged = null; }
     }
 
     /// <summary>Where a drop would go: inside a folder, or before a note or folder. Folder: the one that receives it (null: first level).</summary>
     readonly record struct Place(Folder? Folder, object? Before, object? Mark, bool Into);
 
-    Place? PlaceAt(DragEventArgs e)
+    Place? PlaceAt(object sender, DragEventArgs e)
     {
-        var item = ItemAt(e.OriginalSource);
-        var target = item?.Tag;
-        if (_view != View.All || _dragged == null || target == _dragged) return null;
+        var item = Box(e.OriginalSource) as TreeViewItem;
+        var target = TagAt(e.OriginalSource);
+        if (ZoneOf(_view) != Zone.Active || _dragged == null || target == _dragged) return null;
         if (_dragged is Note)
             return target switch
             {
                 Folder f => new Place(f, null, f, true),
-                Note t when Book.FolderOf(t) is { } tf => new Place(tf, t, t, false),
+                Note t when _folder != null && !Filtering && Book.FolderOf(t) is { } tf => new Place(tf, t, t, false),
                 _ => null
             };
+        if (sender != Tree) return null;
         var src = (Folder)_dragged;
         if (target == null) return new Place(null, null, null, false); // the empty space below: last, at the first level
-        bool onNote = target is Note;
-        var dst = target as Folder ?? Book.FolderOf((Note)target)!;
+        var dst = (Folder)target;
         if (dst == src || Book.Parent(dst) == src) return null;
         // The upper part of a folder means "before it", the rest "inside it".
         var header = (FrameworkElement)item!.Header;
-        bool upper = !onNote && e.GetPosition(header).Y < header.ActualHeight * .35;
+        bool upper = e.GetPosition(header).Y < header.ActualHeight * .35;
         if (!upper && Book.CanMove(src, dst)) return new Place(dst, null, dst, true);
         var parent = Book.Parent(dst);
         return Book.CanMove(src, parent) ? new Place(parent, dst, dst, false) : null;
@@ -433,7 +290,7 @@ public partial class MainWindow
     void Mark(Place? place)
     {
         if (_mark is { } old) { if (place != null && old.Target == place.Value.Mark && old.Into == place.Value.Into) return; old.Remove(); _mark = null; }
-        if (place?.Mark is { } tag && Find(tag)?.Header is FrameworkElement header) _mark = DropMark.On(header, tag, place.Value.Into);
+        if (place?.Mark is { } tag && (tag is Note n ? RowOf(n) : Find(tag)?.Header as FrameworkElement) is { } header) _mark = DropMark.On(header, tag, place.Value.Into);
     }
 
     /// <summary>Line above an item, or frame around the folder that will receive what is being dragged.</summary>
@@ -465,7 +322,7 @@ public partial class MainWindow
 
     void TreeDragOver(object sender, DragEventArgs e)
     {
-        var place = PlaceAt(e);
+        var place = PlaceAt(sender, e);
         Mark(place);
         e.Effects = place != null ? DragDropEffects.Move : DragDropEffects.None;
         e.Handled = true;
@@ -475,7 +332,7 @@ public partial class MainWindow
 
     void TreeDrop(object sender, DragEventArgs e)
     {
-        var place = PlaceAt(e);
+        var place = PlaceAt(sender, e);
         Mark(null);
         if (place is not { } p) return;
         e.Handled = true;
@@ -490,6 +347,6 @@ public partial class MainWindow
         if (!moved) return;
         if (parent != null) parent.Expanded = true;
         App.Current.Touch();
-        RefreshTree(f);
+        RefreshTree();
     }
 }

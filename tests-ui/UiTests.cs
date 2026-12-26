@@ -313,6 +313,19 @@ static class UiTests
             Check(Grid_ == "==🟢A==,==🟢B==,==🟢C==/---,---,---/==🟢1==,==🟢2==,==🟢3==/==🟢4==,==🟢5==,", "colore a tutta la tabella", Grid_);
             await Key(System.Windows.Input.Key.Escape); Check(!Table.Many && Cell(0, 0).IsKeyboardFocusWithin, "Esc lascia la scelta");
             await Fresh(Start); await Drag(Cell(1, 0), Cell(2, 0)); await Click(TableButton("− riga")); Check(Grid_ == "A,B,C/---,---,---", "− riga: tutte quelle scelte", Grid_);
+            // The right click on a selected text: on its letters, and on the empty part of the cell around them.
+            await Fresh("| Nome | Nota |\n| --- | --: |\n| parola | molto più lunga della prima colonna |\n| due | tre |");
+            foreach (var (what, r, c, x, y) in new[] { ("sulle lettere", 1, 0, .2, .5), ("sul margine", 1, 0, -.04, .5), ("sul lato vuoto", 2, 1, -2.0, .5) })
+            {
+                Clipboard.SetText("prima");
+                await Click(Cell(r, c), c == 0 ? .1 : .5, times: 2); string chosen = Cell(r, c).SelectedText;
+                await Click(Cell(r, c), x, y, right: true); await Idle(200);
+                Check(chosen != "" && Menu("Copia").IsEnabled && Menu("Taglia").IsEnabled, "clic destro " + what + ": Copia è attiva", $"«{chosen}» → «{Cell(r, c).SelectedText}»"); if (r == 1) Shot("menu-cella");
+                if (Menu("Copia").IsEnabled) await Click(Menu("Copia")); else await Key(System.Windows.Input.Key.Escape);
+                await Idle(100); Check(Clipboard.GetText() == chosen, "copia " + what, Clipboard.GetText());
+            }
+            await Drag(Cell(1, 0), Cell(2, 0)); await Click(Cell(1, 0), -.04, .5, right: true); await Idle(200);
+            Check(Table.Many && Menu("Copia").IsEnabled, "clic destro su più celle"); await Click(Menu("Copia")); await Idle(100); Check(Clipboard.GetText().Replace("\r", "") == "parola\ndue", "copia più celle", Clipboard.GetText());
             App.Settings.Marker = "";
             if (old != "") Clipboard.SetText(old); else Clipboard.Clear();
             var heading = All<Border>((FormatBar)w.FindName("Format")).First(b => System.Windows.Automation.AutomationProperties.GetName(b) == "Titolo");

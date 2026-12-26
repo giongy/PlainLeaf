@@ -122,7 +122,7 @@ public sealed partial class NoteEditor : TextEditor
             LeaveCode();
             InsertPictures(e.Data);
         };
-        TextArea.PreviewMouseRightButtonDown += (_, _) => { if (TextArea.ContextMenu == null) BuildMenu(); };
+        TextArea.PreviewMouseRightButtonDown += (_, _) => TextArea.ContextMenu = Menu; // not on the editor: table cells keep their own
         TextArea.TextEntering += OnEntering;
         TextArea.LostKeyboardFocus += (_, _) => CloseMenu();
         PreviewKeyDown += OnKey;
@@ -594,7 +594,11 @@ public sealed partial class NoteEditor : TextEditor
         else if (mod == ModifierKeys.Control && key == Key.E) { Code(); e.Handled = true; }
     }
 
-    void BuildMenu()
+    ContextMenu? _commands; // made at the first use
+    /// <summary>The menu of the right click.</summary>
+    public ContextMenu Menu => _commands ??= NewCommands();
+
+    ContextMenu NewCommands()
     {
         var menu = new ContextMenu();
         void Add(string text, string key, Action act, bool needsSelection = false)
@@ -616,6 +620,6 @@ public sealed partial class NoteEditor : TextEditor
         Add(L.T("Corsivo"), "Ctrl+I", () => Wrap("*"), true);
         Add(L.T("Barrato"), "", () => Wrap("~~"), true);
         Add(L.T("Codice"), "Ctrl+E", Code, true);
-        TextArea.ContextMenu = menu; // not on the editor: table cells keep their own
+        return menu;
     }
 }

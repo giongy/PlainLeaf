@@ -77,6 +77,7 @@ public sealed partial class TableView : StackPanel
         IsKeyboardFocusWithinChanged += (_, _) => ShowBar();
         // Whatever a cell does not use must not reach the text editor around the table.
         MouseLeftButtonDown += (_, e) => e.Handled = true;
+        MouseRightButtonDown += (_, e) => e.Handled = true; // it would take the focus, and the cell its selection with it
         KeyDown += (_, e) => e.Handled |= IsCommand(e.Key);
         TextInput += (_, e) => e.Handled = true;
         WatchPicking();
@@ -149,6 +150,11 @@ public sealed partial class TableView : StackPanel
             box.TextArea.ClearSelection();
             box.CaretOffset = e.GetPosition(box).X <= 0 ? 0 : box.Document.TextLength;
             box.TextArea.Focus();
+        };
+        frame.PreviewMouseRightButtonDown += (_, _) => // there too the menu is the one of the cell
+        {
+            frame.ContextMenu = box.Menu;
+            if (!box.TextArea.IsKeyboardFocused) box.TextArea.Focus();
         };
         return cell;
     }

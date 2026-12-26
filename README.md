@@ -6,8 +6,8 @@ App Windows leggera per prendere note in Markdown. Cartelle e note stanno tutte 
 
 - **Dal Microsoft Store**: **PlainLeaf – Markdown Notes** (in preparazione). Si aggiorna da sola.
 - **Senza Store**, dalle [release](https://github.com/giongy/PlainLeaf/releases/latest); basta un file:
-  - **`PlainLeaf.exe`** (2 MB): per PC con il [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0). Se manca, all'avvio l'app avvisa e propone il download.
-  - **`PlainLeaf-completo.zip`** (68 MB): .NET incluso, per qualsiasi PC Windows a 64 bit. Estrai `PlainLeaf.exe` e aprilo.
+  - **`PlainLeaf.exe`** (3 MB): per PC con il [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0). Se manca, all'avvio l'app avvisa e propone il download.
+  - **`PlainLeaf-completo.zip`** (69 MB): .NET incluso, per qualsiasi PC Windows a 64 bit. Estrai `PlainLeaf.exe` e aprilo.
 
 Metti l'exe in una cartella definitiva prima di attivare "Avvia con Windows".
 

@@ -63,7 +63,7 @@ PEGI 3 / ESRB Everyone.
 ## In tutte le schede
 
 - **Logo** (300 × 300): [`images/tile-300.png`](images/tile-300.png).
-- **Schermate**: le sette della cartella della lingua, nell'ordine dei nomi, 1920 × 1080.
+- **Schermate**: le otto della cartella della lingua, nell'ordine dei nomi, 1920 × 1080.
 - **Copyright e marchi**: `© 2026 Luca Andreoli`
 - **Termini di licenza aggiuntivi**: `Open source software under the MIT license: https://github.com/giongy/PlainLeaf/blob/main/LICENSE`
 - **Sviluppato da**: `Luca Andreoli`
@@ -88,11 +88,11 @@ Lightweight notes for Windows, all in one Markdown text file that is yours. Fold
 ### Description
 
 ```
-PlainLeaf is a lightweight note-taking app for Windows. All your folders and notes are in one Markdown text file: you choose where to keep it, and any text editor can open it, today and in twenty years.
+PlainLeaf is a lightweight note-taking app for Windows. Your folders and notes are in one Markdown text file: you choose where to keep it, and any text editor can open it, today and in twenty years. To keep work and home apart, open several files: each one is a colored tab at the side.
 
 You do not need to know Markdown. What you write looks like a document straight away: headings, bold, highlights, lists, checkboxes, tables, code, pictures. Use the buttons, the usual shortcuts, or type / on an empty line and choose from the menu.
 
-Notes are kept in folders and subfolders that you drag where you want. Write a tag such as #work anywhere in a note and it appears on the left: one click shows the notes that have it. The search looks through all the notes at once, and links take you from one note to another.
+Notes are kept in folders and subfolders that you drag where you want. Write a tag such as #work anywhere in a note and it appears on the left: one click shows the notes that have it. The search box at the top looks through all the files at once, and links take you from one note to another.
 
 An idea while you are doing something else? Ctrl+Alt+N opens a small window from any program: write, press Ctrl+Enter, and the note is saved.
 
@@ -112,20 +112,20 @@ Formatted while you write: headings, bold, italic, highlights in five colors, li
 Tables you fill in cell by cell, with Tab and Enter
 Checklists to tick with a click
 The / menu to insert headings, lists, tables and pictures from the keyboard
-Folders and subfolders, rearranged by dragging
+Several files side by side, as colored tabs
+Folders and subfolders in color, rearranged by dragging, also from one file to another
 Favorites, archive and trash
 Tags anywhere in the text, to filter the notes with one click
-Search in all the notes at once
+Search in all the files at once, with the results grouped by file
 Links between notes
 Pictures pasted or dragged into a note
 Paste from Word, Excel and web pages: lists, tables and bold stay as they are
-All the notes exported to one PDF or one HTML page
+All the notes, or all the files, exported to one PDF or one HTML page
 Quick note from any program with a keyboard shortcut of your choice
 Saves by itself, with a backup every day for the last 30 days
 Changes made on two PCs merged note by note
 Six themes, light, dark or like ruled paper, or the one of Windows
 Starts with Windows, if you want, hidden next to the clock
-Built-in quick help
 In English, Italian, Spanish and French, with no account, no ads and no Internet connection
 ```
 
@@ -144,27 +144,30 @@ plain text notes
 ### What's new in this version
 
 ```
-• New Paper theme: an ivory sheet with a red margin and ruled lines, like a real notebook.
-• Highlighter in five colors: yellow, green, blue, pink and violet. Ctrl+H uses the last one.
-• Tables: choose several cells, or all of them, to format, color, copy or clear them together.
-• Links open with a simple click, and a button links to another note.
-• A switch shows the plain Markdown text.
-• Clearer settings, with the version in use.
-• More room between the lines, rounded corners, and a toolbar that stays on one row in narrow windows.
-• Large tables and the HTML export are much faster.
+• New look in three columns: files, folders and notes. Every folder has its color.
+• Several notes files side by side, as tabs. Each one reopens where you left it.
+• One search box at the top for all the files, with the results grouped by file.
+• Notes and folders move to another file by dragging them onto its tab, pictures included.
+• Folders shrink to a narrow column, to leave more room to the page.
+• All the files exported to one PDF or one HTML page, with an index that opens and closes.
+• Quick notes always go to the file and folder you choose.
+• Filter by several tags together.
+• New Neutral theme, and clearer messages in the colors of the app.
+• Copying gives the text as you see it, without the Markdown signs.
 ```
 
 ### Screenshot captions
 
 | File | Caption |
 | --- | --- |
-| `1-overview.png` | Your notes, plain and simple: folders, tags, tables and checklists, all in one text file. |
+| `1-overview.png` | Your notes, plain and simple: folders, tags, tables and checklists, in text files that are yours. |
 | `2-formatting.png` | Bold, highlights, tables, code and quotes, formatted while you write. |
 | `3-slash-menu.png` | Type / on an empty line and choose: headings, lists, checkboxes, tables, pictures. |
-| `4-folders.png` | Folders and subfolders to drag where you want, tags to find a note with one click. |
-| `5-quick-note.png` | Ctrl+Alt+N opens a quick note from any program. |
-| `6-one-file.png` | All the notes are in one Markdown file, which any editor can open. |
-| `7-themes.png` | Six themes, light, dark or like ruled paper, or the one of Windows. |
+| `4-folders.png` | A tab for each file, folders in color, tags to find a note with one click. |
+| `5-search.png` | One search box for all the files, with the results grouped by file. |
+| `6-quick-note.png` | Ctrl+Alt+N opens a quick note from any program. |
+| `7-one-file.png` | Your notes are in a Markdown file, which any editor can open. |
+| `8-themes.png` | Six themes, light, dark or like ruled paper, or the one of Windows. |
 
 ## Italiano (it-IT)
 
@@ -183,11 +186,11 @@ Note leggere per Windows, tutte in un solo file di testo Markdown che resta tuo.
 ### Descrizione
 
 ```
-PlainLeaf è un'app leggera per prendere note su Windows. Tutte le cartelle e le note stanno in un solo file di testo Markdown: scegli tu dove tenerlo, e si apre con qualsiasi editor, oggi e tra vent'anni.
+PlainLeaf è un'app leggera per prendere note su Windows. Le cartelle e le note stanno in un solo file di testo Markdown: scegli tu dove tenerlo, e si apre con qualsiasi editor, oggi e tra vent'anni. Per tenere separati lavoro e casa apri più file: ognuno è una linguetta colorata a lato.
 
 Non serve conoscere Markdown. Quello che scrivi prende subito l'aspetto di un documento: titoli, grassetto, evidenziato, elenchi, caselle, tabelle, codice, immagini. Usa i pulsanti, le scorciatoie di sempre, oppure scrivi / su una riga vuota e scegli dal menu.
 
-Le note stanno in cartelle e sottocartelle da trascinare dove vuoi. Scrivi un'etichetta come #lavoro in qualsiasi punto di una nota e la ritrovi a sinistra: un clic mostra le note che la contengono. La ricerca guarda in tutte le note insieme, e i link portano da una nota all'altra.
+Le note stanno in cartelle e sottocartelle da trascinare dove vuoi. Scrivi un'etichetta come #lavoro in qualsiasi punto di una nota e la ritrovi a sinistra: un clic mostra le note che la contengono. La casella di ricerca in alto guarda in tutti i file insieme, e i link portano da una nota all'altra.
 
 Un'idea mentre fai altro? Ctrl+Alt+N apre una piccola finestra da qualsiasi programma: scrivi, premi Ctrl+Invio, e la nota è salvata.
 
@@ -207,20 +210,20 @@ Formattazione mentre scrivi: titoli, grassetto, corsivo, evidenziato in cinque c
 Tabelle da compilare cella per cella, con Tab e Invio
 Elenchi di cose da fare da spuntare con un clic
 Il menu / per inserire titoli, elenchi, tabelle e immagini dalla tastiera
-Cartelle e sottocartelle, da riordinare trascinando
+Più file uno accanto all'altro, come linguette colorate
+Cartelle e sottocartelle a colori, da riordinare trascinando, anche da un file all'altro
 Preferiti, archivio e cestino
 Etichette in qualsiasi punto del testo, per filtrare le note con un clic
-Ricerca in tutte le note insieme
+Ricerca in tutti i file insieme, con i risultati divisi per file
 Link tra una nota e l'altra
 Immagini incollate o trascinate dentro una nota
 Incolla da Word, Excel e pagine web: elenchi, tabelle e grassetto restano tali
-Tutte le note esportate in un solo PDF o in una pagina HTML
+Tutte le note, o tutti i file, esportati in un solo PDF o in una pagina HTML
 Nota rapida da qualsiasi programma, con una scorciatoia a tua scelta
 Si salva da sola, con una copia di sicurezza al giorno per gli ultimi 30 giorni
 Modifiche fatte su due PC unite nota per nota
 Sei temi, chiari, scuri o come un quaderno a righe, oppure quello di Windows
 Avvio con Windows, se vuoi, nascosta vicino all'orologio
-Guida rapida integrata
 In italiano, inglese, spagnolo e francese, senza account, pubblicità né connessione a Internet
 ```
 
@@ -239,27 +242,30 @@ lista cose da fare
 ### Novità di questa versione
 
 ```
-• Nuovo tema Carta: un foglio avorio con margine rosso e righe, come un quaderno vero.
-• Evidenziatore in cinque colori: giallo, verde, azzurro, rosa e viola. Ctrl+H usa l'ultimo scelto.
-• Tabelle: si selezionano più celle, o tutte, per formattarle, colorarle, copiarle o svuotarle insieme.
-• I link si aprono con un semplice clic, e un pulsante collega un'altra nota.
-• Un interruttore mostra il testo Markdown.
-• Impostazioni più chiare, con la versione in uso.
-• Più spazio tra le righe, angoli arrotondati e barra dei pulsanti sempre su una riga, anche nelle finestre strette.
-• Tabelle grandi ed esportazione in HTML molto più veloci.
+• Nuovo aspetto a tre colonne: file, cartelle e note. Ogni cartella ha il suo colore.
+• Più file di note uno accanto all'altro, come linguette. Ognuno si riapre dove l'avevi lasciato.
+• Una sola casella di ricerca in alto per tutti i file, con i risultati divisi per file.
+• Note e cartelle si spostano in un altro file trascinandole sulla sua linguetta, immagini comprese.
+• Le cartelle si riducono a una colonna stretta, per lasciare più spazio al foglio.
+• Tutti i file esportati in un solo PDF o in una pagina HTML, con un indice che si apre e si chiude.
+• Le note rapide vanno sempre nel file e nella cartella che scegli.
+• Filtro con più etichette insieme.
+• Nuovo tema Neutro, e messaggi più chiari nei colori dell'app.
+• Copiare dà il testo che si vede, senza i segni del Markdown.
 ```
 
 ### Didascalie delle schermate
 
 | File | Didascalia |
 | --- | --- |
-| `1-overview.png` | Le tue note, semplici: cartelle, etichette, tabelle e caselle, tutto in un solo file di testo. |
+| `1-overview.png` | Le tue note, semplici: cartelle, etichette, tabelle e caselle, in file di testo che restano tuoi. |
 | `2-formatting.png` | Grassetto, evidenziato, tabelle, codice e citazioni, già formattati mentre scrivi. |
 | `3-slash-menu.png` | Scrivi / su una riga vuota e scegli: titoli, elenchi, caselle, tabelle, immagini. |
-| `4-folders.png` | Cartelle e sottocartelle da trascinare dove vuoi, etichette per ritrovare una nota con un clic. |
-| `5-quick-note.png` | Ctrl+Alt+N apre una nota rapida da qualsiasi programma. |
-| `6-one-file.png` | Tutte le note stanno in un solo file Markdown, che si apre con qualsiasi editor. |
-| `7-themes.png` | Sei temi, chiari, scuri o come un quaderno a righe, oppure quello di Windows. |
+| `4-folders.png` | Una linguetta per ogni file, cartelle a colori, etichette per ritrovare una nota con un clic. |
+| `5-search.png` | Una sola casella di ricerca per tutti i file, con i risultati divisi per file. |
+| `6-quick-note.png` | Ctrl+Alt+N apre una nota rapida da qualsiasi programma. |
+| `7-one-file.png` | Le note stanno in un file Markdown, che si apre con qualsiasi editor. |
+| `8-themes.png` | Sei temi, chiari, scuri o come un quaderno a righe, oppure quello di Windows. |
 
 ## Español (es-ES)
 
@@ -278,11 +284,11 @@ Notas ligeras para Windows, todas en un solo archivo de texto Markdown que es tu
 ### Descripción
 
 ```
-PlainLeaf es una aplicación ligera para tomar notas en Windows. Todas las carpetas y notas están en un solo archivo de texto Markdown: tú eliges dónde guardarlo, y se abre con cualquier editor, hoy y dentro de veinte años.
+PlainLeaf es una aplicación ligera para tomar notas en Windows. Tus carpetas y notas están en un solo archivo de texto Markdown: tú eliges dónde guardarlo, y se abre con cualquier editor, hoy y dentro de veinte años. Para separar el trabajo de la casa, abre varios archivos: cada uno es una pestaña de color a un lado.
 
 No hace falta saber Markdown. Lo que escribes toma enseguida el aspecto de un documento: títulos, negrita, resaltado, listas, casillas, tablas, código, imágenes. Usa los botones, los atajos de siempre, o escribe / en una línea vacía y elige en el menú.
 
-Las notas se guardan en carpetas y subcarpetas que arrastras donde quieras. Escribe una etiqueta como #trabajo en cualquier punto de una nota y aparecerá a la izquierda: un clic muestra las notas que la contienen. La búsqueda mira en todas las notas a la vez, y los enlaces te llevan de una nota a otra.
+Las notas se guardan en carpetas y subcarpetas que arrastras donde quieras. Escribe una etiqueta como #trabajo en cualquier punto de una nota y aparecerá a la izquierda: un clic muestra las notas que la contienen. La casilla de búsqueda, arriba, mira en todos los archivos a la vez, y los enlaces te llevan de una nota a otra.
 
 ¿Una idea mientras haces otra cosa? Ctrl+Alt+N abre una pequeña ventana desde cualquier programa: escribe, pulsa Ctrl+Intro, y la nota queda guardada.
 
@@ -302,20 +308,20 @@ Formato mientras escribes: títulos, negrita, cursiva, resaltado en cinco colore
 Tablas que se rellenan celda a celda, con Tab e Intro
 Listas de tareas que se marcan con un clic
 El menú / para insertar títulos, listas, tablas e imágenes desde el teclado
-Carpetas y subcarpetas, que se ordenan arrastrando
+Varios archivos uno al lado del otro, como pestañas de color
+Carpetas y subcarpetas a color, que se ordenan arrastrando, también de un archivo a otro
 Favoritos, archivo y papelera
 Etiquetas en cualquier punto del texto, para filtrar las notas con un clic
-Búsqueda en todas las notas a la vez
+Búsqueda en todos los archivos a la vez, con los resultados agrupados por archivo
 Enlaces entre notas
 Imágenes pegadas o arrastradas dentro de una nota
 Pega desde Word, Excel y páginas web: listas, tablas y negritas se conservan
-Todas las notas exportadas a un solo PDF o a una página HTML
+Todas las notas, o todos los archivos, en un solo PDF o en una página HTML
 Nota rápida desde cualquier programa, con el atajo que elijas
 Se guarda sola, con una copia de seguridad al día de los últimos 30 días
 Cambios hechos en dos PC unidos nota por nota
 Seis temas, claros, oscuros o como un cuaderno rayado, o el de Windows
 Inicio con Windows, si quieres, oculta junto al reloj
-Ayuda rápida integrada
 En español, inglés, italiano y francés, sin cuenta, sin anuncios y sin conexión a Internet
 ```
 
@@ -334,27 +340,30 @@ bloc de notas
 ### Novedades de esta versión
 
 ```
-• Nuevo tema Papel: una hoja marfil con margen rojo y líneas, como un cuaderno de verdad.
-• Resaltador en cinco colores: amarillo, verde, azul, rosa y violeta. Ctrl+H usa el último elegido.
-• Tablas: selecciona varias celdas, o todas, para darles formato, colorearlas, copiarlas o vaciarlas a la vez.
-• Los enlaces se abren con un simple clic, y un botón enlaza otra nota.
-• Un interruptor muestra el texto Markdown.
-• Ajustes más claros, con la versión en uso.
-• Más espacio entre líneas, esquinas redondeadas y barra de botones siempre en una fila, también en ventanas estrechas.
-• Tablas grandes y exportación a HTML mucho más rápidas.
+• Nuevo aspecto en tres columnas: archivos, carpetas y notas. Cada carpeta tiene su color.
+• Varios archivos de notas uno al lado del otro, como pestañas. Cada uno se abre donde lo dejaste.
+• Una sola casilla de búsqueda, arriba, para todos los archivos, con los resultados agrupados por archivo.
+• Las notas y carpetas pasan a otro archivo arrastrándolas a su pestaña, con sus imágenes.
+• Las carpetas se reducen a una columna estrecha, para dejar más espacio a la hoja.
+• Todos los archivos exportados a un solo PDF o a una página HTML, con un índice que se abre y se cierra.
+• Las notas rápidas van siempre al archivo y a la carpeta que elijas.
+• Filtro con varias etiquetas a la vez.
+• Nuevo tema Neutro, y mensajes más claros con los colores de la aplicación.
+• Al copiar se obtiene el texto tal como se ve, sin los signos de Markdown.
 ```
 
 ### Leyendas de las capturas
 
 | Archivo | Leyenda |
 | --- | --- |
-| `1-overview.png` | Tus notas, así de simple: carpetas, etiquetas, tablas y casillas, todo en un solo archivo de texto. |
+| `1-overview.png` | Tus notas, así de simple: carpetas, etiquetas, tablas y casillas, en archivos de texto que son tuyos. |
 | `2-formatting.png` | Negrita, resaltado, tablas, código y citas, con formato mientras escribes. |
 | `3-slash-menu.png` | Escribe / en una línea vacía y elige: títulos, listas, casillas, tablas, imágenes. |
-| `4-folders.png` | Carpetas y subcarpetas para arrastrar donde quieras, etiquetas para encontrar una nota con un clic. |
-| `5-quick-note.png` | Ctrl+Alt+N abre una nota rápida desde cualquier programa. |
-| `6-one-file.png` | Todas las notas están en un solo archivo Markdown, que se abre con cualquier editor. |
-| `7-themes.png` | Seis temas, claros, oscuros o como un cuaderno rayado, o el de Windows. |
+| `4-folders.png` | Una pestaña para cada archivo, carpetas a color, etiquetas para encontrar una nota con un clic. |
+| `5-search.png` | Una sola casilla de búsqueda para todos los archivos, con los resultados agrupados por archivo. |
+| `6-quick-note.png` | Ctrl+Alt+N abre una nota rápida desde cualquier programa. |
+| `7-one-file.png` | Tus notas están en un archivo Markdown, que se abre con cualquier editor. |
+| `8-themes.png` | Seis temas, claros, oscuros o como un cuaderno rayado, o el de Windows. |
 
 ## Français (fr-FR)
 
@@ -373,11 +382,11 @@ Des notes légères pour Windows, toutes dans un seul fichier texte Markdown qui
 ### Description
 
 ```
-PlainLeaf est une application légère pour prendre des notes sous Windows. Tous vos dossiers et toutes vos notes sont dans un seul fichier texte Markdown : vous choisissez où le garder, et n'importe quel éditeur peut l'ouvrir, aujourd'hui comme dans vingt ans.
+PlainLeaf est une application légère pour prendre des notes sous Windows. Vos dossiers et vos notes sont dans un seul fichier texte Markdown : vous choisissez où le garder, et n'importe quel éditeur peut l'ouvrir, aujourd'hui comme dans vingt ans. Pour séparer le travail et la maison, ouvrez plusieurs fichiers : chacun est un onglet de couleur sur le côté.
 
 Pas besoin de connaître Markdown. Ce que vous écrivez prend tout de suite l'aspect d'un document : titres, gras, surligné, listes, cases à cocher, tableaux, code, images. Utilisez les boutons, les raccourcis habituels, ou tapez / sur une ligne vide et choisissez dans le menu.
 
-Les notes sont rangées dans des dossiers et sous-dossiers à glisser où vous voulez. Écrivez une étiquette comme #travail n'importe où dans une note et elle apparaît à gauche : un clic affiche les notes qui la contiennent. La recherche parcourt toutes les notes à la fois, et les liens mènent d'une note à l'autre.
+Les notes sont rangées dans des dossiers et sous-dossiers à glisser où vous voulez. Écrivez une étiquette comme #travail n'importe où dans une note et elle apparaît à gauche : un clic affiche les notes qui la contiennent. Le champ de recherche, en haut, parcourt tous les fichiers à la fois, et les liens mènent d'une note à l'autre.
 
 Une idée pendant que vous faites autre chose ? Ctrl+Alt+N ouvre une petite fenêtre depuis n'importe quel programme : écrivez, appuyez sur Ctrl+Entrée, et la note est enregistrée.
 
@@ -397,20 +406,20 @@ Mise en forme pendant que vous écrivez : titres, gras, italique, surligné en c
 Tableaux à remplir cellule par cellule, avec Tab et Entrée
 Listes de tâches à cocher d'un clic
 Le menu / pour insérer titres, listes, tableaux et images depuis le clavier
-Dossiers et sous-dossiers, à réorganiser en les glissant
+Plusieurs fichiers côte à côte, en onglets de couleur
+Dossiers et sous-dossiers en couleur, à réorganiser en les glissant, même d'un fichier à l'autre
 Favoris, archives et corbeille
 Étiquettes n'importe où dans le texte, pour filtrer les notes d'un clic
-Recherche dans toutes les notes à la fois
+Recherche dans tous les fichiers à la fois, avec les résultats classés par fichier
 Liens entre les notes
 Images collées ou glissées dans une note
 Collez depuis Word, Excel et le web : listes, tableaux et gras sont conservés
-Toutes les notes exportées dans un seul PDF ou une page HTML
+Toutes les notes, ou tous les fichiers, dans un seul PDF ou une page HTML
 Note rapide depuis n'importe quel programme, avec le raccourci de votre choix
 Enregistrement automatique, avec une sauvegarde par jour pour les 30 derniers jours
 Modifications faites sur deux PC fusionnées note par note
 Six thèmes, clairs, sombres ou comme un cahier ligné, ou celui de Windows
 Lancement avec Windows, si vous voulez, masquée près de l'horloge
-Aide rapide intégrée
 En français, anglais, italien et espagnol, sans compte, sans publicité et sans connexion à Internet
 ```
 
@@ -429,24 +438,27 @@ bloc-notes
 ### Nouveautés de cette version
 
 ```
-• Nouveau thème Papier : une feuille ivoire avec marge rouge et lignes, comme un vrai cahier.
-• Surligneur en cinq couleurs : jaune, vert, bleu, rose et violet. Ctrl+H utilise la dernière choisie.
-• Tableaux : sélectionnez plusieurs cellules, ou toutes, pour les mettre en forme, les colorer, les copier ou les vider ensemble.
-• Les liens s'ouvrent d'un simple clic, et un bouton relie une autre note.
-• Un interrupteur affiche le texte Markdown.
-• Paramètres plus clairs, avec la version utilisée.
-• Plus d'espace entre les lignes, coins arrondis et barre de boutons toujours sur une ligne, même dans une fenêtre étroite.
-• Grands tableaux et export HTML beaucoup plus rapides.
+• Nouvelle présentation en trois colonnes : fichiers, dossiers et notes. Chaque dossier a sa couleur.
+• Plusieurs fichiers de notes côte à côte, en onglets. Chacun se rouvre là où vous l'aviez laissé.
+• Un seul champ de recherche, en haut, pour tous les fichiers, avec les résultats classés par fichier.
+• Notes et dossiers passent dans un autre fichier en les glissant sur son onglet, images comprises.
+• Les dossiers se réduisent à une colonne étroite, pour laisser plus de place à la page.
+• Tous les fichiers exportés dans un seul PDF ou une page HTML, avec un index qui s'ouvre et se ferme.
+• Les notes rapides vont toujours dans le fichier et le dossier de votre choix.
+• Filtre avec plusieurs étiquettes à la fois.
+• Nouveau thème Neutre, et messages plus clairs aux couleurs de l'application.
+• Copier donne le texte tel qu'on le voit, sans les signes du Markdown.
 ```
 
 ### Légendes des captures
 
 | Fichier | Légende |
 | --- | --- |
-| `1-overview.png` | Vos notes, tout simplement : dossiers, étiquettes, tableaux et cases à cocher, dans un seul fichier texte. |
+| `1-overview.png` | Vos notes, tout simplement : dossiers, étiquettes, tableaux et cases à cocher, dans des fichiers texte qui restent les vôtres. |
 | `2-formatting.png` | Gras, surligné, tableaux, code et citations, mis en forme pendant que vous écrivez. |
 | `3-slash-menu.png` | Tapez / sur une ligne vide et choisissez : titres, listes, cases à cocher, tableaux, images. |
-| `4-folders.png` | Dossiers et sous-dossiers à glisser où vous voulez, étiquettes pour retrouver une note d'un clic. |
-| `5-quick-note.png` | Ctrl+Alt+N ouvre une note rapide depuis n'importe quel programme. |
-| `6-one-file.png` | Toutes les notes sont dans un seul fichier Markdown, que tout éditeur peut ouvrir. |
-| `7-themes.png` | Six thèmes, clairs, sombres ou comme un cahier ligné, ou celui de Windows. |
+| `4-folders.png` | Un onglet par fichier, des dossiers en couleur, des étiquettes pour retrouver une note d'un clic. |
+| `5-search.png` | Un seul champ de recherche pour tous les fichiers, avec les résultats classés par fichier. |
+| `6-quick-note.png` | Ctrl+Alt+N ouvre une note rapide depuis n'importe quel programme. |
+| `7-one-file.png` | Vos notes sont dans un fichier Markdown, que tout éditeur peut ouvrir. |
+| `8-themes.png` | Six thèmes, clairs, sombres ou comme un cahier ligné, ou celui de Windows. |

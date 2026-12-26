@@ -10,7 +10,8 @@ public static class Files
 {
     const string Filter = "Markdown (*.md)|*.md";
     static string Current => App.Settings.File;
-    static string Folder => Path.GetDirectoryName(Current) is { } d && Directory.Exists(d) ? d : "";
+    static string Folder => FolderOf(Current);
+    static string FolderOf(string file) => Path.GetDirectoryName(file) is { } d && Directory.Exists(d) ? d : "";
 
     public static bool New(Window owner)
     {
@@ -39,24 +40,41 @@ public static class Files
     }
 
     /// <summary>Copies notes and pictures to a new place and goes on from there; the old file stays where it is.</summary>
-    public static bool CopyTo(Window owner)
+    public static bool CopyTo(Window owner, string file)
     {
-        var d = new SaveFileDialog { Title = L.T("Copia le note in un altro posto"), Filter = Filter, InitialDirectory = Folder, FileName = Path.GetFileName(Current), OverwritePrompt = false };
+        var d = new SaveFileDialog { Title = L.T("Copia le note in un altro posto"), Filter = Filter, InitialDirectory = FolderOf(file), FileName = Path.GetFileName(file), OverwritePrompt = false };
         if (d.ShowDialog(owner) != true || !App.Current.SaveNow()) return false;
         if (File.Exists(d.FileName)) return AskToOpen(owner, d.FileName);
         try
         {
-            Images.CopyFolder(Current, d.FileName);
-            File.Copy(Current, d.FileName);
+            Images.CopyFolder(file, d.FileName);
+            File.Copy(file, d.FileName);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Ui.Say(e.Message, owner); return false; }
         return App.Current.OpenStore(d.FileName, false);
     }
 
+    /// <summary>Another name, in the same folder.</summary>
+    public static void Rename(Window owner, string file)
+    {
+        string old = Path.GetFileNameWithoutExtension(file);
+        if (Prompt.Ask(owner, L.T("Rinomina file"), old) is not { Length: > 0 } name) return;
+        if (name.EndsWith(".md", StringComparison.OrdinalIgnoreCase)) name = name[..^3].TrimEnd();
+        if (name == old || name == "") return;
+        if (name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0) { Ui.Say(L.T("Questo nome contiene segni che Windows non accetta."), owner); return; }
+        string to = Path.Combine(Path.GetDirectoryName(file)!, name + ".md");
+        if (File.Exists(to) && !to.Equals(file, StringComparison.OrdinalIgnoreCase)) { Ui.Say(L.T("“{0}” esiste già.", name + ".md"), owner); return; }
+        bool open = file == Current;
+        if (open && !App.Current.SaveNow()) return;
+        try { if (open) App.Store.Rename(to); else File.Move(file, to); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Ui.Say(e.Message, owner); return; }
+        App.Settings.Renamed(file, to);
+        App.Settings.Save();
+        App.Current.NotebookChanged();
+    }
+
     static bool AskToOpen(Window owner, string path) =>
         MessageBox.Show(owner, L.T("“{0}” esiste già. Lo apro così com'è, senza sovrascriverlo?", Path.GetFileName(path)), "PlainLeaf", MessageBoxButton.YesNo) == MessageBoxResult.Yes && Switch(path);
-
-    public static void ShowInFolder() => Show(Current);
 
     public static void Show(string file)
     {

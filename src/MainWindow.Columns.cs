@@ -159,6 +159,12 @@ public partial class MainWindow
             e.Handled = true;
             var menu = new ContextMenu { PlacementTarget = tab };
             menu.Section(RecentName(file));
+            bool there = File.Exists(file);
+            menu.Add(L.T("Rinomina"), "", () => Files.Rename(this, file), "\uE8AC").IsEnabled = there;
+            var copy = menu.Add(L.T("Copia altrove…"), "", () => Files.CopyTo(this, file), "\uE8C8");
+            (copy.IsEnabled, copy.ToolTip) = (there, L.T("Copia note e immagini in un altro posto e continua da lì"));
+            menu.Add(L.T("Mostra nella cartella"), "", () => Files.Show(file), "\uE838").IsEnabled = there;
+            menu.Items.Add(new Separator());
             menu.Add(L.T("Togli dall'elenco"), "", () => Forget(file), "\uE738").IsEnabled = file != App.Settings.File;
             menu.IsOpen = true;
         };

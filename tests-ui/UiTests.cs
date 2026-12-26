@@ -656,7 +656,7 @@ static class UiTests
             await Click(key); await Key(System.Windows.Input.Key.Y, ModifierKeys.Control | ModifierKeys.Shift);
             Check(App.Settings.QuickKey == "Ctrl+Shift+Y" && key.Text == "Ctrl+Shift+Y", "cambiare scorciatoia", key.Text);
             Check(All<TextBlock>(s).Any(t => t.Text == "PlainLeaf " + SettingsWindow.Version) && SettingsWindow.Version.Split('.').Length == 3, "versione in uso", SettingsWindow.Version);
-            var folder = All<ComboBox>(s).ElementAt(2);
+            var folder = All<ComboBox>(s).ElementAt(3);
             var names = App.Store.Book.Folders.Select(f => f.Name).Where(n => n != "").ToList();
             Check((string)folder.SelectedItem == names[0], "note rapide: senza scelta, la prima cartella", folder.SelectedItem + "");
             await Click(folder); await Key(System.Windows.Input.Key.Down); await Key(System.Windows.Input.Key.Enter);
@@ -990,7 +990,8 @@ static class UiTests
             await Key(System.Windows.Input.Key.O, Ctrl); await Idle(1500); await Type(file + "\n"); await Idle(1000);
             Check(App.Settings.File == file && Tree.Contains("Gabriele"), "Ctrl+O apre un file", App.Settings.File);
             var kept = App.Store.Book.NotesIn(Zone.Active).Last(); w.Open(kept); await Idle(200);
-            await Click(fb); await Click(Menu("Copia altrove…")); await Idle(1500); await Type(three + "\n"); await Idle(1000);
+            FrameworkElement Tab(string f) => ((StackPanel)w.FindName("FilesPanel")).Children.Cast<FrameworkElement>().First(t => (string)t.ToolTip == f);
+            await Click(Tab(file), right: true); Shot("menu-linguetta"); await Click(Menu("Copia altrove…")); await Idle(1500); await Type(three + "\n"); await Idle(1000);
             Check(title.Text == kept.Title, "nella copia resta aperta la stessa nota", title.Text);
             Check(App.Settings.File == three && File.ReadAllText(three) == File.ReadAllText(file), "copia altrove", App.Settings.File);
             Check(Directory.Exists(Path.Combine(Path.GetDirectoryName(three)!, "immagini")), "copia anche le immagini");
@@ -1096,6 +1097,23 @@ static class UiTests
             await Type("testo 9-4"); await Click(Item("C9")); Check(search.Text == "" && Listed.Length == 6, "un clic sulla cartella già scelta chiude la ricerca", search.Text);
             await Click(Item("C6"));
             app.SaveNow(); File.WriteAllText(big, File.ReadAllText(big) + "\n# Nuova\n\n## fuori\n\nx\n"); await Idle(1800); Check(Listed.Length == 5 && All<TextBlock>(tree).Any(t => t.Text == "Nuova"), "modifica da fuori: si resta dove si era", List());
+            // Another name for a file; the quick notes always in the same one.
+            async Task Rename(string f, string to) { await Click(Tab(f), right: true); await Click(Menu("Rinomina")); await Idle(300); await Type(to); await Key(System.Windows.Input.Key.Enter); await Idle(300); }
+            string kept = Order(), small = file, renamed = Path.Combine(Settings.Home, "grande due.md"), shown = title.Text;
+            App.Settings.QuickFile = big; App.Settings.QuickFolder = "C5";
+            await Rename(big, "grande due");
+            Check(File.Exists(renamed) && !File.Exists(big) && App.Settings.File == renamed && App.Settings.QuickFile == renamed && Order() == kept.Replace("grande", "grande due") && title.Text == shown && ((TextBlock)Named("FileName")).Text == "grande due", "rinominare il file aperto", Order() + " " + title.Text);
+            await Type("x"); app.SaveNow(); Check(!File.Exists(big) && App.Settings.Recent.Count(r => r == renamed) == 1, "dopo si salva col nome nuovo");
+            await Click(Tab(small)); await Idle(400); int here = App.Store.Book.Notes.Count();
+            app.ShowQuick(); await Idle(400); var q = Win<QuickWindow>(); Shot("rapida-file", q); Check(q.Title.EndsWith("grande due") && All<ComboBox>(q).First().Text == "C5", "la nota rapida dice in che file va", q.Title);
+            await Type("Rapida altrove"); await Key(System.Windows.Input.Key.Enter, Ctrl); await Idle(300);
+            Check(!q.IsVisible && Store.Peek(renamed).FindFolder("C5")!.Notes[0].Title == "Rapida altrove" && App.Store.Book.Notes.Count() == here && App.Settings.File == small, "e ci va, qualunque file sia aperto");
+            await Rename(renamed, "grande"); Check(File.Exists(big) && App.Settings.Recent.Contains(big) && App.Settings.QuickFile == big && App.Settings.File == small, "rinominare un file non aperto", Order());
+            App.Settings.QuickFile = Path.Combine(Settings.Home, "sparito.md"); app.ShowQuick(); await Idle(300); Check(All<TextBlock>(q).Any(t => t.Text.Contains("sparito")) && !q.Title.Contains("grande"), "file delle note rapide sparito: lo dice", q.Title); await Key(System.Windows.Input.Key.Escape);
+            await Click(All<Button>(w).First(b => (string?)b.ToolTip == L.T("Impostazioni"))); var set = Win<SettingsWindow>(); var into = All<ComboBox>(set).ElementAt(2);
+            into.SelectedIndex = App.Settings.Recent.IndexOf(big) + 1; await Idle(200); Check(App.Settings.QuickFile == big && All<ComboBox>(set).ElementAt(3).Items.Contains("C5"), "impostazioni: file e sue cartelle"); Shot("impostazioni-file", set);
+            into.SelectedIndex = 0; await Idle(100); Check(App.Settings.QuickFile == "" && !All<ComboBox>(set).ElementAt(3).Items.Contains("C5"), "impostazioni: quello aperto"); await Key(System.Windows.Input.Key.Escape);
+            await Click(Tab(big)); await Idle(400); await Click(Item("C6")); await Idle(200);
             // To another file.
             Notebook There() => Store.Peek(file); string bar() => ((TextBlock)Named("BarText")).Text;
             Button BarButton(string t) => All<Button>(Named("BarButtons")).First(b => (string)b.Content == t);

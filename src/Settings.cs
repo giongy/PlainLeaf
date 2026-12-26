@@ -19,6 +19,8 @@ public class Settings
     public string Language { get; set; } = "auto";
     public string QuickKey { get; set; } = "Ctrl+Alt+N";
     public string OpenKey { get; set; } = "Ctrl+Alt+M";
+    /// <summary>File of the quick notes, chosen in the settings; "" = the open one.</summary>
+    public string QuickFile { get; set; } = "";
     /// <summary>Folder proposed for quick notes, chosen in the settings; "" = the first one.</summary>
     public string QuickFolder { get; set; } = "";
     public string LastFolder { get; set; } = "";
@@ -91,6 +93,18 @@ public class Settings
             System.IO.File.Move(FilePath + ".tmp", FilePath, true);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+    }
+
+    /// <summary>A notes file has another name: everything that is remembered of it goes on under the new one.</summary>
+    public void Renamed(string from, string to)
+    {
+        bool Is(string f) => f.Equals(from, StringComparison.OrdinalIgnoreCase);
+        Recent = Recent.Select(f => Is(f) ? to : f).ToList();
+        Tabs = Tabs.Select(f => Is(f) ? to : f).ToList();
+        if (Is(File)) File = to;
+        if (Is(QuickFile)) QuickFile = to;
+        if (Closed.Remove(from.ToLowerInvariant(), out var closed)) Closed[to.ToLowerInvariant()] = closed;
+        if (Left.Remove(from.ToLowerInvariant(), out var left)) Left[to.ToLowerInvariant()] = left;
     }
 
     const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";

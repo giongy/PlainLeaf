@@ -1,3 +1,4 @@
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -62,7 +63,6 @@ public class SettingsWindow : Window
         LookGroup();
         KeysGroup();
         StartGroup();
-        FileGroup();
         _panel.Children.Add(new TextBlock { Text = "PlainLeaf " + Version, FontSize = 12, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 14, 0, 0) }.Ink("Dim"));
     }
 
@@ -97,9 +97,22 @@ public class SettingsWindow : Window
         Group(L.T("Scorciatoie e nota rapida"));
         KeyRow(L.T("Apri PlainLeaf"), () => Saved.OpenKey, v => Saved.OpenKey = v);
         KeyRow(L.T("Nota rapida"), () => Saved.QuickKey, v => Saved.QuickKey = v);
-        var folders = QuickWindow.Folders();
-        var folder = new ComboBox { ItemsSource = folders, SelectedItem = QuickWindow.DefaultFolder(folders), ToolTip = L.T("Proposta a ogni nota rapida; lì puoi sceglierne un'altra") };
-        folder.SelectionChanged += (_, _) => { Saved.QuickFolder = (string)folder.SelectedItem; Saved.Save(); };
+        var paths = Saved.Recent.Append(Saved.QuickFile).Where(f => f != "").Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        var file = new ComboBox { ItemsSource = paths.Select(MainWindow.RecentName).Prepend(L.T("Quello aperto")).ToList(), SelectedIndex = paths.FindIndex(f => f.Equals(Saved.QuickFile, StringComparison.OrdinalIgnoreCase)) + 1, ToolTip = L.T("Le note rapide vanno sempre qui, qualunque file sia aperto") };
+        var folder = new ComboBox { ToolTip = L.T("Proposta a ogni nota rapida; lì puoi sceglierne un'altra") };
+        bool filling = false;
+        void Fill()
+        {
+            filling = true;
+            var folders = QuickWindow.Folders(QuickWindow.Target);
+            folder.ItemsSource = folders;
+            folder.SelectedItem = QuickWindow.DefaultFolder(folders);
+            filling = false;
+        }
+        Fill();
+        file.SelectionChanged += (_, _) => { Saved.QuickFile = file.SelectedIndex > 0 ? paths[file.SelectedIndex - 1] : ""; Saved.QuickFolder = ""; Saved.Save(); Fill(); };
+        folder.SelectionChanged += (_, _) => { if (filling || folder.SelectedItem is not string chosen) return; Saved.QuickFolder = chosen; Saved.Save(); };
+        Row(L.T("File delle note rapide"), file);
         Row(L.T("Cartella delle note rapide"), folder);
     }
 
@@ -110,20 +123,6 @@ public class SettingsWindow : Window
         auto = Check(L.T("Avvia con Windows, nascosto vicino all'orologio"), Settings.AutoStart, on => auto.IsChecked = Ui.SetAutoStart(on, this));
         Check(L.T("Quando chiudo la finestra, resta attivo vicino all'orologio"), Saved.StayInTray, on => Saved.StayInTray = on)
             .ToolTip = L.T("Così le scorciatoie, come la nota rapida, funzionano sempre");
-    }
-
-    void FileGroup()
-    {
-        Group(L.T("File delle note"));
-        _group.Children.Add(new TextBox { Text = Saved.File, IsReadOnly = true, ToolTip = Saved.File, Margin = new Thickness(0, 5, 0, 5) }.Named(L.T("File delle note")));
-        var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 3, 0, 5) };
-        foreach (var (text, act) in new (string, Func<Window, bool>)[] { (L.T("Nuovo…"), Files.New), (L.T("Apri…"), Files.Open), (L.T("Copia altrove…"), Files.CopyTo) })
-        {
-            var b = new Button { Content = text, Margin = new Thickness(0, 0, 8, 0) };
-            b.Click += (_, _) => { if (act(this)) DialogResult = true; };
-            buttons.Children.Add(b);
-        }
-        _group.Children.Add(buttons);
     }
 
     /// <summary>A title, and below it a box for the rows that follow.</summary>
@@ -193,7 +192,7 @@ public class QuickWindow : Window
 {
     readonly NoteEditor _editor = new() { FontSize = 14, Margin = new Thickness(14, 12, 8, 8) };
     readonly ComboBox _folder = new() { IsEditable = true, MinWidth = 170, ToolTip = L.T("Cartella: scegline una o scrivi un nome nuovo") };
-    readonly TextBlock _hint = new() { Text = L.T("Ctrl+Invio salva  ·  Esc chiude"), FontSize = 12, VerticalAlignment = VerticalAlignment.Center };
+    readonly TextBlock _hint = new() { Text = L.T("Ctrl+Invio salva  ·  Esc chiude"), FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center };
 
     public QuickWindow()
     {
@@ -229,10 +228,18 @@ public class QuickWindow : Window
     bool _discarded;
     public void Discard() { _discarded = true; Close(); }
 
-    /// <summary>The folders to choose from; in an empty file, the one that would be created.</summary>
-    public static List<string> Folders()
+    string _file = ""; // where this note goes
+
+    /// <summary>The file of the quick notes: the one chosen in the settings; the open one if there is no choice or it is not there.</summary>
+    public static string Target => App.Settings.QuickFile is { Length: > 0 } f && !f.Equals(App.Settings.File, StringComparison.OrdinalIgnoreCase) && File.Exists(f) ? f : App.Settings.File;
+
+    /// <summary>The folders to choose from in a file; in an empty one, that which would be created.</summary>
+    public static List<string> Folders(string file)
     {
-        var names = App.Store.Book.In(Zone.Active).Select(f => f.Name).Where(n => n != "").Distinct().ToList();
+        Notebook book;
+        try { book = file == App.Settings.File ? App.Store.Book : Store.Peek(file); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { book = new(); }
+        var names = book.In(Zone.Active).Select(f => f.Name).Where(n => n != "").Distinct().ToList();
         return names.Count > 0 ? names : [L.T("Appunti")];
     }
 
@@ -242,11 +249,16 @@ public class QuickWindow : Window
 
     public void Open()
     {
-        var folders = Folders();
-        string text = IsVisible ? _folder.Text : DefaultFolder(folders);
+        string file = Target;
+        var folders = Folders(file);
+        string text = IsVisible && file == _file ? _folder.Text : DefaultFolder(folders);
+        _file = file;
         _folder.ItemsSource = folders;
         _folder.Text = text;
-        _hint.Text = L.T("Ctrl+Invio salva  ·  Esc chiude");
+        Title = L.T("Nota rapida") + (App.Settings.Recent.Count > 1 || file != App.Settings.File ? " – " + MainWindow.RecentName(file) : "");
+        bool lost = App.Settings.QuickFile != "" && !file.Equals(App.Settings.QuickFile, StringComparison.OrdinalIgnoreCase);
+        _hint.Text = lost ? L.T("Non trovo “{0}”: la nota va in “{1}”", Path.GetFileNameWithoutExtension(App.Settings.QuickFile), Path.GetFileNameWithoutExtension(file)) : L.T("Ctrl+Invio salva  ·  Esc chiude");
+        _hint.ToolTip = _hint.Text;
         Show();
         Activate();
         Native.SetForegroundWindow(new System.Windows.Interop.WindowInteropHelper(this).Handle);
@@ -270,15 +282,23 @@ public class QuickWindow : Window
     public void Commit()
     {
         if (string.IsNullOrWhiteSpace(_editor.Text)) { Hide(); return; }
-        if (!App.Store.Available) { _hint.Text = L.T("File delle note non trovato: non posso salvare"); return; }
         string name = Notebook.OneLine(_folder.Text);
         if (name == "") name = L.T("Appunti");
-        var book = App.Store.Book;
-        var folder = book.FindFolder(name) ?? book.Need(name);
-        folder.Notes.Insert(0, Make(_editor.Text));
-        App.Current.Touch();
-        App.Current.SaveNow();
-        App.Current.NotebookChanged();
+        if (_file != "" && _file != App.Settings.File)
+        {
+            try { Transfer.Send(App.Store.FilePath, _file, Path.Combine(Settings.Home, "backup"), [new(null, name, [Make(_editor.Text)])], Images.Resolve); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { _hint.ToolTip = _hint.Text = e.Message.ReplaceLineEndings(" "); return; } // the text stays here, to try again
+        }
+        else
+        {
+            if (!App.Store.Available) { _hint.Text = L.T("File delle note non trovato: non posso salvare"); return; }
+            var book = App.Store.Book;
+            var folder = book.FindFolder(name) ?? book.Need(name);
+            folder.Notes.Insert(0, Make(_editor.Text));
+            App.Current.Touch();
+            App.Current.SaveNow();
+            App.Current.NotebookChanged();
+        }
         _editor.SetText("");
         Hide();
     }

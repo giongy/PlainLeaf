@@ -109,8 +109,6 @@ public partial class MainWindow : Window
         menu.Add(L.T("Nuovo file…"), "", () => Files.New(this), "\uE710");
         menu.Add(L.T("Apri file…"), "Ctrl+O", () => Files.Open(this), "\uE8E5");
         menu.Section(L.T("File aperto"));
-        menu.Add(L.T("Copia altrove…"), "", () => Files.CopyTo(this), "\uE8C8").ToolTip = L.T("Copia note e immagini in un altro posto e continua da lì");
-        menu.Add(L.T("Mostra nella cartella"), "", Files.ShowInFolder, "\uE838");
         menu.Add(L.T("Esporta tutto in PDF…"), "", () => _ = Export.Ask(this, true), "\uEA90");
         menu.Add(L.T("Esporta tutto in HTML…"), "", () => _ = Export.Ask(this, false), "\uE774").ToolTip = L.T("Una sola pagina con tutte le note e le immagini, da aprire in qualsiasi browser");
         menu.Section(L.T("File recenti"));
@@ -125,7 +123,7 @@ public partial class MainWindow : Window
         return menu;
     }
 
-    static string RecentName(string f)
+    internal static string RecentName(string f)
     {
         bool same = App.Settings.Recent.Count(x => Path.GetFileName(x) == Path.GetFileName(f)) > 1; // same name: tell them apart by folder
         return Path.GetFileNameWithoutExtension(f) + (same ? "  (" + Path.GetFileName(Path.GetDirectoryName(f)) + ")" : "");
@@ -321,7 +319,7 @@ public partial class MainWindow : Window
     /// <summary>The folder of quick notes stays the chosen one when its name or its parent's changes.</summary>
     static void KeepQuickFolder(Action change)
     {
-        var quick = App.Settings.QuickFolder == "" ? null : Book.FindFolder(App.Settings.QuickFolder);
+        var quick = App.Settings.QuickFolder == "" || QuickWindow.Target != App.Settings.File ? null : Book.FindFolder(App.Settings.QuickFolder);
         change();
         if (quick == null || quick.Name == App.Settings.QuickFolder) return;
         App.Settings.QuickFolder = quick.Name;

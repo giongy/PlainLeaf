@@ -6,7 +6,7 @@ namespace PlainLeaf;
 /// <summary>Loads, saves and keeps in sync the single Markdown file.</summary>
 public sealed class Store(string path, string backupDir) : IDisposable
 {
-    public string FilePath { get; } = path;
+    public string FilePath { get; private set; } = path;
     public Notebook Book { get; } = new();
     public bool Available { get; private set; }
     public bool Dirty { get; private set; }
@@ -40,6 +40,13 @@ public sealed class Store(string path, string backupDir) : IDisposable
         FileSystemEventHandler h = (_, _) => DiskChanged?.Invoke();
         _watcher.Changed += h; _watcher.Created += h; _watcher.Renamed += (_, _) => DiskChanged?.Invoke();
         _watcher.EnableRaisingEvents = true;
+    }
+
+    /// <summary>Gives the file another name in its folder, and goes on from there.</summary>
+    public void Rename(string to)
+    {
+        File.Move(FilePath, to);
+        FilePath = to;
     }
 
     /// <summary>What is in a notes file, without opening it.</summary>

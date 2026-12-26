@@ -63,7 +63,7 @@ Il file è Markdown standard (CommonMark, più tabelle, caselle e barrato di Git
 | `[[` | link a un'altra nota, come il pulsante della barra o Ctrl+Shift+K; un clic lo apre |
 | Ctrl+R / Canc nell'elenco | rinomina / elimina |
 | trascinare una cartella | su un'altra: diventa sua sottocartella; sul bordo alto: si sposta prima di quella |
-| linguette a sinistra | un file ciascuna: un clic lo apre, trascinandole si cambia l'ordine, clic destro per toglierle. ☰ le allarga |
+| linguette a sinistra | un file ciascuna: un clic lo apre, trascinandole si cambia l'ordine. Clic destro: rinomina il file, lo copia altrove con le immagini, lo mostra nella cartella o lo toglie dall'elenco. ☰ le allarga |
 | trascinare una nota o una cartella su una linguetta | la sposta in quel file, nella cartella con lo stesso nome (creata se manca), con le sue immagini. Per scegliere la cartella: clic destro, **Sposta in → Altro file**. I collegamenti tra note valgono solo dentro lo stesso file |
 | ‹ sopra le cartelle | le riduce a una colonna stretta |
 | Tab, Invio in una tabella | cella a destra, cella sotto (Shift+Invio va a capo) |
@@ -74,7 +74,7 @@ Il file è Markdown standard (CommonMark, più tabelle, caselle e barrato di Git
 | Ctrl+clic su un link | lo apre, anche verso un'altra nota |
 | ? in basso a destra | guida rapida |
 
-La nota rapida propone la cartella scelta in **Impostazioni → Cartella delle note rapide**; si può cambiare per la singola nota.
+La nota rapida va nel file e nella cartella scelti in **Impostazioni → Scorciatoie e nota rapida**, qualunque file sia aperto; la cartella si può cambiare per la singola nota.
 
 Lingue: italiano, inglese, francese e spagnolo. L'app segue quella di Windows; si cambia in **Impostazioni → Lingua**.
 

@@ -58,7 +58,7 @@ public static class Files
     public static void Rename(Window owner, string file)
     {
         string old = Path.GetFileNameWithoutExtension(file);
-        if (Prompt.Ask(owner, L.T("Rinomina file"), old) is not { Length: > 0 } name) return;
+        if (Notice.Write(owner, L.T("Rinomina file"), old, L.T("Rinomina"), "\uE8AC") is not { Length: > 0 } name) return;
         if (name.EndsWith(".md", StringComparison.OrdinalIgnoreCase)) name = name[..^3].TrimEnd();
         if (name == old || name == "") return;
         if (name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0) { Ui.Say(L.T("Questo nome contiene segni che Windows non accetta."), owner); return; }

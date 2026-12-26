@@ -59,6 +59,7 @@ public static class L
         ["Le note rapide vanno sempre qui, qualunque file sia aperto"] = ["Quick notes always go here, whichever file is open", "Les notes rapides vont toujours ici, quel que soit le fichier ouvert", "Las notas rápidas van siempre aquí, sea cual sea el archivo abierto"],
         ["Non trovo “{0}”: la nota va in “{1}”"] = ["“{0}” not found: the note goes to “{1}”", "« {0} » introuvable : la note va dans « {1} »", "No encuentro «{0}»: la nota va a «{1}»"],
         ["Rinomina cartella"] = ["Rename folder", "Renommer le dossier", "Cambiar nombre de la carpeta"],
+        ["Crea"] = ["Create", "Créer", "Crear"],
         ["Rinomina"] = ["Rename", "Renommer", "Cambiar nombre"],
         ["Elimina"] = ["Delete", "Supprimer", "Eliminar"],
         ["Canc"] = ["Del", "Suppr", "Supr"],

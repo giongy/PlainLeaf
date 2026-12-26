@@ -314,7 +314,7 @@ public partial class MainWindow : Window
 
     void NewFolder(Folder? parent)
     {
-        if (!App.Store.Available || Prompt.Ask(this, parent == null ? L.T("Nuova cartella") : L.T("Nuova sottocartella"), "") is not { Length: > 0 } name) return;
+        if (!App.Store.Available || Notice.Write(this, parent == null ? L.T("Nuova cartella") : L.T("Nuova sottocartella"), "", L.T("Crea"), "\uE8F4") is not { Length: > 0 } name) return;
         ClearFilter();
         if (Book.Folders.Find(x => x.Name == (parent == null ? name : parent.Name + "/" + name)) is { } known) { Expand(known); RefreshTree(known); return; }
         var f = parent == null ? Book.Need(name) : new Folder { Name = name };
@@ -326,7 +326,7 @@ public partial class MainWindow : Window
     void Rename(object? target)
     {
         if (target is Note n) { Open(n); TitleBox.Focus(); TitleBox.SelectAll(); }
-        else if (target is Folder f && _view == View.All && Prompt.Ask(this, L.T("Rinomina cartella"), Book.ShortName(f)) is { Length: > 0 } name)
+        else if (target is Folder f && _view == View.All && Notice.Write(this, L.T("Rinomina cartella"), Book.ShortName(f), L.T("Rinomina"), "\uE8AC") is { Length: > 0 } name)
         {
             KeepQuickFolder(() => Book.RenameFolder(f, name));
             App.Current.Touch();

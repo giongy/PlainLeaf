@@ -6,10 +6,10 @@ using System.Windows.Shapes;
 
 namespace PlainLeaf;
 
-/// <summary>A message or a question, in the colours of the app instead of those of the box of Windows.</summary>
+/// <summary>A message, a question or a line to write, in the colours of the app instead of those of the box of Windows.</summary>
 public sealed class Notice : Window
 {
-    Notice(string title, string text, string glyph, string yes, string? no, bool danger)
+    Notice(string title, string text, string glyph, string yes, string? no, bool danger, TextBox? box)
     {
         Title = "PlainLeaf";
         (WindowStyle, AllowsTransparency, ResizeMode, Background) = (WindowStyle.None, true, ResizeMode.NoResize, Brushes.Transparent);
@@ -26,9 +26,11 @@ public sealed class Notice : Window
                 ok.Resources["AccentButtonForeground" + key] = Brushes.White;
             }
         }
-        ok.Click += (_, _) => DialogResult = true;
+        ok.Click += (_, _) => { if (box != null && box.Text.Trim() == "") box.Focus(); else DialogResult = true; }; // not switched off: it would be hardly seen
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 20, 0, 0), Children = { ok } };
         var cancel = new Button { Content = no, IsCancel = true, MinWidth = 96, Padding = new Thickness(16, 6, 16, 7) };
+        cancel.SetResourceReference(BackgroundProperty, "Hover"); // those of Windows are hardly seen on the card
+        cancel.SetResourceReference(BorderBrushProperty, "Edge");
         if (no != null) buttons.Children.Add(cancel); else ok.IsCancel = true; // Esc closes a message too
 
         var sign = new Grid { Width = 40, Height = 40, Margin = new Thickness(0, 0, 14, 0), VerticalAlignment = VerticalAlignment.Top };
@@ -41,7 +43,12 @@ public sealed class Notice : Window
 
         var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         if (title != "") words.Children.Add(new TextBlock { Text = title, FontSize = 17, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 5) }.Ink("Fg"));
-        words.Children.Add(new TextBlock { Text = text, FontSize = 14, TextWrapping = TextWrapping.Wrap }.Ink(title == "" ? "Fg" : "Dim"));
+        if (text != "") words.Children.Add(new TextBlock { Text = text, FontSize = 14, TextWrapping = TextWrapping.Wrap }.Ink(title == "" ? "Fg" : "Dim"));
+        if (box != null)
+        {
+            words.Children.Add(box.Named(title));
+            box.Margin = new Thickness(0, 6, 0, 0);
+        }
         DockPanel.SetDock(sign, Dock.Left);
         DockPanel.SetDock(buttons, Dock.Bottom);
         var card = new Border { CornerRadius = new CornerRadius(12), BorderThickness = new Thickness(1), Padding = new Thickness(22, 22, 22, 20), Child = new DockPanel { Children = { buttons, sign, words } } };
@@ -51,8 +58,13 @@ public sealed class Notice : Window
         var shade = new Border { CornerRadius = card.CornerRadius, Effect = new DropShadowEffect { BlurRadius = 28, ShadowDepth = 6, Direction = 270, Opacity = Theme.Dark ? .6 : .3 } };
         shade.SetResourceReference(Border.BackgroundProperty, "Popup");
         Content = new Grid { Margin = new Thickness(28), Children = { shade, card } };
-        this.Named(title == "" ? text : title + ". " + text); // read as soon as it opens
-        Loaded += (_, _) => { Activate(); (danger ? cancel : ok).Focus(); }; // Enter by mistake must not delete
+        this.Named(string.Join(". ", new[] { title, text }.Where(t => t != ""))); // read as soon as it opens
+        Loaded += (_, _) =>
+        {
+            Activate();
+            if (box != null) { box.Focus(); box.SelectAll(); }
+            else (danger ? cancel : ok).Focus(); // Enter by mistake must not delete
+        };
     }
 
     /// <summary>Asks before doing something. Yes: what the button does, not just "yes".</summary>
@@ -60,7 +72,14 @@ public sealed class Notice : Window
 
     public static void Say(Window? owner, string text) => Show(owner, "", text, "\uE946", "OK", null, false);
 
-    static bool Show(Window? owner, string title, string text, string glyph, string yes, string? no, bool danger)
+    /// <summary>Asks for one line of text. Null: never mind.</summary>
+    public static string? Write(Window owner, string title, string value, string yes, string glyph)
+    {
+        var box = new TextBox { Text = value };
+        return Show(owner, title, "", glyph, yes, L.Cancel, false, box) ? Notebook.OneLine(box.Text) : null;
+    }
+
+    static bool Show(Window? owner, string title, string text, string glyph, string yes, string? no, bool danger, TextBox? box = null)
     {
         owner ??= Application.Current.Windows.OfType<Window>().FirstOrDefault(w => w.IsActive && w.IsVisible);
         if (owner is not { IsVisible: true, WindowState: not WindowState.Minimized }) owner = null;
@@ -68,7 +87,7 @@ public sealed class Notice : Window
         var veil = new Rectangle { Fill = Brushes.Black, Opacity = Theme.Dark ? .45 : .25 }; // what is below waits
         try
         {
-            var n = new Notice(title, text, glyph, yes, no, danger) { Owner = owner, WindowStartupLocation = owner == null ? WindowStartupLocation.CenterScreen : WindowStartupLocation.CenterOwner };
+            var n = new Notice(title, text, glyph, yes, no, danger, box) { Owner = owner, WindowStartupLocation = owner == null ? WindowStartupLocation.CenterScreen : WindowStartupLocation.CenterOwner };
             if (owner == null) (n.Topmost, n.ShowInTaskbar) = (true, true); // it could stay behind other programs
             if (under != null)
             {
@@ -81,7 +100,7 @@ public sealed class Notice : Window
         }
         catch (InvalidOperationException) // an error in the middle of the drawing: no window can open, but the box of Windows can
         {
-            return MessageBox.Show(title == "" ? text : title + "\n\n" + text, "PlainLeaf", no == null ? MessageBoxButton.OK : MessageBoxButton.YesNo) is MessageBoxResult.Yes or MessageBoxResult.OK;
+            return box == null && MessageBox.Show(title == "" ? text : title + "\n\n" + text, "PlainLeaf", no == null ? MessageBoxButton.OK : MessageBoxButton.YesNo) is MessageBoxResult.Yes or MessageBoxResult.OK;
         }
         finally { under?.Children.Remove(veil); }
     }

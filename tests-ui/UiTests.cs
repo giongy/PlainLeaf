@@ -561,6 +561,7 @@ static class UiTests
             await Type("Compiti\ntesto compiti");
             Check(Tree.StartsWith("Scuola:Compiti,Gabriele") && w.CurrentNote!.Body == "testo compiti", "Ctrl+N, titolo, Invio, testo", Tree);
             await Key(System.Windows.Input.Key.N, ModifierKeys.Control | ModifierKeys.Shift);
+            await Type("\n"); Check(Application.Current.Windows.OfType<Notice>().Any(n => n.IsVisible), "senza nome il riquadro resta aperto");
             await Type("Lavoro\n");
             Check(Tree.EndsWith("|Lavoro:"), "nuova cartella", Tree);
             await Key(System.Windows.Input.Key.N, ModifierKeys.Control); await Type("Riunione");

@@ -5,39 +5,6 @@ using System.Windows.Input;
 
 namespace PlainLeaf;
 
-/// <summary>Asks for one line of text.</summary>
-public class Prompt : Window
-{
-    readonly TextBox _box = new();
-
-    Prompt(string title, string value)
-    {
-        Title = title;
-        Width = 360;
-        SizeToContent = SizeToContent.Height;
-        ResizeMode = ResizeMode.NoResize;
-        ShowInTaskbar = false;
-        WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        SetResourceReference(BackgroundProperty, "Bg");
-        _box.Text = value;
-        _box.Named(title);
-        var ok = new Button { Content = "OK", IsDefault = true, MinWidth = 80, Margin = new Thickness(0, 0, 8, 0) };
-        ok.Click += (_, _) => DialogResult = true;
-        Content = new StackPanel
-        {
-            Margin = new Thickness(18),
-            Children = { _box, new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 14, 0, 0), Children = { ok, new Button { Content = L.Cancel, IsCancel = true, MinWidth = 80 } } } }
-        };
-        Loaded += (_, _) => { _box.Focus(); _box.SelectAll(); };
-    }
-
-    public static string? Ask(Window owner, string title, string value)
-    {
-        var p = new Prompt(title, value) { Owner = owner };
-        return p.ShowDialog() == true ? Notebook.OneLine(p._box.Text) : null;
-    }
-}
-
 public class SettingsWindow : Window
 {
     readonly StackPanel _panel = new() { Margin = new Thickness(22, 16, 22, 16) };

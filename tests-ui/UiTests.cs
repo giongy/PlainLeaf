@@ -77,7 +77,7 @@ static class UiTests
     }
     static void ShowAll()
     {
-        ((StackPanel)w.FindName("ViewsTop")).Children[0].RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left) { RoutedEvent = UIElement.MouseLeftButtonUpEvent });
+        ((Grid)w.FindName("ViewsSwitch")).Children[0].RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left) { RoutedEvent = UIElement.MouseLeftButtonUpEvent });
         w.UpdateLayout();
     }
     static string Tree => string.Join("|", App.Store.Book.In(Zone.Active).Select(f => f.Name + ":" + string.Join(",", f.Notes.Select(n => n.Title))));
@@ -1048,8 +1048,8 @@ static class UiTests
             Check(Shown() == "beta" && Disk.Contains("## beta ★"), "preferiti, anche nel file", Disk);
             await Click(Row("Tutte le note")); await Drag(Item("alfa"), Row("Preferiti")); await Click(Row("Preferiti"));
             Check(Shown() == "alfa,beta", "trascinare sui preferiti", Shown());
-            bool Named(string name) => All<TextBlock>(Row(name)).Any(t => t.IsVisible && t.Text == name);
-            Check(Named("Preferiti") && Named("Tutte le note"), "i filtri mostrano il nome");
+            bool Named(string name, string? text = null) => All<TextBlock>(Row(name)).Any(t => t.IsVisible && t.Text == (text ?? name));
+            Check(Named("Preferiti") && Named("Tutte le note", "Tutte"), "i filtri mostrano il nome");
             Check(!All<Border>(w).Any(b => b.IsVisible && System.Windows.Automation.AutomationProperties.GetName(b) == "Senza cartella"), "senza note sciolte il filtro non si vede");
             await Click(Row("Tutte le note")); await Click(Item("gamma"), right: true); await Click(Menu("Sposta in")); await Idle(400); await Click(Menu("Senza cartella"));
             await Click(Row("Senza cartella")); Check(Shown() == "gamma" && Disk.StartsWith("## gamma"), "senza cartella", Disk);
@@ -1117,7 +1117,7 @@ static class UiTests
             await Click(Item("n6.4")); int active = App.Store.Book.NotesIn(Zone.Active).Count(); await Drag(Tab(file), (FrameworkElement)((StackPanel)Named("ViewsBottom")).Children[1]);
             Check(App.Store.Book.NotesIn(Zone.Active).Count() == active, "una linguetta lasciata sul cestino non elimina la nota aperta");
             await Drag(Tab(file), Item("C9")); Check(App.Store.Book.FindFolder("C9")!.Notes.Count == 6 && Listed.Length == 5, "né la sposta, se lasciata su una cartella", List());
-            await Click((FrameworkElement)((StackPanel)Named("ViewsTop")).Children[1]); await Click(Item("C7")); Check(List() == "n7.1,n7.3,n7.4,n7.5,n7.6", "dai preferiti a una cartella: tutte le sue note", List());
+            await Click((FrameworkElement)((Grid)Named("ViewsSwitch")).Children[1]); await Click(Item("C7")); Check(List() == "n7.1,n7.3,n7.4,n7.5,n7.6", "dai preferiti a una cartella: tutte le sue note", List());
             await Click(Item("C6")); await Key(System.Windows.Input.Key.F, Ctrl); await Type("testo 9-3"); await Click(Item("n9.3")); await Click(Named("SearchClear"));
             Check(((TreeViewItem)tree.SelectedItem).Tag == App.Store.Book.FindFolder("C9") && Listed.Length == 6, "chiusa la ricerca, è scelta la cartella della nota aperta", List());
             await Type("testo 9-4"); await Click(Item("C9")); Check(search.Text == "" && Listed.Length == 6, "un clic sulla cartella già scelta chiude la ricerca", search.Text);

@@ -90,6 +90,7 @@ public static class L
         ["Cartella “{0}” eliminata ({1} note)."] = ["Folder “{0}” deleted (notes: {1}).", "Dossier « {0} » supprimé (notes : {1}).", "Carpeta «{0}» eliminada (notas: {1})."],
 
         // ---- side bar
+        ["Tutte"] = ["All", "Toutes", "Todas"],
         ["Tutte le note"] = ["All notes", "Toutes les notes", "Todas las notas"],
         ["Preferiti"] = ["Favorites", "Favoris", "Favoritos"],
         ["Archivio"] = ["Archive", "Archives", "Archivo"],

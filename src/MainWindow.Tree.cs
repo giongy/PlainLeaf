@@ -25,22 +25,22 @@ public partial class MainWindow
 
     enum View { All, Favorites, Loose, Archive, Trash }
     View _view;
-    readonly Dictionary<View, (Border Row, TextBlock Name, TextBlock Count)> _views = [];
+    readonly Dictionary<View, (Border Row, TextBlock Icon, TextBlock Name, TextBlock Count)> _views = [];
 
     void MakeViews()
     {
-        void Make(View view, string glyph, string text, Panel to)
+        void Make(View view, string glyph, string text, Panel to, string? brief = null)
         {
             var icon = new TextBlock { Text = glyph, FontFamily = Ui.Icons, FontSize = 14, VerticalAlignment = VerticalAlignment.Center }.Ink("Accent");
-            var name = new TextBlock { Text = text, Margin = new Thickness(9, 0, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis }.Ink("Fg");
+            var name = new TextBlock { Text = brief ?? text, Margin = new Thickness(9, 0, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis }.Ink("Fg");
             var count = new TextBlock { FontSize = 12, Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center }.Ink("Dim");
             DockPanel.SetDock(count, Dock.Right);
             var row = new Border { Child = new DockPanel { Children = { icon, count, name } }, CornerRadius = Ui.Corner, Padding = new Thickness(10, 4, 10, 5), Cursor = Cursors.Hand, AllowDrop = true };
             row.Named(text);
-            row.MouseEnter += (_, _) => { if (_view != view || _folder != null) row.SetResourceReference(Border.BackgroundProperty, "Hover"); };
+            row.MouseEnter += (_, _) => { if (_view != view || _folder != null) row.SetResourceReference(Border.BackgroundProperty, row.Parent == ViewsSwitch && !Narrow ? "Sel" : "Hover"); };
             row.MouseLeave += (_, _) => PaintViews();
             row.MouseLeftButtonUp += (_, _) => Show(view);
-            row.DragOver += (_, e) => { e.Effects = CanDrop(view) ? DragDropEffects.Move : DragDropEffects.None; e.Handled = true; if (CanDrop(view)) row.SetResourceReference(Border.BackgroundProperty, "Hover"); };
+            row.DragOver += (_, e) => { e.Effects = CanDrop(view) ? DragDropEffects.Move : DragDropEffects.None; e.Handled = true; if (CanDrop(view)) row.SetResourceReference(Border.BackgroundProperty, "Sel"); };
             row.DragLeave += (_, _) => PaintViews();
             row.Drop += (_, e) => { e.Handled = true; if (CanDrop(view)) DropOn(view); PaintViews(); };
             if (view == View.Trash) row.MouseRightButtonUp += (_, e) =>
@@ -51,11 +51,11 @@ public partial class MainWindow
                 menu.IsOpen = true;
             };
             to.Children.Add(row);
-            _views[view] = (row, name, count);
+            _views[view] = (row, icon, name, count);
             row.ToolTip = text;
         }
-        Make(View.All, "\uE8A9", L.T("Tutte le note"), ViewsTop);
-        Make(View.Favorites, "\uE734", L.T("Preferiti"), ViewsTop);
+        Make(View.All, "\uE8A9", L.T("Tutte le note"), ViewsSwitch, L.T("Tutte"));
+        Make(View.Favorites, "\uE734", L.T("Preferiti"), ViewsSwitch);
         Make(View.Loose, "\uE7C3", L.T("Senza cartella"), ViewsTop);
         Make(View.Archive, "\uE7B8", L.T("Archivio"), ViewsBottom);
         Make(View.Trash, "\uE74D", L.T("Cestino"), ViewsBottom);
@@ -63,13 +63,22 @@ public partial class MainWindow
 
     void PaintViews()
     {
-        foreach (var (view, (row, name, count)) in _views)
+        foreach (var (view, (row, icon, name, count)) in _views)
         {
-            bool shown = view == _view && _folder == null;
-            if (shown) row.SetResourceReference(Border.BackgroundProperty, "Sel"); else row.Background = Brushes.Transparent;
+            bool shown = view == _view && _folder == null, half = !Narrow && row.Parent == ViewsSwitch;
+            if (shown) row.SetResourceReference(Border.BackgroundProperty, half ? "Bg" : "Sel"); else row.Background = Brushes.Transparent;
             name.Visibility = count.Visibility = Narrow ? Visibility.Collapsed : Visibility.Visible;
-            row.Padding = new Thickness(Narrow ? 12 : 10, 4, 10, 5);
+            icon.Visibility = half ? Visibility.Collapsed : Visibility.Visible;
+            row.Padding = half ? new Thickness(8, 3, 8, 4) : new Thickness(Narrow ? 12 : 10, 4, 10, 5);
+            if (row.Parent == ViewsSwitch) (name.Margin, name.FontWeight, count.Margin) = (default, shown ? FontWeights.SemiBold : FontWeights.Normal, new Thickness(5, 0, 0, 0));
         }
+        // The two halves of a switch; one above the other where there is only room for the icons.
+        var second = _views[View.Favorites].Row;
+        Grid.SetRow(second, Narrow ? 1 : 0);
+        Grid.SetColumn(second, Narrow ? 0 : 1);
+        ViewsSecond.Width = Narrow ? new GridLength(0) : new GridLength(1.25, GridUnitType.Star); // the longer name
+        (ViewsTrack.Margin, ViewsTrack.Padding) = Narrow ? (default, default) : (new Thickness(4, 0, 4, 2), new Thickness(2));
+        if (Narrow) ViewsTrack.Background = Brushes.Transparent; else ViewsTrack.SetResourceReference(Border.BackgroundProperty, "Hover");
         _views[View.Loose].Row.Visibility = _view == View.Loose || NotesOf(View.Loose).Any() ? Visibility.Visible : Visibility.Collapsed;
     }
 

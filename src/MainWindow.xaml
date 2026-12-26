@@ -78,13 +78,20 @@
     <Border Grid.Row="1" Grid.Column="1" Background="{DynamicResource Side}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,1,0">
       <DockPanel>
         <Grid DockPanel.Dock="Top" Margin="8,8,6,4" Height="32">
-          <TextBlock x:Name="FileName" FontWeight="SemiBold" FontSize="15" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="6,0,34,0" Foreground="{DynamicResource Fg}"/>
+          <TextBlock x:Name="FileName" FontWeight="SemiBold" FontSize="15" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="6,0,66,0" Foreground="{DynamicResource Fg}"/>
+          <Button x:Name="NewFolderButton" Style="{StaticResource Tool}" HorizontalAlignment="Right" Margin="0,0,32,0" Content="&#xE8F4;" ToolTip="{l:T 'Nuova cartella (Ctrl+Shift+N)'}" AutomationProperties.Name="{l:T 'Nuova cartella'}" Click="NewFolderClick"/>
           <Button x:Name="SectionsToggle" Style="{StaticResource Tool}" HorizontalAlignment="Right" FontSize="12" Click="SectionsToggleClick"/>
         </Grid>
-        <StackPanel x:Name="ViewsTop" DockPanel.Dock="Top" Margin="6,0,6,6"/>
+        <StackPanel x:Name="ViewsTop" DockPanel.Dock="Top" Margin="6,0,6,6">
+          <Border x:Name="ViewsTrack" CornerRadius="7" Margin="4,0,4,2">
+            <Grid x:Name="ViewsSwitch">
+              <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition x:Name="ViewsSecond"/></Grid.ColumnDefinitions>
+              <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+            </Grid>
+          </Border>
+        </StackPanel>
         <Border DockPanel.Dock="Top" Height="1" Margin="12,0,12,4" Background="{DynamicResource Line}"/>
         <StackPanel x:Name="SectionsFoot" DockPanel.Dock="Bottom" HorizontalAlignment="Left" Margin="8,2,0,8">
-          <Button Style="{StaticResource Tool}" Content="&#xE8F4;" ToolTip="{l:T 'Nuova cartella (Ctrl+Shift+N)'}" AutomationProperties.Name="{l:T 'Nuova cartella'}" Click="NewFolderClick"/>
         </StackPanel>
         <StackPanel x:Name="ViewsBottom" DockPanel.Dock="Bottom" Margin="6,4,6,0"/>
         <Border DockPanel.Dock="Bottom" Height="1" Margin="12,4,12,0" Background="{DynamicResource Line}"/>

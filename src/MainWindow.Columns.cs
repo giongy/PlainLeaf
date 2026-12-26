@@ -243,7 +243,7 @@ public partial class MainWindow
         SecCol.Width = new GridLength(narrow ? NarrowSections : App.Settings.SectionsWidth);
         SideCol.MinWidth = narrow ? SmallestNotes : BesideWide;
         SecSplitter.Visibility = narrow ? Visibility.Collapsed : Visibility.Visible;
-        FileName.Visibility = narrow ? Visibility.Collapsed : Visibility.Visible;
+        FileName.Visibility = NewFolderButton.Visibility = narrow ? Visibility.Collapsed : Visibility.Visible;
         SectionsToggle.Content = narrow ? "\uE76C" : "\uE76B";
         SectionsToggle.HorizontalAlignment = narrow ? HorizontalAlignment.Center : HorizontalAlignment.Right;
         SectionsToggle.ToolTip = narrow ? L.T("Allarga le cartelle") : L.T("Restringi le cartelle");
@@ -316,7 +316,7 @@ public partial class MainWindow
             Tree.Items.Add(item);
             if (!zone) foreach (var s in Book.Subfolders(f)) (narrow ? Tree.Items : item.Items).Add(Item(s, 1));
         }
-        foreach (var (view, (_, _, count)) in _views) count.Text = NotesOf(view).Count() is > 0 and var c ? c.ToString() : "";
+        foreach (var (view, (_, _, _, count)) in _views) count.Text = NotesOf(view).Count() is > 0 and var c ? c.ToString() : "";
         PaintViews();
         Tree.UpdateLayout(); // items selected before they are laid out are ignored
         Scroller(Tree)?.ScrollToVerticalOffset(offset);
@@ -433,7 +433,7 @@ public partial class MainWindow
         // The wide sections already show what is chosen: no need to say it twice.
         NotesHead.Visibility = Narrow || filtering ? Visibility.Visible : Visibility.Collapsed;
         bool section = !mixed;
-        NotesName.Text = filtering ? L.T("Risultati") : section ? FolderPath(_folder!) : _views[_view].Name.Text;
+        NotesName.Text = filtering ? L.T("Risultati") : section ? FolderPath(_folder!) : (string)_views[_view].Row.ToolTip;
         NotesCount.Text = rows.Count.ToString();
         if (section) (NotesHead.Background, NotesMark.Background) = (Tint.Soft(_colours.GetValueOrDefault(_folder!)), Tint.Solid(_colours.GetValueOrDefault(_folder!)));
         else { NotesHead.SetResourceReference(Border.BackgroundProperty, "Hover"); NotesMark.SetResourceReference(Border.BackgroundProperty, "Accent"); }
@@ -455,7 +455,7 @@ public partial class MainWindow
     {
         if (_loading || NoteList.SelectedItem is not NoteItem i || i.Note == _note) return;
         if (i.File == App.Settings.File) Open(i.Note);
-        else Dispatcher.BeginInvoke(() => { if (NoteList.SelectedItem == i) Visit(i); }); // it makes the list again: not from inside it
+        else Dispatcher.BeginInvoke(() => { if (ReferenceEquals(NoteList.SelectedItem, i)) Visit(i); }); // it makes the list again: not from inside it
     }
 
     /// <summary>What the keyboard acts on.</summary>

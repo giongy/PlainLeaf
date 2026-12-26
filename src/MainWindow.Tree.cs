@@ -143,7 +143,7 @@ public partial class MainWindow
     void EmptyTrash()
     {
         int count = Book.NotesIn(Zone.Trash).Count();
-        if (MessageBox.Show(this, L.T("Eliminare per sempre le note nel cestino ({0})?", count), "PlainLeaf", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+        if (!Notice.Ask(this, L.T("Svuotare il cestino?"), L.T("Note da eliminare per sempre: {0}. Non si potrà annullare.", count), L.T("Svuota il cestino"), "\uE74D", true)) return;
         HideBar(); // its "Annulla" could be about one of these notes
         bool open = _note != null && Book.NotesIn(Zone.Trash).Contains(_note);
         Book.Folders.RemoveAll(f => Notebook.ZoneOf(f.Name) == Zone.Trash);

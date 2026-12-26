@@ -120,7 +120,7 @@ public class App : Application
 
     public void Quit()
     {
-        if (!SaveNow() && MessageBox.Show(L.T("Non riesco a salvare le ultime modifiche. Uscire lo stesso?"), "PlainLeaf", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+        if (!SaveNow() && !Notice.Ask(null, L.T("Uscire senza salvare?"), L.T("Non riesco a salvare le ultime modifiche: uscendo si perdono."), L.T("Esci"), "\uE7BA", true)) return;
         RememberState();
         _native?.Dispose();
         Store.Dispose();

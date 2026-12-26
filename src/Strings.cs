@@ -102,7 +102,8 @@ public static class L
         ["Aggiungi ai preferiti"] = ["Add to favorites", "Ajouter aux favoris", "Añadir a favoritos"],
         ["Togli dai preferiti"] = ["Remove from favorites", "Retirer des favoris", "Quitar de favoritos"],
         ["Svuota il cestino"] = ["Empty the trash", "Vider la corbeille", "Vaciar la papelera"],
-        ["Eliminare per sempre le note nel cestino ({0})?"] = ["Delete the notes in the trash forever ({0})?", "Supprimer définitivement les notes de la corbeille ({0}) ?", "¿Eliminar para siempre las notas de la papelera ({0})?"],
+        ["Svuotare il cestino?"] = ["Empty the trash?", "Vider la corbeille ?", "¿Vaciar la papelera?"],
+        ["Note da eliminare per sempre: {0}. Non si potrà annullare."] = ["Notes to delete forever: {0}. This cannot be undone.", "Notes à supprimer définitivement : {0}. Cette action est irréversible.", "Notas que se eliminarán para siempre: {0}. No se podrá deshacer."],
 
         // ---- notes file
         ["Nuovo file…"] = ["New file…", "Nouveau fichier…", "Archivo nuevo…"],
@@ -132,7 +133,7 @@ public static class L
         ["Apri un file di note"] = ["Open a notes file", "Ouvrir un fichier de notes", "Abrir un archivo de notas"],
         ["Copia le note in un altro posto"] = ["Copy the notes to another place", "Copier les notes ailleurs", "Copiar las notas a otro lugar"],
         ["Non trovo più questo file:"] = ["This file can no longer be found:", "Ce fichier est introuvable :", "Ya no se encuentra este archivo:"],
-        ["“{0}” esiste già. Lo apro così com'è, senza sovrascriverlo?"] = ["“{0}” already exists. Open it as it is, without overwriting it?", "« {0} » existe déjà. L'ouvrir tel quel, sans l'écraser ?", "«{0}» ya existe. ¿Abrirlo tal como está, sin sobrescribirlo?"],
+        ["Lo apro così com'è, senza sovrascriverlo?"] = ["Open it as it is, without overwriting it?", "L'ouvrir tel quel, sans l'écraser ?", "¿Abrirlo tal como está, sin sobrescribirlo?"],
         ["Non trovo il file delle note: {0}. Se è su OneDrive, forse non è ancora sincronizzato."] = ["The notes file cannot be found: {0}. If it is on OneDrive, it may not be synced yet.", "Le fichier des notes est introuvable : {0}. S'il est sur OneDrive, il n'est peut-être pas encore synchronisé.", "No se encuentra el archivo de notas: {0}. Si está en OneDrive, quizá aún no se ha sincronizado."],
         ["Scegli file…"] = ["Choose file…", "Choisir un fichier…", "Elegir archivo…"],
         ["Crealo"] = ["Create it", "Le créer", "Crearlo"],
@@ -141,7 +142,8 @@ public static class L
         ["C'è un'altra copia delle note, forse creata da OneDrive: {0}. La unisco? Le note diverse vengono tenute entrambe e la copia va nel Cestino."] = ["There is another copy of the notes, perhaps made by OneDrive: {0}. Merge it? Where notes differ both are kept, and the copy goes to the Recycle Bin.", "Il existe une autre copie des notes, peut-être créée par OneDrive : {0}. La fusionner ? Si des notes diffèrent, les deux sont conservées, et la copie va dans la Corbeille.", "Hay otra copia de las notas, quizá creada por OneDrive: {0}. ¿Combinarla? Si hay notas distintas se guardan ambas, y la copia va a la Papelera."],
         ["Unisci"] = ["Merge", "Fusionner", "Combinar"],
         ["Non riesco a salvare, riprovo tra poco: {0}"] = ["Cannot save, trying again shortly: {0}", "Enregistrement impossible, nouvel essai dans un instant : {0}", "No se puede guardar, se volverá a intentar enseguida: {0}"],
-        ["Non riesco a salvare le ultime modifiche. Uscire lo stesso?"] = ["The latest changes cannot be saved. Exit anyway?", "Impossible d'enregistrer les dernières modifications. Quitter quand même ?", "No se pueden guardar los últimos cambios. ¿Salir de todos modos?"],
+        ["Uscire senza salvare?"] = ["Exit without saving?", "Quitter sans enregistrer ?", "¿Salir sin guardar?"],
+        ["Non riesco a salvare le ultime modifiche: uscendo si perdono."] = ["The latest changes cannot be saved: if you exit, they are lost.", "Impossible d'enregistrer les dernières modifications : elles seront perdues si vous quittez.", "No se pueden guardar los últimos cambios: si sales, se pierden."],
         ["Si è verificato un errore, ma le note sono state salvate."] = ["An error occurred, but the notes have been saved.", "Une erreur s'est produite, mais les notes ont été enregistrées.", "Se ha producido un error, pero las notas se han guardado."],
         ["Scorciatoia già usata da un altro programma: {0}. Puoi cambiarla nelle impostazioni."] = ["Shortcut already used by another program: {0}. You can change it in the settings.", "Raccourci déjà utilisé par un autre programme : {0}. Vous pouvez le changer dans les paramètres.", "Otro programa ya usa este atajo: {0}. Puedes cambiarlo en la configuración."],
 

@@ -23,10 +23,7 @@ static class Ui
         return spaced;
     }
 
-    public static void Say(string text, Window? owner = null)
-    {
-        if (owner != null) MessageBox.Show(owner, text, "PlainLeaf"); else MessageBox.Show(text, "PlainLeaf");
-    }
+    public static void Say(string text, Window? owner = null) => Notice.Say(owner, text);
 
     /// <summary>The colour of a text, by its name in the theme.</summary>
     public static TextBlock Ink(this TextBlock t, string key)

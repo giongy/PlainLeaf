@@ -1063,6 +1063,8 @@ static class UiTests
             await Drag(Item("Uno"), Row("Cestino")); Check(!Shown().Contains("alfa") && Disk.Contains("# Cestino/Uno\n\n## beta"), "trascinare una cartella nel cestino", Disk);
             await Click(Row("Cestino")); Shot("cestino"); Check(Shown() == "beta,alfa", "nel cestino", Shown());
             await Click(Item("alfa")); await Key(System.Windows.Input.Key.Delete); Check(!Disk.Contains("alfa"), "dal cestino: per sempre", Disk);
+            await Click(Row("Cestino"), right: true); var asking = Click(Menu("Svuota il cestino")); await Idle(700); var box = Application.Current.Windows.OfType<Notice>().FirstOrDefault(); Check(box is { IsVisible: true, IsActive: true } && Math.Abs(box.Left + box.ActualWidth / 2 - w.Left - w.ActualWidth / 2) < 20, "chiede conferma, al centro della finestra", box?.Left + ""); await Key(System.Windows.Input.Key.Enter, anyWindow: true); await asking; await Idle(300);
+            Check(Disk.Contains("Cestino") && !Application.Current.Windows.OfType<Notice>().Any(), "Invio per sbaglio non elimina", Disk);
             await Click(Row("Cestino"), right: true); var clearing = Click(Menu("Svuota il cestino")); await Idle(700); await Key(System.Windows.Input.Key.Left, anyWindow: true); await Key(System.Windows.Input.Key.Enter, anyWindow: true); await clearing; await Idle(300);
             Check(!Disk.Contains("Cestino"), "svuota il cestino", Disk);
             File.WriteAllText(file, kept); await Idle(1800); await Click(Row("Tutte le note"));

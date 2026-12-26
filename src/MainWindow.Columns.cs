@@ -440,19 +440,23 @@ public partial class MainWindow
         if (focused && NoteList.SelectedItem != null) { NoteList.UpdateLayout(); (NoteList.ItemContainerGenerator.ContainerFromItem(NoteList.SelectedItem) as ListBoxItem)?.Focus(); } // the arrows go on from here
         _loading = loading;
 
-        // The wide sections already show what is chosen: no need to say it twice.
-        NotesHead.Visibility = Narrow || filtering ? Visibility.Visible : Visibility.Collapsed;
+        NotesHead.Visibility = filtering ? Visibility.Visible : Visibility.Collapsed;
+        AlignNotes();
         bool section = !mixed;
-        NotesQuery.Visibility = NotesClose.Visibility = filtering ? Visibility.Visible : Visibility.Collapsed;
         NotesWords.Text = string.Join("  ", _tags.Order().Select(t => "#" + t).Prepend(Search.Text.Trim()).Where(t => t != ""));
         NotesQuery.ToolTip = NotesWords.Text;
-        NotesName.Text = filtering ? L.T("Risultati") : section ? FolderPath(_folder!) : (string)_views[_view].Row.ToolTip;
+        // Light beside the wide sections, which already show what is chosen; beside their initials it is the only full name.
+        NotesName.Text = filtering ? "" : section ? FolderPath(_folder!) : (string)_views[_view].Row.ToolTip;
+        NotesName.ToolTip = filtering ? null : NotesName.Text;
+        NotesName.Ink(Narrow ? "Fg" : "Dim").FontWeight = Narrow ? FontWeights.SemiBold : FontWeights.Normal;
         NotesCount.Text = rows.Count.ToString();
         if (section) NotesPane.Background = Tint.Wash(_colours.GetValueOrDefault(_folder!)); else NotesPane.SetResourceReference(Panel.BackgroundProperty, "Side");
-        if (section) (NotesHead.Background, NotesMark.Background, NotesName.Foreground, NotesCount.Foreground) = (Tint.Solid(_colours.GetValueOrDefault(_folder!)), Brushes.Transparent, Tint.On, Tint.On);
-        else if (filtering) { NotesHead.SetResourceReference(Border.BackgroundProperty, "Accent"); NotesMark.Background = Brushes.Transparent; NotesName.Ink("Bg"); NotesCount.Ink("Bg"); } // it cannot be taken for a list of notes
-        else { NotesHead.SetResourceReference(Border.BackgroundProperty, "Hover"); NotesMark.SetResourceReference(Border.BackgroundProperty, "Accent"); NotesName.Ink("Fg"); NotesCount.Ink("Dim"); }
     }
+
+    void SectionsHeadSized(object sender, SizeChangedEventArgs e) => AlignNotes();
+
+    /// <summary>The notes start level with the wide sections; the tags take the room above, and push them down only when they need more.</summary>
+    void AlignNotes() => NotesTop.MinHeight = Narrow || Filtering ? 0 : Math.Max(0, SectionsHead.ActualHeight - 44 - NotesTop.Margin.Bottom); // 44: the row with the name, as tall as the one of the sections
 
     NoteRow? RowOf(Note n)
     {

@@ -1148,7 +1148,7 @@ static class UiTests
             await Key(System.Windows.Input.Key.Down); Check(title.Text == "n3.1", "frecce tra le cartelle", title.Text);
             await Click(Arrow("C2")); Check(!App.Store.Book.FindFolder("C2")!.Expanded, "chiudere le sottocartelle");
             await Click(Named("SectionsToggle")); Shot("colonne-strette"); Check(((FrameworkElement)w.FindName("Tree")).ActualWidth < 50 && tree.Items.Count == 12, "cartelle strette, con le sottocartelle", tree.ActualWidth + "");
-            Check(Named("NotesHead").IsVisible && ((TextBlock)Named("NotesName")).Text == "C2", "con le iniziali, il nome della cartella è sopra le note", ((TextBlock)Named("NotesName")).Text);
+            Check(!Named("NotesHead").IsVisible && ((TextBlock)Named("NotesName")).Text == "C2", "con le iniziali, il nome della cartella è sopra le note", ((TextBlock)Named("NotesName")).Text);
             string Paint(object o) => ((SolidColorBrush)((Panel)o).Background).Color.ToString(); string c2 = Paint(Named("NotesPane"));
             await Click(Item("C7")); Check(title.Text == "n7.1", "clic su una casella", title.Text);
             Check(Paint(Named("NotesPane")) != c2, "la colonna delle note prende il colore della cartella");
@@ -1176,7 +1176,9 @@ static class UiTests
             await Key(System.Windows.Input.Key.F, Ctrl); await Type("zufolo"); await Idle(300); Check(((TextBlock)Named("NotesWords")).Text == "zufolo", "sopra i risultati c'è quello che si cerca");
             await Click(Named("NotesClose")); Check(search.Text == "" && !Named("NotesHead").IsVisible && List().StartsWith("n4.1,n4.2"), "la × dei risultati torna alle note della cartella", List());
             App.Settings.Recent.Remove(far); File.Delete(far); w.BookChanged(); await Click(Item("C6")); await Idle(200);
-            Check(!Named("NotesHead").IsVisible, "il nome della cartella non si ripete sopra le note"); Shot("senza-testata");
+            Check(((TextBlock)Named("NotesName")).Text == "C6", "sopra le note, il nome della cartella"); Shot("senza-testata");
+            { double Y(FrameworkElement e) => e.TranslatePoint(default, w).Y; var top = All<TreeViewItem>((TreeView)Named("Tree")).First(); var line = All<ListBoxItem>((ListBox)Named("NoteList")).First(); Check(Math.Abs(Y(top) - Y(line)) < 2, "la prima nota è all'altezza della prima cartella", $"{Y(top)}, {Y(line)}"); }
+            await Click(Named("NewNoteButton")); Check(Listed.Length == 7 && title.IsKeyboardFocused && App.Store.Book.FindFolder("C6")!.Notes.Count == 7, "il pulsante sopra le note ne crea una nella cartella", List()); App.Store.Book.FindFolder("C6")!.Notes.RemoveAt(0); app.Touch(); w.BookChanged(); await Click(Item("n6.1"));
             await Click(Item("n6.3")); await Key(System.Windows.Input.Key.Delete); Check(List() == "n6.1,n6.2,n6.4,n6.5,n6.6" && title.Text.StartsWith("n6"), "eliminare una nota lascia nella cartella", title.Text + " " + List());
             await Click(Item("n6.4")); int active = App.Store.Book.NotesIn(Zone.Active).Count(); await Drag(Tab(file), (FrameworkElement)((StackPanel)Named("ViewsBottom")).Children[1]);
             Check(App.Store.Book.NotesIn(Zone.Active).Count() == active, "una linguetta lasciata sul cestino non elimina la nota aperta");

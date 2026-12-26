@@ -84,7 +84,13 @@ static class UiTests
     static string Grid_ => string.Join("/", Text.Split('\n').Where(l => l.StartsWith('|')).Select(l => string.Join(",", l.Trim('|').Split('|').Select(c => c.Trim() is var s && s.Trim('-', ':') == "" && s != "" ? "---" : s))));
     static T Win<T>() where T : Window => app.Windows.OfType<T>().First(x => x.IsVisible);
     /// <summary>A command of the open menus; inside: of this submenu.</summary>
-    static MenuItem Menu(string header, string? inside = null) => PresentationSource.CurrentSources.OfType<System.Windows.Interop.HwndSource>()
+    static MenuItem Menu(string header, string? inside = null)
+    {
+        var found = FindMenu(header, inside);
+        if (found.FontFamily.Source?.Contains("Icons") == true) throw new Exception("voce scritta con le icone: " + header);
+        return found;
+    }
+    static MenuItem FindMenu(string header, string? inside) => PresentationSource.CurrentSources.OfType<System.Windows.Interop.HwndSource>()
         .Where(s => s.RootVisual != null).SelectMany(s => All<MenuItem>(s.RootVisual)).First(m => (string)m.Header == header && m.IsVisible && (inside == null || m.Parent is MenuItem p && (string)p.Header == inside));
 
     static async Task Fresh(string body)
@@ -985,7 +991,7 @@ static class UiTests
         {
             string two = Path.Combine(Settings.Home, "secondo.md"), three = Path.Combine(Settings.Home, "copia", "terzo.md"); Directory.CreateDirectory(Path.GetDirectoryName(three)!);
             var fb = (FrameworkElement)w.FindName("FileButton");
-            await Click(fb); await Click(Menu("Nuovo file…")); await Idle(1500); await Type(two + "\n"); await Idle(1000);
+            await Click(fb); Shot("menu-piu", (FrameworkElement)VisualTreeHelper.GetParent(Menu("Nuovo file…"))); await Click(Menu("Nuovo file…")); await Idle(1500); await Type(two + "\n"); await Idle(1000);
             Check(App.Settings.File == two && File.Exists(two), "nuovo file", App.Settings.File);
             await Key(System.Windows.Input.Key.O, Ctrl); await Idle(1500); await Type(file + "\n"); await Idle(1000);
             Check(App.Settings.File == file && Tree.Contains("Gabriele"), "Ctrl+O apre un file", App.Settings.File);

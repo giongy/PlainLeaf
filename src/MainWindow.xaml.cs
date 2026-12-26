@@ -104,7 +104,8 @@ public partial class MainWindow : Window
 
     ContextMenu NewFileMenu()
     {
-        var menu = new ContextMenu { PlacementTarget = FileButton, Placement = System.Windows.Controls.Primitives.PlacementMode.Top };
+        // Its own letters: a menu takes those of the button it opens from, here the ones of the icons.
+        var menu = new ContextMenu { PlacementTarget = FileButton, Placement = System.Windows.Controls.Primitives.PlacementMode.Top, FontFamily = FontFamily, FontSize = FontSize };
         menu.Section(L.T("File delle note"));
         menu.Add(L.T("Nuovo file…"), "", () => Files.New(this), "\uE710");
         menu.Add(L.T("Apri file…"), "Ctrl+O", () => Files.Open(this), "\uE8E5");

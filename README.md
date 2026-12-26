@@ -52,7 +52,7 @@ Il file è Markdown standard (CommonMark, più tabelle, caselle e barrato di Git
 | Ctrl+N / Ctrl+Shift+N | nuova nota / nuova cartella |
 | Ctrl+F | cerca in tutte le note |
 | clic su un'etichetta a sinistra | filtra le note; con più etichette scelte, quelle che ne hanno almeno una. Per averle tutte: cerca `#una #altra` |
-| Ctrl+O, o + in basso a sinistra | apre, crea o cambia file di note; **Togli dall'elenco** leva un file da quelli recenti, senza cancellarlo |
+| Ctrl+O, o + in basso a sinistra | apre o crea un file di note |
 | / su una riga vuota | menu dei blocchi (tabella, elenco, codice...) |
 | Ctrl+B, Ctrl+I, Ctrl+E, Ctrl+H | grassetto, corsivo, codice (un blocco, se selezioni più righe), evidenziatore (`==testo==`), nell'ultimo colore scelto |
 | Ctrl+K | link |
@@ -63,7 +63,7 @@ Il file è Markdown standard (CommonMark, più tabelle, caselle e barrato di Git
 | `[[` | link a un'altra nota, come il pulsante della barra o Ctrl+Shift+K; un clic lo apre |
 | Ctrl+R / Canc nell'elenco | rinomina / elimina |
 | trascinare una cartella | su un'altra: diventa sua sottocartella; sul bordo alto: si sposta prima di quella |
-| linguette a sinistra | un file ciascuna: un clic lo apre, trascinandole si cambia l'ordine. Clic destro: rinomina il file, lo copia altrove con le immagini, lo mostra nella cartella o lo toglie dall'elenco. ☰ le allarga |
+| linguette a sinistra | un file ciascuna: un clic lo apre, trascinandole si cambia l'ordine. Clic destro: rinomina il file, lo copia altrove con le immagini, lo mostra nella cartella o lo toglie dall'elenco, senza cancellarlo. ☰ le allarga. In una finestra molto stretta al loro posto c'è un pulsante in basso, con gli stessi comandi |
 | trascinare una nota o una cartella su una linguetta | la sposta in quel file, nella cartella con lo stesso nome (creata se manca), con le sue immagini. Per scegliere la cartella: clic destro, **Sposta in → Altro file**. I collegamenti tra note valgono solo dentro lo stesso file |
 | ‹ sopra le cartelle | le riduce a una colonna stretta |
 | Tab, Invio in una tabella | cella a destra, cella sotto (Shift+Invio va a capo) |
@@ -88,7 +88,7 @@ Si converte solo ciò che nell'originale è già titolo, elenco o tabella; nel t
 
 ## Esportare
 
-Dal pulsante + in basso a sinistra: **Esporta tutto in PDF** o **in HTML**. Un unico documento con indice, tutte le note e le immagini; le note archiviate sono in fondo, il cestino resta fuori. La pagina HTML non ha bisogno di altri file né di Internet. Il PDF lo crea Microsoft Edge, già presente in Windows, sul PC.
+Dal pulsante sotto il +, in basso a sinistra: **Esporta tutto in PDF** o **in HTML**. Un unico documento con indice, tutte le note e le immagini; le note archiviate sono in fondo, il cestino resta fuori. La pagina HTML non ha bisogno di altri file né di Internet. Il PDF lo crea Microsoft Edge, già presente in Windows, sul PC.
 
 ## Aspetto
 

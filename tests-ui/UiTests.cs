@@ -346,6 +346,8 @@ static class UiTests
             Check(w.ActualHeight >= 420, "altezza minima", $"{w.ActualHeight}");
             await Click(Cell(1, 0)); Shot("minima");
             Check(((UIElement)w.FindName("FileButton")).IsVisible && All<Button>(w).Any(b => b.IsVisible && (string?)b.ToolTip == L.T("Impostazioni")), "file e impostazioni restano a portata");
+            await Click((FrameworkElement)w.FindName("RecentButton")); await Idle(200); Shot("menu-recenti", (FrameworkElement)VisualTreeHelper.GetParent(Menu("Copia altrove…")));
+            Check(Menu("Rinomina").IsVisible && Menu(Path.GetFileNameWithoutExtension(file)).IsChecked, "senza linguette, i file sono in un pulsante"); await Key(System.Windows.Input.Key.Escape);
             (w.Width, w.Height) = (width, height); await Idle(200);
             Check(Math.Abs(side.ActualWidth - chosen) < 1, "la barra laterale riprende la sua larghezza", $"{side.ActualWidth}");
             side.Width = new GridLength(480); await Idle(200); Check(OneRow(), "allargandola, cede prima del testo", $"{side.ActualWidth}, barra {bar.ActualHeight}"); Shot("lato-largo");
@@ -965,7 +967,8 @@ static class UiTests
             Console.WriteLine($"      PDF: {clock.ElapsedMilliseconds} ms, {new FileInfo(pdf).Length} byte");
             Check(System.Text.Encoding.Latin1.GetString(File.ReadAllBytes(pdf)).StartsWith("%PDF-"), "PDF creato");
             Check(!Directory.Exists(Path.Combine(Settings.Home, "export")), "nessuna copia delle note lasciata in giro");
-            await Click((FrameworkElement)w.FindName("FileButton")); await Idle(200); Check(Menu("Esporta tutto in PDF…").IsVisible && Menu("Esporta tutto in HTML…").IsVisible, "voci nel menu del file"); await Key(System.Windows.Input.Key.Escape);
+            Check(!((UIElement)w.FindName("RecentButton")).IsVisible, "con le linguette il pulsante dei recenti non serve");
+            await Click((FrameworkElement)w.FindName("ExportButton")); await Idle(200); Shot("menu-esporta", (FrameworkElement)VisualTreeHelper.GetParent(Menu("Esporta tutto in PDF…"))); Check(Menu("Esporta tutto in PDF…").IsVisible && Menu("Esporta tutto in HTML…").IsVisible, "voci nel menu del file"); await Key(System.Windows.Input.Key.Escape);
         });
         await Group("modifiche da altri programmi", async () =>
         {
@@ -1001,8 +1004,8 @@ static class UiTests
             Check(title.Text == kept.Title, "nella copia resta aperta la stessa nota", title.Text);
             Check(App.Settings.File == three && File.ReadAllText(three) == File.ReadAllText(file), "copia altrove", App.Settings.File);
             Check(Directory.Exists(Path.Combine(Path.GetDirectoryName(three)!, "immagini")), "copia anche le immagini");
-            await Click(fb); Shot("menu-file"); await Click(Menu("Prove")); await Idle(400); Check(App.Settings.File == file, "file recente", App.Settings.File);
-            await Click(fb); await Click(Menu("Togli dall'elenco")); await Idle(400); Shot("menu-togli"); await Click(Menu("secondo", inside: "Togli dall'elenco"));
+            await Click(Tab(file)); await Idle(400); Check(App.Settings.File == file, "file recente", App.Settings.File);
+            await Click(Tab(two), right: true); await Click(Menu("Togli dall'elenco"));
             Check(!App.Settings.Recent.Contains(two) && App.Settings.Recent.Contains(file) && File.Exists(two) && !Settings.Load().Recent.Contains(two), "tolto dall'elenco, il file resta", string.Join(" ", App.Settings.Recent));
         });
         await Group("sottocartelle", async () =>

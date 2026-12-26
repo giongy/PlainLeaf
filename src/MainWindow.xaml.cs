@@ -97,21 +97,31 @@ public partial class MainWindow : Window
         BookChanged();
     }
 
-    void FileMenu(object sender, RoutedEventArgs e)
-    {
-        NewFileMenu().IsOpen = true;
-    }
+    /// <summary>A menu above one of the buttons at the bottom. With its own letters: it would take those of the button, which are icons.</summary>
+    ContextMenu MenuOf(object button) => new() { PlacementTarget = (UIElement)button, Placement = System.Windows.Controls.Primitives.PlacementMode.Top, FontFamily = FontFamily, FontSize = FontSize };
 
-    ContextMenu NewFileMenu()
+    void AddFileMenu(object sender, RoutedEventArgs e)
     {
-        // Its own letters: a menu takes those of the button it opens from, here the ones of the icons.
-        var menu = new ContextMenu { PlacementTarget = FileButton, Placement = System.Windows.Controls.Primitives.PlacementMode.Top, FontFamily = FontFamily, FontSize = FontSize };
-        menu.Section(L.T("File delle note"));
+        var menu = MenuOf(sender);
         menu.Add(L.T("Nuovo file…"), "", () => Files.New(this), "\uE710");
         menu.Add(L.T("Apri file…"), "Ctrl+O", () => Files.Open(this), "\uE8E5");
-        menu.Section(L.T("File aperto"));
+        menu.IsOpen = true;
+    }
+
+    void ExportMenu(object sender, RoutedEventArgs e)
+    {
+        var menu = MenuOf(sender);
         menu.Add(L.T("Esporta tutto in PDF…"), "", () => _ = Export.Ask(this, true), "\uEA90");
         menu.Add(L.T("Esporta tutto in HTML…"), "", () => _ = Export.Ask(this, false), "\uE774").ToolTip = L.T("Una sola pagina con tutte le note e le immagini, da aprire in qualsiasi browser");
+        menu.IsOpen = true;
+    }
+
+    /// <summary>What the tabs do, for when the window has no room for them.</summary>
+    void RecentMenu(object sender, RoutedEventArgs e)
+    {
+        var menu = MenuOf(sender);
+        menu.Section(L.T("File aperto"));
+        FileCommands(menu, App.Settings.File);
         menu.Section(L.T("File recenti"));
         foreach (var f in App.Settings.Recent.ToList())
         {
@@ -121,7 +131,7 @@ public partial class MainWindow : Window
             if (open) i.FontWeight = FontWeights.SemiBold;
         }
         if (App.Settings.Recent.Count > 1) menu.Items.Add(ForgetMenu());
-        return menu;
+        menu.IsOpen = true;
     }
 
     internal static string RecentName(string f)

@@ -90,6 +90,7 @@ public partial class MainWindow
         double width = FilesWidth;
         bool wide = width == WideFiles;
         FilesCol.Width = new GridLength(width);
+        RecentButton.Visibility = width == 0 ? Visibility.Visible : Visibility.Collapsed;
         var home = width == 0 ? SectionsFoot : FilesFoot;
         if (FileButtons.Parent != home) { ((Panel)FileButtons.Parent).Children.Remove(FileButtons); home.Children.Add(FileButtons); }
         FilesToggle.ToolTip = wide ? L.T("Restringi i file") : L.T("Allarga i file");
@@ -159,16 +160,21 @@ public partial class MainWindow
             e.Handled = true;
             var menu = new ContextMenu { PlacementTarget = tab };
             menu.Section(RecentName(file));
-            bool there = File.Exists(file);
-            menu.Add(L.T("Rinomina"), "", () => Files.Rename(this, file), "\uE8AC").IsEnabled = there;
-            var copy = menu.Add(L.T("Copia altrove…"), "", () => Files.CopyTo(this, file), "\uE8C8");
-            (copy.IsEnabled, copy.ToolTip) = (there, L.T("Copia note e immagini in un altro posto e continua da lì"));
-            menu.Add(L.T("Mostra nella cartella"), "", () => Files.Show(file), "\uE838").IsEnabled = there;
+            FileCommands(menu, file);
             menu.Items.Add(new Separator());
             menu.Add(L.T("Togli dall'elenco"), "", () => Forget(file), "\uE738").IsEnabled = file != App.Settings.File;
             menu.IsOpen = true;
         };
         return tab;
+    }
+
+    void FileCommands(ContextMenu menu, string file)
+    {
+        bool there = File.Exists(file);
+        menu.Add(L.T("Rinomina"), "", () => Files.Rename(this, file), "\uE8AC").IsEnabled = there;
+        var copy = menu.Add(L.T("Copia altrove…"), "", () => Files.CopyTo(this, file), "\uE8C8");
+        (copy.IsEnabled, copy.ToolTip) = (there, L.T("Copia note e immagini in un altro posto e continua da lì"));
+        menu.Add(L.T("Mostra nella cartella"), "", () => Files.Show(file), "\uE838").IsEnabled = there;
     }
 
     void Forget(string file)

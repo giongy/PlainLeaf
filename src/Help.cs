@@ -63,7 +63,7 @@ public class HelpPopup : Popup
         Row(L.T("#parola"), L.T("etichetta: la trovi a sinistra, un clic filtra le note; puoi sceglierne più di una"));
         Row("Ctrl+V", L.T("incolla: elenchi, tabelle e grassetto di altri programmi restano tali; con Shift, solo il testo"));
         Row(L.T("Linguette"), L.T("a sinistra, una per file: un clic lo apre, clic destro per rinominarlo o copiarlo; trascinaci una nota per spostarla lì"));
-        Row(L.T("Pulsante +"), L.T("in basso a sinistra: nuovo file, apri, esporta tutto in PDF o HTML"));
+        Row(L.T("Pulsante +"), L.T("in basso a sinistra: nuovo file, o apri; sotto, esporta tutto in PDF o HTML"));
         Row("Ctrl+Z", L.T("annulla l'ultima modifica"));
         Text(L.T("Da sapere"), 14, 14);
         Text(L.T("Le note si salvano da sole, in un file di testo che si apre anche con il Blocco note."), 13, 4, false);

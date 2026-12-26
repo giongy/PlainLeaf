@@ -33,7 +33,9 @@
         <Button x:Name="FilesToggle" Style="{StaticResource Tool}" DockPanel.Dock="Top" Content="&#xE700;" HorizontalAlignment="Left" Margin="3,12,0,8" Click="FilesToggleClick"/>
         <StackPanel x:Name="FilesFoot" DockPanel.Dock="Bottom" Margin="3,4,0,8" HorizontalAlignment="Left">
           <StackPanel x:Name="FileButtons">
-          <Button x:Name="FileButton" Style="{StaticResource Tool}" Content="&#xE710;" ToolTip="{l:T 'File delle note'}" AutomationProperties.Name="{l:T 'File delle note'}" Click="FileMenu"/>
+          <Button x:Name="RecentButton" Style="{StaticResource Tool}" Content="&#xE81C;" ToolTip="{l:T 'File recenti'}" AutomationProperties.Name="{l:T 'File recenti'}" Click="RecentMenu" Visibility="Collapsed"/>
+          <Button x:Name="FileButton" Style="{StaticResource Tool}" Content="&#xE710;" ToolTip="{l:T 'Nuovo file o apri'}" AutomationProperties.Name="{l:T 'Nuovo file o apri'}" Click="AddFileMenu"/>
+          <Button x:Name="ExportButton" Style="{StaticResource Tool}" Content="&#xE72D;" ToolTip="{l:T 'Esporta in PDF o HTML'}" AutomationProperties.Name="{l:T 'Esporta in PDF o HTML'}" Click="ExportMenu"/>
           <Button Style="{StaticResource Tool}" Content="&#xE713;" ToolTip="{l:T 'Impostazioni'}" AutomationProperties.Name="{l:T 'Impostazioni'}" Click="OpenSettings"/>
           </StackPanel>
         </StackPanel>

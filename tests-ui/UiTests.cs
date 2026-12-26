@@ -1106,6 +1106,12 @@ static class UiTests
             await Type("testo 9-4"); await Click(Item("C9")); Check(search.Text == "" && Listed.Length == 6, "un clic sulla cartella già scelta chiude la ricerca", search.Text);
             await Click(Item("C6"));
             app.SaveNow(); File.WriteAllText(big, File.ReadAllText(big) + "\n# Nuova\n\n## fuori\n\nx\n"); await Idle(1800); Check(Listed.Length == 5 && All<TextBlock>(tree).Any(t => t.Text == "Nuova"), "modifica da fuori: si resta dove si era", List());
+            // All the files in one document; one that is not there is said.
+            string out_ = Path.Combine(Settings.Home, "tutte.html"); App.Settings.Tabs.Add(Path.Combine(Settings.Home, "perso.md")); App.Settings.Recent.Add(App.Settings.Tabs[^1]);
+            await Click(Named("ExportButton")); Shot("menu-esporta-tutti", (FrameworkElement)VisualTreeHelper.GetParent(Menu("Esporta tutto in PDF…"))); await Click(Menu("Esporta tutti i file in HTML…")); await Idle(1500); await Type(out_ + "\n"); await Idle(1200);
+            string page = File.Exists(out_) ? File.ReadAllText(out_) : ""; Shot("esportati-tutti");
+            Check(page.Contains(">grande</h1>") && page.Contains(">" + Path.GetFileNameWithoutExtension(file) + "</h1>") && page.Contains("testo 9-3") && ((TextBlock)Named("BarText")).Text.Contains("perso"), "esportare tutti i file in uno", ((TextBlock)Named("BarText")).Text);
+            App.Settings.Recent.RemoveAt(App.Settings.Recent.Count - 1); w.HideBar(); w.BookChanged();
             // Another name for a file; the quick notes always in the same one.
             async Task Rename(string f, string to) { await Click(Tab(f), right: true); await Click(Menu("Rinomina")); await Idle(300); await Type(to); await Key(System.Windows.Input.Key.Enter); await Idle(300); }
             string kept = Order(), small = file, renamed = Path.Combine(Settings.Home, "grande due.md"), shown = title.Text;

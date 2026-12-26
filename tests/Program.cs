@@ -273,7 +273,7 @@ foreach (var bad in new[] { new string('<', 300000), string.Concat(Enumerable.Re
 string Web(string notes)
 {
     var to = new StringWriter();
-    HtmlPage.Write(to, Notebook.Parse(notes), "Mie <note>", l => l.EndsWith("a.png") ? "data:image/png;base64,AA==" : null);
+    HtmlPage.Write(to, "Mie <note>", [new("", Notebook.Parse(notes), l => l.EndsWith("a.png") ? "data:image/png;base64,AA==" : null)]);
     return to.ToString().ReplaceLineEndings("\n");
 }
 string WebNote(string body) { string p = Web("# F\n\n## n\n\n" + Notebook.ToFile(body) + "\n"); return p[(p.IndexOf("</h2>\n") + 6)..p.IndexOf("</article>")].TrimEnd(); }
@@ -298,6 +298,14 @@ Eq(true, all.Contains("<a href=\"#n2\">B</a></p>") && all.Contains("<article id=
 Eq(false, all.Contains("Buttata") || all.Contains("segreto") || all.Contains("Vuota"), "export, no trash, no empty folders");
 Eq(true, all.Contains("<title>Mie &lt;note&gt;</title>"), "export, title");
 Eq(false, Regex.IsMatch(all, "<script|<link|src=\"http|url\\(|@import"), "export, the page needs nothing else");
+
+// More files in one page.
+var pages = new StringWriter();
+HtmlPage.Write(pages, "Tutte", [new("Uno", Notebook.Parse("# F\n\n## A\n\n[B](#b) ![](immagini/x.png)\n\n### T\n"), _ => "data:1"), new("Vuoto", Notebook.Parse("# Cestino\n\n## z\n"), _ => null), new("Due & tre", Notebook.Parse("# F\n\n## B\n\n[B](#b) ![](immagini/x.png)\n\n###### Sei\n"), _ => "data:2")]);
+all = pages.ToString().ReplaceLineEndings("\n");
+Eq("h1 Uno,h2 F,h3 A,h4 T,h1 Due &amp; tre,h2 F,h3 B,h6 Sei", string.Join(",", Regex.Matches(all, "<(h\\d)[^>]*>(.*?)</h\\d>").Select(m => m.Groups[1].Value + " " + m.Groups[2].Value)), "export, a chapter for each file, none for an empty one");
+Eq("n1,n2", string.Join(",", Regex.Matches(all, "<article id=\"(.*?)\"").Select(m => m.Groups[1].Value)), "export, more files, every note its own address");
+Eq(true, all.Contains("<a href=\"#f2\">Due &amp; tre</a>") && all.Contains("<h1 id=\"f2\">") && all.Contains("<a href=\"#n2\">B</a> <img src=\"data:2\"") && !Regex.IsMatch(all[all.IndexOf("id=\"n1\"")..all.IndexOf("id=\"n2\"")], "#n2") && all.Contains("data:1"), "export, more files, links and pictures of its own file");
 
 // ---- store
 string dir = Directory.CreateTempSubdirectory("sn-test").FullName, file = Path.Combine(dir, "Note.md");

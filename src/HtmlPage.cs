@@ -9,6 +9,9 @@ namespace PlainLeaf;
 /// <summary>All the notes in one web page that needs nothing else: style and pictures are inside, there are no scripts.</summary>
 public sealed partial class HtmlPage
 {
+    /// <summary>A notes file. Picture: the address to use for a linked picture, usually its content as "data:"; null when it cannot be read.</summary>
+    public readonly record struct Source(string Name, Notebook Book, Func<string, string?> Picture);
+
     readonly TextWriter _out;
     readonly Notebook _book;
     readonly Func<string, string?> _picture;
@@ -18,10 +21,43 @@ public sealed partial class HtmlPage
     readonly Dictionary<string, Note?> _targets = []; // where the links go: a note is looked for once
     int _depth; // quotes inside quotes
 
-    /// <param name="picture">The address to use for a linked picture, usually its content as "data:"; null when it cannot be read.</param>
-    public static void Write(TextWriter to, Notebook book, string title, Func<string, string?> picture) => new HtmlPage(to, book, picture).Page(title);
+    readonly List<Folder> _folders;
+    readonly int _in; // 1 when there are more files: each is a chapter, and every heading goes one level down
 
-    HtmlPage(TextWriter to, Notebook book, Func<string, string?> picture) => (_out, _book, _picture) = (to, book, picture);
+    /// <summary>One file is the page itself; more than one are its chapters.</summary>
+    public static void Write(TextWriter to, string title, IReadOnlyList<Source> files)
+    {
+        int notes = 0;
+        var pages = new List<(string Name, HtmlPage Page)>();
+        foreach (var f in files)
+        {
+            var page = new HtmlPage(to, f, files.Count > 1 ? 1 : 0, notes);
+            notes += page._ids.Count;
+            if (files.Count == 1 || page._folders.Count > 0) pages.Add((f.Name, page));
+        }
+        bool more = files.Count > 1;
+        to.Write($"<!DOCTYPE html>\n<html lang=\"{L.Code}\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<meta name=\"generator\" content=\"PlainLeaf\">\n<title>{E(title)}</title>\n<style>\n{Css}{(more ? CssFiles : "")}</style>\n</head>\n<body>\n<nav>\n<p class=\"title\">{E(title)}</p>\n<p class=\"date\">{E(DateTime.Now.ToString("D", L.Culture))}</p>\n");
+        for (int i = 0; i < pages.Count; i++)
+        {
+            if (more) to.Write($"<p class=\"file\"><a href=\"#f{i + 1}\">{E(pages[i].Name)}</a></p>\n");
+            pages[i].Page.Index();
+        }
+        to.Write(more ? "</nav>\n<main class=\"files\">\n" : "</nav>\n<main>\n");
+        for (int i = 0; i < pages.Count; i++)
+        {
+            if (more) to.Write($"<h1 id=\"f{i + 1}\">{E(pages[i].Name)}</h1>\n");
+            pages[i].Page.Notes();
+        }
+        to.Write("</main>\n</body>\n</html>\n");
+    }
+
+    HtmlPage(TextWriter to, Source file, int inside, int before)
+    {
+        (_out, _book, _picture, _in) = (to, file.Book, file.Picture, inside);
+        // The trash stays out; the archive comes last.
+        _folders = _book.In(Zone.Active).Concat(_book.In(Zone.Archive)).Where(f => f.Notes.Count > 0).ToList();
+        foreach (var n in _folders.SelectMany(f => f.Notes)) _ids[n] = "n" + (before + _ids.Count + 1);
+    }
 
     static string E(string s) => WebUtility.HtmlEncode(s);
     static string NameOf(Note n) => n.Title == "" ? L.T("Senza titolo") : n.Title;
@@ -34,26 +70,24 @@ public sealed partial class HtmlPage
         return archived ? L.T("Archivio") + " › " + name : name;
     }
 
-    void Page(string title)
+    void Index()
     {
-        // The trash stays out; the archive comes last.
-        var folders = _book.In(Zone.Active).Concat(_book.In(Zone.Archive)).Where(f => f.Notes.Count > 0).ToList();
-        foreach (var n in folders.SelectMany(f => f.Notes)) _ids[n] = "n" + (_ids.Count + 1);
-
-        _out.Write($"<!DOCTYPE html>\n<html lang=\"{L.Code}\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<meta name=\"generator\" content=\"PlainLeaf\">\n<title>{E(title)}</title>\n<style>\n{Css}</style>\n</head>\n<body>\n<nav>\n<p class=\"title\">{E(title)}</p>\n<p class=\"date\">{E(DateTime.Now.ToString("D", L.Culture))}</p>\n");
-        foreach (var f in folders)
+        foreach (var f in _folders)
         {
             _out.Write($"<p class=\"folder\">{E(NameOf(f))}</p>\n<ul>\n");
             foreach (var n in f.Notes) _out.Write($"<li><a href=\"#{_ids[n]}\">{E(NameOf(n))}</a></li>\n");
             _out.Write("</ul>\n");
         }
-        _out.Write("</nav>\n<main>\n");
-        foreach (var f in folders)
+    }
+
+    void Notes()
+    {
+        foreach (var f in _folders)
         {
-            _out.Write($"<section>\n<h1>{E(NameOf(f))}</h1>\n");
+            _out.Write($"<section>\n<h{1 + _in}>{E(NameOf(f))}</h{1 + _in}>\n");
             foreach (var n in f.Notes)
             {
-                _out.Write($"<article id=\"{_ids[n]}\">\n<h2>{E(NameOf(n))}{(n.Favorite ? " <span class=\"star\">★</span>" : "")}</h2>\n");
+                _out.Write($"<article id=\"{_ids[n]}\">\n<h{2 + _in}>{E(NameOf(n))}{(n.Favorite ? " <span class=\"star\">★</span>" : "")}</h{2 + _in}>\n");
                 _note = _ids[n];
                 Headings(n.Body);
                 Body(n.Body);
@@ -61,7 +95,6 @@ public sealed partial class HtmlPage
             }
             _out.Write("</section>\n");
         }
-        _out.Write("</main>\n</body>\n</html>\n");
     }
 
     // ---------- blocks ----------
@@ -110,7 +143,7 @@ public sealed partial class HtmlPage
             else if (Markdown.HeadRx().Match(s) is { Success: true } h)
             {
                 EndParagraph();
-                int level = Math.Min(h.Groups[1].Length + 2, 6);
+                int level = Math.Min(h.Groups[1].Length + 2 + _in, 6);
                 string slug = Slug(s[h.Length..]);
                 if (h.Length < s.Length) _out.Write($"<h{level}{(slug != "" && _written.Add(slug) ? $" id=\"{_note}-{E(slug)}\"" : "")}>{Inline(s[h.Length..])}</h{level}>\n");
             }
@@ -262,6 +295,23 @@ public sealed partial class HtmlPage
         string width = m.Groups["w"].Success ? " style=\"width:" + Math.Max(int.Parse(m.Groups["w"].Value, CultureInfo.InvariantCulture), 20) + "px\"" : "";
         return $"<img src=\"{E(source)}\" alt=\"{E(m.Groups["alt"].Value)}\"{width}>";
     }
+
+    /// <summary>With more files: the look of every heading goes one level down with it.</summary>
+    const string CssFiles = """
+        nav .file { font-size: 18px; font-weight: 600; margin: 24px 0 0; break-after: avoid; }
+        nav .file a { color: var(--accent); }
+        .files h1 { color: var(--fg); font-size: 34px; margin: 64px 0 0; border: 0; }
+        .files h2 { color: var(--accent); font-size: 17px; margin: 28px 0 0; border-bottom: 1px solid var(--line); }
+        .files h3 { font-size: 28px; margin: 28px 0 8px; }
+        .files h4 { font-size: 23px; margin: 22px 0 6px; }
+        .files h5 { font-size: 19px; margin: 18px 0 6px; }
+        @media print {
+          .files h1 { font-size: 25pt; margin-top: 0; }
+          .files h1:not(:first-child) { break-before: page; }
+          .files h2 { font-size: 13pt; } .files h3 { font-size: 19pt; } .files h4 { font-size: 15pt; } .files h5 { font-size: 13pt; }
+        }
+
+        """;
 
     const string Css = """
         :root { color-scheme: light dark; --bg: #fefdfc; --side: #f4efea; --fg: #26211c; --dim: #665f58; --accent: #b64e00; --line: #d3cfc8; --code: #f4efea; --mark: #fff08a; --green: #c9efb4; --blue: #bfe3ff; --pink: #ffc9d6; --violet: #e2d0ff; --link: #005fb8; --str: #4f7a28; --kw: #8a4b9e; --num: #b3541e; }

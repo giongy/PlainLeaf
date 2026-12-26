@@ -113,6 +113,13 @@ public partial class MainWindow : Window
         var menu = MenuOf(sender);
         menu.Add(L.T("Esporta tutto in PDF…"), "", () => _ = Export.Ask(this, true), "\uEA90");
         menu.Add(L.T("Esporta tutto in HTML…"), "", () => _ = Export.Ask(this, false), "\uE774").ToolTip = L.T("Una sola pagina con tutte le note e le immagini, da aprire in qualsiasi browser");
+        if (App.Settings.Tabs.Count > 1)
+        {
+            menu.Items.Add(new Separator());
+            string tip = L.T("Un solo documento, con un capitolo per ogni linguetta");
+            menu.Add(L.T("Esporta tutti i file in PDF…"), "", () => _ = Export.Ask(this, true, true), "\uEA90").ToolTip = tip;
+            menu.Add(L.T("Esporta tutti i file in HTML…"), "", () => _ = Export.Ask(this, false, true), "\uE774").ToolTip = tip;
+        }
         menu.IsOpen = true;
     }
 

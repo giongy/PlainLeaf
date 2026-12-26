@@ -11,36 +11,64 @@ public static class Export
 {
     static bool _busy;
 
-    public static async Task Ask(MainWindow owner, bool pdf)
+    /// <summary>all: every file of the tabs, in their order, in one document.</summary>
+    public static async Task Ask(MainWindow owner, bool pdf, bool all = false)
     {
-        if (_busy || !App.Store.Available) return;
-        string name = Path.GetFileNameWithoutExtension(App.Store.FilePath), root = Path.GetDirectoryName(App.Store.FilePath)!;
+        if (_busy || !all && !App.Store.Available) return;
+        string open = App.Store.FilePath, root = Path.GetDirectoryName(open)!, name = all ? L.T("Tutte le note") : Path.GetFileNameWithoutExtension(open);
         var d = new SaveFileDialog
         {
-            Title = (pdf ? L.T("Esporta tutto in PDF…") : L.T("Esporta tutto in HTML…")).TrimEnd('…'), Filter = pdf ? "PDF (*.pdf)|*.pdf" : "HTML (*.html)|*.html",
+            Title = (all ? pdf ? L.T("Esporta tutti i file in PDF…") : L.T("Esporta tutti i file in HTML…") : pdf ? L.T("Esporta tutto in PDF…") : L.T("Esporta tutto in HTML…")).TrimEnd('…'), Filter = pdf ? "PDF (*.pdf)|*.pdf" : "HTML (*.html)|*.html",
             InitialDirectory = root, FileName = name + (pdf ? ".pdf" : ".html")
         };
         if (d.ShowDialog(owner) != true) return;
-        // A copy: writing goes on meanwhile.
-        var book = Notebook.Parse(App.Store.Book.Serialize());
+        // A copy: writing goes on meanwhile. The other files are read as they are on disk.
+        var book = App.Store.Available ? Notebook.Parse(App.Store.Book.Serialize()) : null;
+        var files = (all ? App.Settings.Tabs.ToList() : [open]).Select(f => (Path: f, Name: MainWindow.RecentName(f))).ToList();
         _busy = true;
         owner.ShowBar(L.T("Esporto le note…"));
         try
         {
-            await Task.Run(() => { if (pdf) Pdf(book, name, root, d.FileName); else Html(book, name, root, d.FileName); });
-            owner.ShowBar(L.T("Esportato: {0}", Path.GetFileName(d.FileName)), (L.T("Apri"), () => { if (!Ui.Launch(d.FileName)) Files.Show(d.FileName); }), (L.T("Mostra nella cartella"), () => Files.Show(d.FileName)));
+            var lost = await Task.Run(() =>
+            {
+                var sources = Read(files, open, book, out var missing);
+                if (pdf) Pdf(sources, name, d.FileName); else Html(sources, name, d.FileName);
+                return missing;
+            });
+            string done = L.T("Esportato: {0}", Path.GetFileName(d.FileName));
+            if (lost.Count > 0) done += " " + L.T("Mancano questi file, che non riesco a leggere: {0}.", string.Join(", ", lost));
+            owner.ShowBar(done, (L.T("Apri"), () => { if (!Ui.Launch(d.FileName)) Files.Show(d.FileName); }), (L.T("Mostra nella cartella"), () => Files.Show(d.FileName)));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception) { owner.ShowBar(L.T("Esportazione non riuscita: {0}", e.Message)); }
         finally { _busy = false; }
     }
 
-    public static void Html(Notebook book, string title, string root, string to)
+    /// <summary>The files as they are now. One that cannot be read does not stop the others: it is among the missing.</summary>
+    static List<HtmlPage.Source> Read(List<(string Path, string Name)> files, string open, Notebook? book, out List<string> missing)
+    {
+        var sources = new List<HtmlPage.Source>();
+        missing = [];
+        foreach (var (path, name) in files)
+            try
+            {
+                string root = Path.GetDirectoryName(path)!;
+                sources.Add(new(name, path == open && book != null ? book : Store.Peek(path), link => Picture(link, root)));
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { missing.Add(name); }
+        if (sources.Count == 0) throw new IOException(L.T("Non trovo più questo file:") + " " + string.Join(", ", missing));
+        return sources;
+    }
+
+    public static void Html(Notebook book, string title, string root, string to) => Html([new(title, book, link => Picture(link, root))], title, to);
+    public static void Pdf(Notebook book, string title, string root, string to) => Pdf([new(title, book, link => Picture(link, root))], title, to);
+
+    static void Html(List<HtmlPage.Source> files, string title, string to)
     {
         // Through a second file: an export that fails must not ruin the one before.
         string part = to + ".tmp";
         try
         {
-            using (var w = new StreamWriter(part, false, new UTF8Encoding(false))) HtmlPage.Write(w, book, title, link => Picture(link, root));
+            using (var w = new StreamWriter(part, false, new UTF8Encoding(false))) HtmlPage.Write(w, title, files);
             File.Move(part, to, true);
         }
         catch { File.Delete(part); throw; }
@@ -71,7 +99,7 @@ public static class Export
         .Append(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), @"Microsoft\Edge\Application\msedge.exe"))
         .Select(p => p?.Trim('"')).FirstOrDefault(File.Exists);
 
-    public static void Pdf(Notebook book, string title, string root, string to)
+    static void Pdf(List<HtmlPage.Source> files, string title, string to)
     {
         string browser = Browser ?? throw new IOException(L.T("per il PDF serve Microsoft Edge. Esporta in HTML e stampa la pagina in PDF."));
         // In the data folder of the app and not in the temporary one: the Store version sees another in its place.
@@ -81,7 +109,7 @@ public static class Export
         try
         {
             string page = Path.Combine(work, "page.html"), pdf = Path.Combine(work, "page.pdf");
-            Html(book, title, root, page);
+            Html(files, title, page);
             var start = new ProcessStartInfo(browser) { UseShellExecute = false, CreateNoWindow = true };
             foreach (var a in new[] { "--headless", "--disable-gpu", "--no-first-run", "--disable-extensions", "--disable-sync", "--disable-background-networking", "--user-data-dir=" + Path.Combine(work, "profile"),
                 "--no-pdf-header-footer", "--generate-pdf-document-outline", "--print-to-pdf=" + pdf, new Uri(page).AbsoluteUri }) start.ArgumentList.Add(a);

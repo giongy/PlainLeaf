@@ -88,7 +88,7 @@ Si converte solo ciò che nell'originale è già titolo, elenco o tabella; nel t
 
 ## Esportare
 
-Dal pulsante sotto il +, in basso a sinistra: **Esporta tutto in PDF** o **in HTML**. Un unico documento con indice, tutte le note e le immagini; le note archiviate sono in fondo, il cestino resta fuori. La pagina HTML non ha bisogno di altri file né di Internet. Il PDF lo crea Microsoft Edge, già presente in Windows, sul PC.
+Dal pulsante sotto il +, in basso a sinistra: **Esporta tutto in PDF** o **in HTML**. Con più linguette c'è anche **Esporta tutti i file**: un capitolo per ciascuna, nello stesso ordine. Un unico documento con indice, tutte le note e le immagini; le note archiviate sono in fondo, il cestino resta fuori. La pagina HTML non ha bisogno di altri file né di Internet. Il PDF lo crea Microsoft Edge, già presente in Windows, sul PC.
 
 ## Aspetto
 

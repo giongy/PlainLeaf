@@ -93,7 +93,7 @@ public partial class MainWindow : Window
         _note = null; // before anything looks for it in the new file
         // Never opened: the same note as before, if there is one, as in a copy of the file.
         if (App.Settings.Left.GetValueOrDefault(App.Store.FilePath.ToLowerInvariant()) is [var folder, var title]) (App.Settings.LastFolder, App.Settings.LastNote) = (folder, title);
-        ClearFilter();
+        if (!_visiting) ClearFilter();
         BookChanged();
     }
 
@@ -417,6 +417,12 @@ public partial class MainWindow : Window
         var item = Box(e.OriginalSource);
         var tag = TagAt(e.OriginalSource);
         var menu = new ContextMenu();
+        if (item is ListBoxItem { DataContext: NoteItem found } && found.File != App.Settings.File)
+        {
+            e.Handled = true;
+            if (Visit(found) is not { } there) return;
+            (item, tag) = (null, there); // the list has been made again
+        }
         if (item is TreeViewItem t) t.IsSelected = true; else if (item is ListBoxItem l) l.IsSelected = true;
         item?.Focus();
         switch (tag)

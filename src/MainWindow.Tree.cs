@@ -150,7 +150,7 @@ public partial class MainWindow
     }
 
     /// <summary>"Casa › Bollette".</summary>
-    static string FolderPath(Folder f) => Book.Parent(f) is { } p ? p.Name + " › " + Book.ShortName(f) : OrElse(f.Name, L.T("Senza cartella"));
+    static string FolderPath(Folder f, Notebook? book = null) => (book ??= Book).Parent(f) is { } p ? p.Name + " › " + book.ShortName(f) : OrElse(f.Name, L.T("Senza cartella"));
 
     static void Expand(Folder f)
     {
@@ -186,6 +186,7 @@ public partial class MainWindow
     void RefreshTags()
     {
         var tags = Book.NotesIn(ZoneOf(_view)).SelectMany(n => Notebook.Tags(n.Body)).GroupBy(t => t).OrderByDescending(g => g.Count()).ThenBy(g => g.Key).Select(g => g.Key).ToList();
+        tags.AddRange(_tags.Where(t => !tags.Contains(t) && _others.Values.Any(o => o.Tags.Contains(t))).Order().ToList()); // chosen in another file
         bool dropped = _tags.RemoveWhere(t => !tags.Contains(t)) > 0;
         string line = string.Join(" ", tags) + "|" + string.Join(" ", tags.Where(_tags.Contains));
         if (line == _tagLine) return;
@@ -244,7 +245,7 @@ public partial class MainWindow
     void TreeMouseDown(object sender, MouseButtonEventArgs e)
     {
         _down = e.GetPosition(this);
-        _pressed = TagAt(e.OriginalSource);
+        _pressed = TagAt(e.OriginalSource) is var tag && tag is Note n && Book.FolderOf(n) == null ? null : tag; // one of another file is not dragged: the click opens it
     }
 
     void TreeMouseMove(object sender, MouseEventArgs e)

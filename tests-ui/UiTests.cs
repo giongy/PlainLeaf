@@ -1088,14 +1088,31 @@ static class UiTests
             await Key(System.Windows.Input.Key.Down); Check(title.Text == "n3.1", "frecce tra le cartelle", title.Text);
             await Click(Arrow("C2")); Check(!App.Store.Book.FindFolder("C2")!.Expanded, "chiudere le sottocartelle");
             await Click(Named("SectionsToggle")); Shot("colonne-strette"); Check(((FrameworkElement)w.FindName("Tree")).ActualWidth < 50 && tree.Items.Count == 12, "cartelle strette, con le sottocartelle", tree.ActualWidth + "");
+            Check(Named("NotesHead").IsVisible && ((TextBlock)Named("NotesName")).Text == "C2", "con le iniziali, il nome della cartella è sopra le note", ((TextBlock)Named("NotesName")).Text);
             await Click(Item("C7")); Check(title.Text == "n7.1", "clic su una casella", title.Text);
             await Drag(Item("n7.2"), Item("C8")); Check(App.Store.Book.FindFolder("C8")!.Notes[0].Title == "n7.2", "trascinare una nota su una casella");
             await Click(Named("SectionsToggle")); await Click(Named("FilesToggle")); Shot("file-larghi"); Check(((Grid)w.Content).ColumnDefinitions[0].ActualWidth > 100, "file larghi"); await Click(Named("FilesToggle"));
             await Click(Item("C8")); await Click(Item("n8.3")); string before = Order(); await Click(Tab(file)); await Idle(400); Check(App.Settings.File == file && Order() == before, "una linguetta apre il suo file, senza cambiare posto", Order());
             await Drag(Tab(big), Tab(App.Settings.Tabs[0]) is var first && first != Tab(big) ? first : Tab(App.Settings.Tabs[1])); Check(Order() != before, "trascinare una linguetta", Order());
             await Click(Tab(big)); await Idle(400); Check(title.Text == "n8.3" && ((TreeViewItem)tree.SelectedItem).Tag == App.Store.Book.FindFolder("C8"), "tornando su un file si ritrova la nota lasciata", title.Text); Check(!App.Store.Book.FindFolder("C2")!.Expanded && App.Store.Book.FindFolder("C4")!.Expanded, "le cartelle chiuse si ricordano");
-            await Key(System.Windows.Input.Key.F, Ctrl); await Type("testo 9-3"); Check(Listed is ["n9.3"], "la ricerca guarda in tutte le cartelle", List());
+            await Key(System.Windows.Input.Key.F, Ctrl); await Type("testo 9-3"); Check(Listed is ["n9.3"] && Named("NotesHead").IsVisible, "la ricerca guarda in tutte le cartelle", List()); Shot("cerca-tutte");
             await Click(Item("C6")); await Idle(200); Check(search.Text == "" && title.Text == "n6.1", "scegliere una cartella chiude la ricerca", title.Text);
+            // Two files with the same word: both are looked into, and going from one to the other keeps the search.
+            string far = Path.Combine(Settings.Home, "lontano.md"); File.WriteAllText(far, "# Zona\n\n## vicina\n\nzufolo #lontana\n\n## altra\n\nniente\n\n# Zona/Sotto\n\n## profonda\n\nzufolo\n");
+            Files.Switch(far); await Idle(300); Files.Switch(big); await Idle(300); App.Store.Book.FindFolder("C4")!.Notes[0].Body = "zufolo"; app.Touch(); w.BookChanged();
+            await Key(System.Windows.Input.Key.F, Ctrl); await Type("zufolo"); await Idle(400); Shot("cerca-file"); Check(Listed.Order().SequenceEqual(["n4.1", "profonda", "vicina"]), "la ricerca guarda in tutti i file", List());
+            Check(All<FileHead>(w).Count(h => h.IsVisible) == 2, "un titolo per ogni file"); string found = List();
+            await Click(Item("profonda")); await Idle(500); Check(App.Settings.File == far && title.Text == "profonda" && search.Text == "zufolo" && List() == found, "aprire un risultato di un altro file lascia la ricerca", title.Text + " " + List());
+            Check(File.ReadAllText(big).Contains("zufolo"), "il file lasciato è salvato");
+            await Click(Item("n4.1")); await Idle(500); Check(App.Settings.File == big && title.Text == "n4.1" && List() == found, "e si torna", title.Text + " " + List());
+            await Click(search); await Key(System.Windows.Input.Key.Down); await Idle(400); string one = title.Text; await Key(System.Windows.Input.Key.Down); await Idle(400); string two = title.Text; await Key(System.Windows.Input.Key.Down); await Idle(400);
+            Check(string.Join(",", one, two, title.Text) == found, "le frecce passano da un file all'altro", string.Join(",", one, two, title.Text));
+            await Click(Item("n4.1")); await Idle(400); await Drag(Item("vicina"), Item("C5")); await Idle(400); Check(File.ReadAllText(far).Contains("## vicina") && !App.Store.Book.Notes.Any(n => n.Title == "vicina") || App.Settings.File == far, "una nota di un altro file non si trascina nelle cartelle di questo");
+            if (App.Settings.File != big) { await Click(Item("n4.1")); await Idle(400); }
+            await Click(Item("vicina"), right: true); await Idle(300); Check(App.Settings.File == far && title.Text == "vicina" && Menu("Archivia") != null, "clic destro su un risultato di un altro file: prima lo apre", title.Text); await Key(System.Windows.Input.Key.Escape, anyWindow: true);
+            await Click(Tab(big)); await Idle(400); Check(search.Text == "" && title.Text == "n4.1", "una linguetta chiude la ricerca", title.Text);
+            App.Settings.Recent.Remove(far); File.Delete(far); w.BookChanged(); await Click(Item("C6")); await Idle(200);
+            Check(!Named("NotesHead").IsVisible, "il nome della cartella non si ripete sopra le note"); Shot("senza-testata");
             await Click(Item("n6.3")); await Key(System.Windows.Input.Key.Delete); Check(List() == "n6.1,n6.2,n6.4,n6.5,n6.6" && title.Text.StartsWith("n6"), "eliminare una nota lascia nella cartella", title.Text + " " + List());
             await Click(Item("n6.4")); int active = App.Store.Book.NotesIn(Zone.Active).Count(); await Drag(Tab(file), (FrameworkElement)((StackPanel)Named("ViewsBottom")).Children[1]);
             Check(App.Store.Book.NotesIn(Zone.Active).Count() == active, "una linguetta lasciata sul cestino non elimina la nota aperta");

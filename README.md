@@ -50,7 +50,7 @@ Il file è Markdown standard (CommonMark, più tabelle, caselle e barrato di Git
 | Ctrl+Alt+N | nota rapida, da qualsiasi programma |
 | Ctrl+Alt+M | apre PlainLeaf, da qualsiasi programma |
 | Ctrl+N / Ctrl+Shift+N | nuova nota / nuova cartella |
-| Ctrl+F | cerca in tutte le note |
+| Ctrl+F | cerca nelle note di tutti i file delle linguette; un risultato di un altro file lo apre, e la ricerca resta |
 | clic su un'etichetta a sinistra | filtra le note; con più etichette scelte, quelle che ne hanno almeno una. Per averle tutte: cerca `#una #altra` |
 | Ctrl+O, o + in basso a sinistra | apre o crea un file di note |
 | / su una riga vuota | menu dei blocchi (tabella, elenco, codice...) |

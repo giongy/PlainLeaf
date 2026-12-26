@@ -22,9 +22,12 @@ static class Tint
     public static Brush On => Brush(Theme.Dark ? Color.FromRgb(25, 23, 21) : Colors.White);
 }
 
-/// <summary>What a row of the notes shows. Sub: the folder, where notes of several ones are together.</summary>
-public record NoteItem(Note Note, string Sub, int Colour)
+/// <summary>What a row of the notes shows. Sub: the folder, where notes of several ones are together. File: the one it is in, which while searching can be another than the open one.</summary>
+public record NoteItem(Note Note, string Sub, int Colour, string File)
 {
+    /// <summary>On the first note of a file, how many were found there: its name goes above.</summary>
+    public int Found { get; init; }
+
     /// <summary>What a screen reader says, and what typing in the list looks for.</summary>
     public override string ToString() => Note.Title == "" ? L.T("Senza titolo") : Note.Title;
 }
@@ -53,6 +56,28 @@ class NoteRow : Border
     }
 }
 
+/// <summary>The name of a file above what was found in it.</summary>
+public class FileHead : Border
+{
+    public FileHead()
+    {
+        DataContextChanged += (_, _) => Build();
+        MouseLeftButtonDown += (_, e) => e.Handled = true; // it is not the note below
+        (Margin, Padding, Background) = (new Thickness(0, 6, 6, 2), new Thickness(2, 0, 8, 2), Brushes.Transparent);
+    }
+
+    void Build()
+    {
+        Visibility = DataContext is NoteItem { Found: > 0 } ? Visibility.Visible : Visibility.Collapsed;
+        if (DataContext is not NoteItem { Found: > 0 and var found, File: var file }) { Child = null; return; }
+        var icon = new TextBlock { Text = "\uE82D", FontFamily = Ui.Icons, FontSize = 13, Foreground = Tint.Solid(Math.Max(0, App.Settings.Tabs.IndexOf(file))), Margin = new Thickness(0, 0, 7, 0), VerticalAlignment = VerticalAlignment.Center };
+        var count = new TextBlock { Text = found.ToString(), FontSize = 12, Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center }.Ink("Dim");
+        DockPanel.SetDock(count, Dock.Right);
+        Child = new DockPanel { Children = { icon, count, new TextBlock { Text = MainWindow.RecentName(file), FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis }.Ink("Fg") } };
+        ToolTip = file;
+    }
+}
+
 /// <summary>Three columns, as in OneNote: files, sections, notes.</summary>
 public partial class MainWindow
 {
@@ -60,7 +85,7 @@ public partial class MainWindow
     bool _tight;     // the window has no room for the wide sections
     readonly Dictionary<Folder, Note> _lastNote = [];
     readonly Dictionary<Folder, int> _colours = [];
-    const double NarrowSections = 48, NarrowFiles = 40, WideFiles = 160, SmallestSections = 140, SmallestNotes = 116;
+    const double NarrowSections = 48, NarrowFiles = 40, WideFiles = 160, SmallestSections = 140, SmallestNotes = 116, BesideWide = 150; // the notes beside the narrow sections and the wide ones
     double _room = double.PositiveInfinity; // for the three columns together, once the toolbar has its own
 
     bool Narrow => App.Settings.SectionsNarrow || _tight;
@@ -209,13 +234,14 @@ public partial class MainWindow
     }
 
     /// <summary>The most the wide sections may take, leaving some to the notes.</summary>
-    double WidestSections => Math.Clamp(_room - FilesWidth - 150, SmallestSections, 340);
+    double WidestSections => Math.Clamp(_room - FilesWidth - BesideWide, SmallestSections, 340);
 
     void LayoutSections()
     {
         bool narrow = Narrow;
         (SecCol.MinWidth, SecCol.MaxWidth) = narrow ? (NarrowSections, NarrowSections) : (SmallestSections, WidestSections);
         SecCol.Width = new GridLength(narrow ? NarrowSections : App.Settings.SectionsWidth);
+        SideCol.MinWidth = narrow ? SmallestNotes : BesideWide;
         SecSplitter.Visibility = narrow ? Visibility.Collapsed : Visibility.Visible;
         FileName.Visibility = narrow ? Visibility.Collapsed : Visibility.Visible;
         SectionsToggle.Content = narrow ? "\uE76C" : "\uE76B";
@@ -235,7 +261,7 @@ public partial class MainWindow
         _room = inside - need;
         if (FilesCol.Width.Value != FilesWidth) RefreshFiles();
         FilesToggle.Visibility = _room - NarrowSections - SmallestNotes < WideFiles ? Visibility.Hidden : Visibility.Visible;
-        bool tight = _room - FilesWidth - 150 < SmallestSections;
+        bool tight = _room - FilesWidth - BesideWide < SmallestSections;
         if (tight != _tight) { _tight = tight; LayoutSections(); }
         else if (!Narrow) SecCol.MaxWidth = WidestSections;
         if (WindowState == WindowState.Normal) MinWidth = Math.Ceiling(NarrowSections + SmallestNotes + need + ActualWidth - inside);
@@ -279,14 +305,7 @@ public partial class MainWindow
         if (_folder != null && (!Book.Folders.Contains(_folder) || Notebook.ZoneOf(_folder.Name) != ZoneOf(_view) || _folder.Name == "" || _view is View.Favorites or View.Loose)) _folder = null;
         if (select is Folder && _folder != null && (_note == null || !_folder.Notes.Contains(_note))) Open(LastOf(_folder));
 
-        _colours.Clear();
-        int next = 0;
-        foreach (var f in Book.Folders.Where(f => Notebook.ZoneOf(f.Name) != Zone.Active || Book.Parent(f) == null))
-        {
-            int c = _colours[f] = Notebook.ZoneOf(f.Name) != Zone.Active && Book.FindFolder(Notebook.Origin(f.Name)) is { } home && _colours.TryGetValue(home, out int same) ? same : f.Name == "" ? 0 : next++;
-            if (Notebook.ZoneOf(f.Name) == Zone.Active) foreach (var s in Book.Subfolders(f)) _colours[s] = c;
-        }
-
+        Colour(Book, _colours);
         _loading = true;
         bool narrow = Narrow, zone = _view is View.Archive or View.Trash;
         double offset = Offset(Tree);
@@ -313,6 +332,17 @@ public partial class MainWindow
             i.Expanded += (_, e) => { if (e.Source == i) f.Expanded = true; };
             i.Collapsed += (_, e) => { if (e.Source == i) f.Expanded = false; };
             return i;
+        }
+    }
+
+    static void Colour(Notebook book, Dictionary<Folder, int> colours)
+    {
+        colours.Clear();
+        int next = 0;
+        foreach (var f in book.Folders.Where(f => Notebook.ZoneOf(f.Name) != Zone.Active || book.Parent(f) == null))
+        {
+            int c = colours[f] = Notebook.ZoneOf(f.Name) != Zone.Active && book.FindFolder(Notebook.Origin(f.Name)) is { } home && colours.TryGetValue(home, out int same) ? same : f.Name == "" ? 0 : next++;
+            if (Notebook.ZoneOf(f.Name) == Zone.Active) foreach (var s in book.Subfolders(f)) colours[s] = c;
         }
     }
 
@@ -374,24 +404,34 @@ public partial class MainWindow
         bool loading = _loading, filtering = Filtering, mixed = filtering || _folder == null;
         var terms = Terms;
         var rows = new List<NoteItem>();
-        foreach (var f in Book.In(ZoneOf(_view)))
+        if (filtering) ReadOthers();
+        foreach (var (file, book, colours) in filtering ? Searched() : [(App.Settings.File, Book, _colours)])
         {
-            if (!mixed && f != _folder || _view == View.Loose && f.Name != "") continue;
-            string sub = mixed && _view != View.Loose ? OrElse(_view is View.Archive or View.Trash ? Notebook.Origin(f.Name) : FolderPath(f), L.T("Senza cartella")) : "";
-            foreach (var n in f.Notes)
-                if ((_view != View.Favorites || n.Favorite) && (!filtering || Matches(f, n, terms))) rows.Add(new NoteItem(n, sub, _colours.GetValueOrDefault(f)));
+            int first = rows.Count;
+            foreach (var f in book.In(ZoneOf(_view)))
+            {
+                if (!mixed && f != _folder || _view == View.Loose && f.Name != "") continue;
+                string sub = mixed && _view != View.Loose ? OrElse(_view is View.Archive or View.Trash ? Notebook.Origin(f.Name) : FolderPath(f, book), L.T("Senza cartella")) : "";
+                foreach (var n in f.Notes)
+                    if ((_view != View.Favorites || n.Favorite) && (!filtering || Matches(f, n, terms))) rows.Add(new NoteItem(n, sub, colours.GetValueOrDefault(f), file));
+            }
+            if (filtering && App.Settings.Tabs.Count > 1 && rows.Count > first) rows[first] = rows[first] with { Found = rows.Count - first };
         }
         _loading = true;
         var listed = (_view, mixed ? null : _folder, Search.Text, string.Join(' ', _tags));
         double offset = listed == _listed ? Offset(NoteList) : 0;
         _listed = listed;
+        bool focused = NoteList.IsKeyboardFocusWithin;
         NoteList.ItemsSource = rows;
         NoteList.SelectedItem = rows.Find(r => r.Note == _note);
         NoteList.UpdateLayout();
         Scroller(NoteList)?.ScrollToVerticalOffset(offset);
         if (NoteList.SelectedItem != null) NoteList.ScrollIntoView(NoteList.SelectedItem);
+        if (focused && NoteList.SelectedItem != null) { NoteList.UpdateLayout(); (NoteList.ItemContainerGenerator.ContainerFromItem(NoteList.SelectedItem) as ListBoxItem)?.Focus(); } // the arrows go on from here
         _loading = loading;
 
+        // The wide sections already show what is chosen: no need to say it twice.
+        NotesHead.Visibility = Narrow || filtering ? Visibility.Visible : Visibility.Collapsed;
         bool section = !mixed;
         NotesName.Text = filtering ? L.T("Risultati") : section ? FolderPath(_folder!) : _views[_view].Name.Text;
         NotesCount.Text = rows.Count.ToString();
@@ -413,7 +453,9 @@ public partial class MainWindow
 
     void NoteSelected(object sender, SelectionChangedEventArgs e)
     {
-        if (!_loading && NoteList.SelectedItem is NoteItem i && i.Note != _note) Open(i.Note);
+        if (_loading || NoteList.SelectedItem is not NoteItem i || i.Note == _note) return;
+        if (i.File == App.Settings.File) Open(i.Note);
+        else Dispatcher.BeginInvoke(() => { if (NoteList.SelectedItem == i) Visit(i); }); // it makes the list again: not from inside it
     }
 
     /// <summary>What the keyboard acts on.</summary>

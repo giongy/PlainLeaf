@@ -305,7 +305,10 @@ HtmlPage.Write(pages, "Tutte", [new("Uno", Notebook.Parse("# F\n\n## A\n\n[B](#b
 all = pages.ToString().ReplaceLineEndings("\n");
 Eq("h1 Uno,h2 F,h3 A,h4 T,h1 Due &amp; tre,h2 F,h3 B,h6 Sei", string.Join(",", Regex.Matches(all, "<(h\\d)[^>]*>(.*?)</h\\d>").Select(m => m.Groups[1].Value + " " + m.Groups[2].Value)), "export, a chapter for each file, none for an empty one");
 Eq("n1,n2", string.Join(",", Regex.Matches(all, "<article id=\"(.*?)\"").Select(m => m.Groups[1].Value)), "export, more files, every note its own address");
-Eq(true, all.Contains("<a href=\"#f2\">Due &amp; tre</a>") && all.Contains("<h1 id=\"f2\">") && all.Contains("<a href=\"#n2\">B</a> <img src=\"data:2\"") && !Regex.IsMatch(all[all.IndexOf("id=\"n1\"")..all.IndexOf("id=\"n2\"")], "#n2") && all.Contains("data:1"), "export, more files, links and pictures of its own file");
+Eq("file open|Uno,folder open|F <small>1</small>,file open|Due &amp; tre,folder open|F <small>1</small>", string.Join(",", Regex.Matches(all, "<details class=\"(\\w+)\"( open)?>\n<summary>(.*?)</summary>").Select(m => m.Groups[1].Value + m.Groups[2].Value + "|" + m.Groups[3].Value)), "export, index by file and by folder");
+string Long(bool print) { var o = new StringWriter(); var many = Notebook.Parse(string.Concat(Enumerable.Range(1, 6).Select(f => $"# S{f}\n\n" + string.Concat(Enumerable.Range(1, 10).Select(n => $"## n{n}\n\n"))))); HtmlPage.Write(o, "x", [new("a", many, _ => null), new("b", many, _ => null)], print); return string.Join(",", Regex.Matches(o.ToString(), "<details class=\"(\\w+)\"( open)?>").Select(m => m.Groups[1].Value + m.Groups[2].Value).Distinct()); }
+Eq("file open,folder", Long(false), "export, a long index starts with the folders closed"); Eq("file open,folder open", Long(true), "export, all open to print");
+Eq(true, all.Contains("<h1 id=\"f2\">") && all.Contains("<a href=\"#n2\">B</a> <img src=\"data:2\"") && !Regex.IsMatch(all[all.IndexOf("id=\"n1\"")..all.IndexOf("id=\"n2\"")], "#n2") && all.Contains("data:1"), "export, more files, links and pictures of its own file");
 
 // ---- store
 string dir = Directory.CreateTempSubdirectory("sn-test").FullName, file = Path.Combine(dir, "Note.md");

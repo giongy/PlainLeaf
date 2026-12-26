@@ -62,13 +62,13 @@ public static class Export
     public static void Html(Notebook book, string title, string root, string to) => Html([new(title, book, link => Picture(link, root))], title, to);
     public static void Pdf(Notebook book, string title, string root, string to) => Pdf([new(title, book, link => Picture(link, root))], title, to);
 
-    static void Html(List<HtmlPage.Source> files, string title, string to)
+    static void Html(List<HtmlPage.Source> files, string title, string to, bool print = false)
     {
         // Through a second file: an export that fails must not ruin the one before.
         string part = to + ".tmp";
         try
         {
-            using (var w = new StreamWriter(part, false, new UTF8Encoding(false))) HtmlPage.Write(w, title, files);
+            using (var w = new StreamWriter(part, false, new UTF8Encoding(false))) HtmlPage.Write(w, title, files, print);
             File.Move(part, to, true);
         }
         catch { File.Delete(part); throw; }
@@ -109,7 +109,7 @@ public static class Export
         try
         {
             string page = Path.Combine(work, "page.html"), pdf = Path.Combine(work, "page.pdf");
-            Html(files, title, page);
+            Html(files, title, page, print: true);
             var start = new ProcessStartInfo(browser) { UseShellExecute = false, CreateNoWindow = true };
             foreach (var a in new[] { "--headless", "--disable-gpu", "--no-first-run", "--disable-extensions", "--disable-sync", "--disable-background-networking", "--user-data-dir=" + Path.Combine(work, "profile"),
                 "--no-pdf-header-footer", "--generate-pdf-document-outline", "--print-to-pdf=" + pdf, new Uri(page).AbsoluteUri }) start.ArgumentList.Add(a);

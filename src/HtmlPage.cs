@@ -24,8 +24,11 @@ public sealed partial class HtmlPage
     readonly List<Folder> _folders;
     readonly int _in; // 1 when there are more files: each is a chapter, and every heading goes one level down
 
-    /// <summary>One file is the page itself; more than one are its chapters.</summary>
-    public static void Write(TextWriter to, string title, IReadOnlyList<Source> files)
+    /// <summary>With more rows than this the index starts closed.</summary>
+    const int Many = 40;
+
+    /// <summary>One file is the page itself; more than one are its chapters. The index opens and closes by file and by folder; open: all of it is in sight, to print it.</summary>
+    public static void Write(TextWriter to, string title, IReadOnlyList<Source> files, bool open = false)
     {
         int notes = 0;
         var pages = new List<(string Name, HtmlPage Page)>();
@@ -37,10 +40,12 @@ public sealed partial class HtmlPage
         }
         bool more = files.Count > 1;
         to.Write($"<!DOCTYPE html>\n<html lang=\"{L.Code}\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<meta name=\"generator\" content=\"PlainLeaf\">\n<title>{E(title)}</title>\n<style>\n{Css}{(more ? CssFiles : "")}</style>\n</head>\n<body>\n<nav>\n<p class=\"title\">{E(title)}</p>\n<p class=\"date\">{E(DateTime.Now.ToString("D", L.Culture))}</p>\n");
-        for (int i = 0; i < pages.Count; i++)
+        string filesOpen = open || pages.Sum(p => p.Page._folders.Count) <= Many ? " open" : "", foldersOpen = open || notes <= Many ? " open" : "";
+        foreach (var (name, page) in pages)
         {
-            if (more) to.Write($"<p class=\"file\"><a href=\"#f{i + 1}\">{E(pages[i].Name)}</a></p>\n");
-            pages[i].Page.Index();
+            if (more) to.Write($"<details class=\"file\"{filesOpen}>\n<summary>{E(name)}</summary>\n");
+            page.Index(foldersOpen);
+            if (more) to.Write("</details>\n");
         }
         to.Write(more ? "</nav>\n<main class=\"files\">\n" : "</nav>\n<main>\n");
         for (int i = 0; i < pages.Count; i++)
@@ -70,13 +75,13 @@ public sealed partial class HtmlPage
         return archived ? L.T("Archivio") + " › " + name : name;
     }
 
-    void Index()
+    void Index(string open)
     {
         foreach (var f in _folders)
         {
-            _out.Write($"<p class=\"folder\">{E(NameOf(f))}</p>\n<ul>\n");
+            _out.Write($"<details class=\"folder\"{open}>\n<summary>{E(NameOf(f))} <small>{f.Notes.Count}</small></summary>\n<ul>\n");
             foreach (var n in f.Notes) _out.Write($"<li><a href=\"#{_ids[n]}\">{E(NameOf(n))}</a></li>\n");
-            _out.Write("</ul>\n");
+            _out.Write("</ul>\n</details>\n");
         }
     }
 
@@ -298,8 +303,9 @@ public sealed partial class HtmlPage
 
     /// <summary>With more files: the look of every heading goes one level down with it.</summary>
     const string CssFiles = """
-        nav .file { font-size: 18px; font-weight: 600; margin: 24px 0 0; break-after: avoid; }
-        nav .file a { color: var(--accent); }
+        nav .file { margin: 0 0 14px; }
+        nav .file > summary { font-size: 18px; color: var(--accent); }
+        nav .file > .folder { margin-left: 14px; }
         .files h1 { color: var(--fg); font-size: 34px; margin: 64px 0 0; border: 0; }
         .files h2 { color: var(--accent); font-size: 17px; margin: 28px 0 0; border-bottom: 1px solid var(--line); }
         .files h3 { font-size: 28px; margin: 28px 0 8px; }
@@ -321,8 +327,11 @@ public sealed partial class HtmlPage
         nav { background: var(--side); padding: 24px; }
         nav .title { font-size: 22px; font-weight: 600; margin: 0; }
         nav .date { color: var(--dim); margin: 0 0 16px; }
-        nav .folder { font-weight: 600; margin: 14px 0 2px; break-after: avoid; }
-        nav ul { list-style: none; margin: 0; padding: 0 0 0 14px; }
+        nav summary { font-weight: 600; padding: 3px 0; cursor: pointer; break-after: avoid; }
+        nav summary:hover { color: var(--accent); }
+        nav summary::marker { color: var(--dim); font-size: 12px; }
+        nav small { color: var(--dim); font-weight: 400; margin-left: 4px; }
+        nav ul { list-style: none; margin: 0 0 8px; padding: 0 0 0 18px; }
         nav a { color: var(--fg); text-decoration: none; }
         nav a:hover { color: var(--accent); }
         main { padding: 8px 32px 64px; max-width: 980px; }
@@ -366,6 +375,8 @@ public sealed partial class HtmlPage
           * { print-color-adjust: exact; }
           body { font-size: 11pt; }
           nav { padding: 0; break-after: page; }
+          nav summary { list-style: none; }
+          nav details::details-content { content-visibility: visible; block-size: auto; }
           main { padding: 0; max-width: none; }
           section:first-child h1 { margin-top: 0; }
           h2 { font-size: 19pt; } h3 { font-size: 15pt; } h4 { font-size: 13pt; } h5, h6 { font-size: 11pt; }

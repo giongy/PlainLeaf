@@ -807,6 +807,12 @@ static class UiTests
             await Click(Tool("Codice")); Check(Text == "alfa beta", "secondo clic: lo toglie", Text);
             await Fresh("prima\nuno\ndue\ndopo"); ed.Select(6, 7); await Click(Tool("Codice")); Check(Text == "prima\n```\nuno\ndue\n```\ndopo", "più righe: un blocco", Text);
             Shot("codice"); await Key(System.Windows.Input.Key.Z, Ctrl); Check(Text == "prima\nuno\ndue\ndopo", "Ctrl+Z toglie il blocco", Text);
+            await Fresh("`uno();`\n`due x`"); ed.SelectAll(); await Click(Tool("Codice")); Check(Text == "```\nuno();\ndue x\n```", "righe già di codice: un blocco senza i loro apici", Text);
+            await Click(Tool("Codice")); Check(Text == "uno();\ndue x", "secondo clic: toglie il blocco", Text);
+            await Key(System.Windows.Input.Key.Z, Ctrl); await Key(System.Windows.Input.Key.Z, Ctrl); Check(Text == "`uno();`\n`due x`", "Ctrl+Z torna alle righe di prima", Text);
+            await Fresh("prima\n```\n# uno\n`due`\n```\n**dopo**"); ed.CaretOffset = 12; await Click(Tool("Pulisci formattazione")); Check(Text == "prima\n# uno\n`due`\n**dopo**", "pulisci dentro un blocco: diventa testo", Text);
+            await Fresh("**prima**\n```\nuno\n```"); ed.SelectAll(); await Click(Tool("Pulisci formattazione")); Check(Text == "prima\nuno", "pulisci tutto: anche il blocco", Text);
+            await Fresh("prima\n```\nuno"); ed.CaretOffset = 12; await Click(Tool("Pulisci formattazione")); Check(Text == "prima\nuno", "anche un blocco senza fine", Text);
             await Fresh("alfa beta"); ed.Select(5, 4); await Key(System.Windows.Input.Key.K, Ctrl); await Type("X"); Check(Text.Contains("[beta]("), "Ctrl+K", Text);
             for (int i = 1; i <= 4; i++) { await Fresh("riga"); ed.CaretOffset = 0; await Key(System.Windows.Input.Key.D0 + i, Ctrl); Check(Text == new string('#', i) + " riga", "Ctrl+" + i, Text); }
             foreach (var (m, p) in new[] { ("Elenco puntato", "- "), ("Elenco numerato", "1. "), ("Citazione", "> ") })

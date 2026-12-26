@@ -223,18 +223,44 @@ public sealed partial class NoteEditor
         return true;
     }
 
-    /// <summary>Code: inside the line, or a block when several lines are selected.</summary>
+    /// <summary>Code: inside the line, or a block when several lines are selected. In a block it takes the block away.</summary>
     public void Code()
     {
+        if (_cell || InTableCell) { Wrap("`"); return; }
         DocumentLine first = Document.GetLineByOffset(SelectionStart), last = Document.GetLineByOffset(SelectionStart + SelectionLength);
         if (last != first && last.Offset == SelectionStart + SelectionLength) last = last.PreviousLine; // only its start is selected
-        bool already = Enumerable.Range(first.LineNumber, last.LineNumber - first.LineNumber + 1).Any(IsCode);
-        if (first == last || _cell || InTableCell || already) { Wrap("`"); return; }
-        string text = Document.GetText(first.Offset, last.EndOffset - first.Offset), fence = "```";
-        while (text.Contains(fence)) fence += "`";
-        int at = first.Offset;
-        Document.Replace(at, text.Length, fence + "\n" + text + "\n" + fence);
-        Select(at + fence.Length + 1, text.Length);
+        if (_fenced.Find(b => b.First <= first.LineNumber && last.LineNumber <= b.Last) is { } block)
+        {
+            Unfence([block]);
+            TextArea.Focus();
+            return;
+        }
+        bool some = Enumerable.Range(first.LineNumber, last.LineNumber - first.LineNumber + 1).Any(IsCode);
+        if (first == last || some) { Wrap("`"); return; }
+        int at = first.Offset, length = last.EndOffset - at;
+        string text = string.Join("\n", Lines(Document.GetText(at, length)).Select(BareCode)), fenced = InFences(text);
+        Document.Replace(at, length, fenced);
+        Select(at + fenced.IndexOf('\n') + 1, text.Length);
+    }
+
+    /// <summary>A line that is all code by itself, without its signs: in a block they would be letters.</summary>
+    static string BareCode(string s)
+    {
+        foreach (var x in Spans(s))
+            if (x.Mark == "`" && s[..x.Start].Trim() == "" && s[x.End..].Trim() == "") return s[..x.Start] + s[x.InnerStart..x.InnerEnd];
+        return s;
+    }
+
+    /// <summary>Code blocks become plain text: only their first and last line go.</summary>
+    void Unfence(List<Fenced> blocks)
+    {
+        using (Document.RunUpdate())
+            foreach (int i in blocks.SelectMany(b => b.Closed ? new[] { b.First, b.Last } : [b.First]).OrderDescending())
+            {
+                var l = Document.GetLineByNumber(i);
+                if (l.NextLine == null && l.PreviousLine is { } above) Document.Remove(above.EndOffset, l.EndOffset - above.EndOffset);
+                else Document.Remove(l.Offset, l.TotalLength);
+            }
     }
 
     /// <summary>Every line has this mark from its first letter to the last.</summary>
@@ -350,17 +376,21 @@ public sealed partial class NoteEditor
         DocumentLine first = Document.GetLineByOffset(start), last = Document.GetLineByOffset(end);
         bool part = start != end && first == last && end - start < first.Length;
         int a = start - first.Offset, b = end - first.Offset;
+        var blocks = _fenced.Where(x => x.First <= last.LineNumber && first.LineNumber <= x.Last).ToList();
         // Remove just the signs: caret and selection stay on the same letters.
         using (Document.RunUpdate())
-            for (int i = first.LineNumber; i <= last.LineNumber; i++)
+        {
+            for (int i = first.LineNumber, to = last.LineNumber; i <= to; i++)
             {
                 var l = Document.GetLineByNumber(i);
                 if (IsCode(i) || InTable(l)) continue;
                 string s = Document.GetText(l);
                 var cuts = Spans(s).Where(x => x.Mark != "\\" && (!part || x.Start < b && a < x.End)).SelectMany(x => x.Signs).ToList();
                 if (!part && !_cell) cuts.Add((0, PrefixRx().Match(s).Length));
-                foreach (var (at, to) in cuts.OrderByDescending(c => c.At)) Document.Remove(l.Offset + at, to - at);
+                foreach (var (at, stop) in cuts.OrderByDescending(c => c.At)) Document.Remove(l.Offset + at, stop - at);
             }
+            Unfence(blocks); // the code itself stays as it is
+        }
         TextArea.Focus();
     }
 

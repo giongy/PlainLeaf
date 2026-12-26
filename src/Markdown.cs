@@ -63,6 +63,14 @@ public static partial class Markdown
         }
     }
 
+    /// <summary>A code block with this text, between fences longer than any in it.</summary>
+    public static string InFences(string text, string language = "")
+    {
+        string fence = "```";
+        while (text.Contains(fence)) fence += "`";
+        return fence + language + "\n" + text + "\n" + fence;
+    }
+
     // ---------- tables ----------
 
     static bool Barred(string line) => line.TrimStart().StartsWith('|');

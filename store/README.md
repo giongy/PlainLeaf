@@ -154,6 +154,8 @@ plain text notes
 • Filter by several tags together.
 • New Neutral theme, and clearer messages in the colors of the app.
 • Copying gives the text as you see it, without the Markdown signs.
+• Tables: Ctrl+Z brings back rows and columns, the right-click menu copies the selected text, and writing below a table is easier.
+• Settings: a button for the desktop shortcut and one for the folder with the daily backups.
 ```
 
 ### Screenshot captions
@@ -252,6 +254,8 @@ lista cose da fare
 • Filtro con più etichette insieme.
 • Nuovo tema Neutro, e messaggi più chiari nei colori dell'app.
 • Copiare dà il testo che si vede, senza i segni del Markdown.
+• Tabelle: Ctrl+Z riporta righe e colonne, il clic destro copia il testo selezionato, ed è più facile scrivere sotto una tabella.
+• Impostazioni: un pulsante per il collegamento sul desktop e uno per la cartella delle copie di sicurezza di ogni giorno.
 ```
 
 ### Didascalie delle schermate
@@ -350,6 +354,8 @@ bloc de notas
 • Filtro con varias etiquetas a la vez.
 • Nuevo tema Neutro, y mensajes más claros con los colores de la aplicación.
 • Al copiar se obtiene el texto tal como se ve, sin los signos de Markdown.
+• Tablas: Ctrl+Z recupera filas y columnas, el clic derecho copia el texto seleccionado y es más fácil escribir debajo de una tabla.
+• Configuración: un botón para el acceso directo en el escritorio y otro para la carpeta de las copias de seguridad diarias.
 ```
 
 ### Leyendas de las capturas
@@ -448,6 +454,8 @@ bloc-notes
 • Filtre avec plusieurs étiquettes à la fois.
 • Nouveau thème Neutre, et messages plus clairs aux couleurs de l'application.
 • Copier donne le texte tel qu'on le voit, sans les signes du Markdown.
+• Tableaux : Ctrl+Z rétablit les lignes et les colonnes, le clic droit copie le texte sélectionné, et il est plus facile d'écrire sous un tableau.
+• Paramètres : un bouton pour le raccourci sur le bureau et un autre pour le dossier des sauvegardes quotidiennes.
 ```
 
 ### Légendes des captures

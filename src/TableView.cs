@@ -290,6 +290,8 @@ public sealed partial class TableView : StackPanel
     }
 
     public int RowCount => _rows.Count;
+    /// <summary>The height of the cells, without the commands below them.</summary>
+    public double GridHeight => _grid.ActualHeight;
 
     public void InsertRow(int at)
     {

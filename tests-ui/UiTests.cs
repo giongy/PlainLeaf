@@ -287,6 +287,23 @@ static class UiTests
             Check(Cell(0, 0).Text == "G", "freccia Giù dal testo entra nella tabella", Text);
             await Key(System.Windows.Input.Key.Up); await Type("Z");
             Check(Text.StartsWith("prima\nZ\n|"), "freccia Su esce sopra", Text);
+            // A note made of a table only.
+            const string Only = "| A | B |\n| --- | --- |\n| 1 | 2 |";
+            double CaretTop() => ed.TextArea.Caret.CalculateCaretRectangle().Top;
+            await Fresh(Only); ed.CaretOffset = 0; ed.TextArea.Focus(); await Idle(100); Shot("solo-tabella");
+            Check(CaretTop() < 20, "prima della tabella il cursore si vede in alto", CaretTop() + "");
+            await Key(System.Windows.Input.Key.Down); await Type("G"); Check(Cell(0, 0).Text == "G", "Giù entra nella tabella", Text);
+            await Key(System.Windows.Input.Key.Down); await Key(System.Windows.Input.Key.Down); await Type("sotto");
+            Check(Text.EndsWith("|\n\nsotto"), "Giù dall'ultima riga esce sotto", Text);
+            foreach (double y in new[] { .5, .95 })
+            {
+                await Fresh(Only); await Click(ed, .3, y); await Idle(100); if (y == .5) Shot("sotto-tabella");
+                Check(CaretTop() > Table.GridHeight, "clic sotto la tabella: il cursore è sotto", CaretTop() + "");
+                await Type("uno\ndue"); Check(Text == Only + "\n\nuno\ndue", "e si scrive sotto, anche con Invio", Text);
+            }
+            await Fresh(Only); await Click(ed, .95, (Table.GridHeight + 18) / ed.ActualHeight); await Type("x"); Check(Text == Only + "\n\nx", "clic subito sotto, accanto ai comandi", Text);
+            await Fresh(Only); ed.CaretOffset = Only.Length; ed.TextArea.Focus(); await Key(System.Windows.Input.Key.Down); await Type("x"); Check(Text == Only + "\n\nx", "dalla fine della tabella Giù va sotto", Text);
+            await Fresh(Only); ed.CaretOffset = Only.Length; ed.TextArea.Focus(); await Key(System.Windows.Input.Key.Up); await Type("k"); Check(Cell(1, 0).Text == "k", "e Su entra nell'ultima riga", Text);
         });
 
         await Group("più celle insieme", async () =>

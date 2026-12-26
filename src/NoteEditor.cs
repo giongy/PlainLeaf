@@ -105,6 +105,7 @@ public sealed partial class NoteEditor : TextEditor
         TextArea.GotKeyboardFocus += (_, _) => Dispatcher.BeginInvoke(() => { SkipHeadSign(); UpdateActiveLine(); }); // never at once: focus also moves in the middle of a layout pass, when a focused table goes away
         TextArea.LostKeyboardFocus += (_, _) => Dispatcher.BeginInvoke(UpdateActiveLine);
         PreviewMouseLeftButtonDown += PressLink;
+        TextArea.PreviewMouseLeftButtonDown += PressBelowTable;
         TextArea.PreviewMouseLeftButtonDown += (_, _) => _pressing = true;
         AddHandler(MouseLeftButtonUpEvent, new MouseButtonEventHandler((_, _) => UpdateActiveLine()), true);
         TextArea.LostMouseCapture += (_, _) => UpdateActiveLine();
@@ -238,14 +239,9 @@ public sealed partial class NoteEditor : TextEditor
             CaretOffset = at;
         };
         block.View.Undo += back => { if (back) Undo(); else Redo(); };
-        block.View.Leave += _ =>
-        {
-            // Keep an empty line after the table, or Markdown readers take the text for another row.
-            var next = Document.GetLineByOffset(block.End).NextLine;
-            if (next == null || !string.IsNullOrWhiteSpace(Document.GetText(next))) Document.Insert(block.End, "\n\n");
-            else if (next.NextLine == null) Document.Insert(next.EndOffset, "\n");
-            GoTo(Document.GetLineByOffset(block.End).NextLine!.NextLine!.Offset);
-        };
+        // The caret beside the table is drawn at its top, where the text typed before it goes, and not below it.
+        TextBlock.SetBaselineOffset(block.View, block.View.Margin.Top + FontFamily.Baseline * FontSize);
+        block.View.Leave += _ => GoBelow(block);
         block.View.LeaveUp += _ =>
         {
             if (Document.GetLineByOffset(block.Start.Offset).PreviousLine == null) Document.Insert(0, "\n\n");
@@ -255,6 +251,28 @@ public sealed partial class NoteEditor : TextEditor
         block.View.Highlight = _highlight;
         block.View.NoteLink += l => NoteLink?.Invoke(l);
         block.View.CellStateChanged += () => StateChanged?.Invoke();
+    }
+
+    /// <summary>To the text after a table, making room for it when there is none.</summary>
+    void GoBelow(TableBlock block)
+    {
+        // Keep an empty line after the table, or Markdown readers take the text for another row.
+        var next = Document.GetLineByOffset(block.End).NextLine;
+        if (next == null || !string.IsNullOrWhiteSpace(Document.GetText(next))) Document.Insert(block.End, "\n\n");
+        else if (next.NextLine == null) Document.Insert(next.EndOffset, "\n");
+        GoTo(Document.GetLineByOffset(block.End).NextLine!.NextLine!.Offset);
+    }
+
+    /// <summary>A click in the empty space below a table that ends the note: one wants to write there.</summary>
+    void PressBelowTable(object sender, MouseButtonEventArgs e)
+    {
+        if (_tables.Count == 0 || Keyboard.Modifiers != ModifierKeys.None) return;
+        var last = _tables[^1];
+        if (last.End != Document.TextLength || !last.View.IsVisible || e.OriginalSource is Visual v && last.View.IsAncestorOf(v)) return;
+        if (e.GetPosition(last.View).Y <= last.View.GridHeight) return;
+        e.Handled = true;
+        TextArea.ClearSelection();
+        GoBelow(last);
     }
 
     double TableWidth => Math.Max(120, TextArea.TextView.ActualWidth - 4);
@@ -285,6 +303,14 @@ public sealed partial class NoteEditor : TextEditor
     /// <summary>Up/Down from the text next to a table go into its cells.</summary>
     bool EnterTable(bool down)
     {
+        if (SelectionLength == 0 && _tables.Find(t => t.Start.Offset == CaretOffset || t.End == CaretOffset) is { } here) // on the table itself
+        {
+            bool after = here.End == CaretOffset;
+            if (after && down) GoBelow(here);
+            else if (after || down) here.View.FocusCell(down ? 0 : here.View.RowCount - 1, 0);
+            else return false;
+            return true;
+        }
         var line = Document.GetLineByOffset(CaretOffset);
         var beside = down ? line.NextLine : line.PreviousLine;
         var t = beside == null ? null : _tables.Find(t => down ? t.Start.Offset == beside.Offset : t.End == beside.EndOffset);

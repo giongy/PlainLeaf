@@ -64,6 +64,7 @@ Il file è Markdown standard (CommonMark, più tabelle, caselle e barrato di Git
 | Ctrl+R / Canc nell'elenco | rinomina / elimina |
 | trascinare una cartella | su un'altra: diventa sua sottocartella; sul bordo alto: si sposta prima di quella |
 | linguette a sinistra | un file ciascuna: un clic lo apre, trascinandole si cambia l'ordine, clic destro per toglierle. ☰ le allarga |
+| trascinare una nota o una cartella su una linguetta | la sposta in quel file, nella cartella con lo stesso nome (creata se manca), con le sue immagini. Per scegliere la cartella: clic destro, **Sposta in → Altro file**. I collegamenti tra note valgono solo dentro lo stesso file |
 | ‹ sopra le cartelle | le riduce a una colonna stretta |
 | Tab, Invio in una tabella | cella a destra, cella sotto (Shift+Invio va a capo) |
 | Tab / Shift+Tab in un elenco o in una citazione | un livello più dentro / più fuori |

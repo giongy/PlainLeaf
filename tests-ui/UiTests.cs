@@ -1096,6 +1096,19 @@ static class UiTests
             await Type("testo 9-4"); await Click(Item("C9")); Check(search.Text == "" && Listed.Length == 6, "un clic sulla cartella già scelta chiude la ricerca", search.Text);
             await Click(Item("C6"));
             app.SaveNow(); File.WriteAllText(big, File.ReadAllText(big) + "\n# Nuova\n\n## fuori\n\nx\n"); await Idle(1800); Check(Listed.Length == 5 && All<TextBlock>(tree).Any(t => t.Text == "Nuova"), "modifica da fuori: si resta dove si era", List());
+            // To another file.
+            Notebook There() => Store.Peek(file); string bar() => ((TextBlock)Named("BarText")).Text;
+            Button BarButton(string t) => All<Button>(Named("BarButtons")).First(b => (string)b.Content == t);
+            int there = There().Notes.Count();
+            await Drag(Item("n6.2"), Tab(file)); await Idle(300); Shot("altro-file");
+            Check(There().FindFolder("C6")?.Notes is [{ Title: "n6.2", Body: "testo 6-2" }] && !File.ReadAllText(big).Contains("n6.2") && List() == "n6.1,n6.4,n6.5,n6.6" && App.Settings.File == big, "trascinare una nota su una linguetta la sposta in quel file", bar() + " " + List());
+            await Click(BarButton("Annulla")); await Idle(300); Check(List() == "n6.1,n6.2,n6.4,n6.5,n6.6" && File.ReadAllText(big).Contains("n6.2") && There().Notes.Count() == there && There().FindFolder("C6") == null, "annulla: torna al suo posto e di là non resta nulla", List());
+            string goal = There().In(Zone.Active).First(f => f.Name != "" && There().Parent(f) == null).Name;
+            await Click(Item("n6.4"), right: true); await Click(Menu("Sposta in")); await Click(Menu("Altro file")); await Click(Menu(Path.GetFileNameWithoutExtension(file))); await Idle(300); await Click(Menu(goal)); await Idle(300);
+            Check(There().FindFolder(goal)!.Notes[0].Title == "n6.4" && !Listed.Contains("n6.4"), "dal menu, nella cartella scelta", bar() + " " + goal);
+            await Click(BarButton("Apri")); await Idle(400); Check(App.Settings.File == file && title.Text == "n6.4", "Apri porta alla nota spostata", title.Text); await Click(Tab(big)); await Idle(400);
+            await Drag(Item("C2"), Tab(file)); await Idle(300); Check(There().FindFolder("C2/Dentro")?.Notes.Count == 6 && App.Store.Book.FindFolder("C2/Dentro") == null && App.Store.Book.FindFolder("C2") == null, "una cartella va via con le sottocartelle", bar());
+            await Click(BarButton("Annulla")); await Idle(300); Check(There().FindFolder("C2") == null && App.Store.Book.FindFolder("C2/Dentro")?.Notes.Count == 6, "e torna intera", bar());
             await Click(Tab(file)); await Idle(400); await Click(Tab(big), right: true); await Click(Menu("Togli dall'elenco")); Check(tabs.Children.Count == App.Settings.Recent.Count && !App.Settings.Recent.Contains(big) && File.Exists(big), "togliere una linguetta", Order());
         });
         await Group("guida e lingue", async () =>

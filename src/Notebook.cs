@@ -110,6 +110,13 @@ public partial class Notebook
             ?? all.Find(p => link.Contains('/') && Is(p.N.Title, link[(link.LastIndexOf('/') + 1)..])).N;
     }
 
+    [GeneratedRegex(@"\[\[(?<to>[^\]\[|]+)(?:\|[^\]\[]+)?\]\]|\]\((?<to>#[^)\s]+)\)")]
+    private static partial Regex LinkRx();
+
+    /// <summary>How many links join some notes to all the others, in either direction: they break when those notes leave the file.</summary>
+    public int LinksAcross(ICollection<Note> some) =>
+        In(Zone.Active).Concat(In(Zone.Archive)).SelectMany(f => f.Notes).Sum(n => LinkRx().Matches(n.Body).Count(m => Find(m.Groups["to"].Value) is { } to && some.Contains(to) != some.Contains(n)));
+
     public Folder? FindFolder(string name) => Folders.Find(f => f.Name.Equals(name, StringComparison.CurrentCultureIgnoreCase));
 
     [GeneratedRegex(@"^(#{1,6})(?:[ \t]+(.*))?$")]

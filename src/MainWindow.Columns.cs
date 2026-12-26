@@ -132,9 +132,20 @@ public partial class MainWindow
             down = null;
             DragDrop.DoDragDrop(tab, new DataObject("PlainLeafTab", file), DragDropEffects.Move);
         }
-        tab.DragOver += (_, e) => { e.Effects = e.Data.GetDataPresent("PlainLeafTab") ? DragDropEffects.Move : DragDropEffects.None; e.Handled = true; };
+        tab.DragOver += (_, e) =>
+        {
+            e.Handled = true;
+            bool send = CanSendTo(file);
+            e.Effects = send || e.Data.GetDataPresent("PlainLeafTab") ? DragDropEffects.Move : DragDropEffects.None;
+            if (!send || _mark?.Target as string == file) return;
+            Mark(null);
+            _mark = DropMark.On(tab, file, true);
+        };
+        tab.DragLeave += (_, _) => Mark(null);
         tab.Drop += (_, e) =>
         {
+            Mark(null);
+            if (CanSendTo(file) && _dragged is { } sent) { e.Handled = true; Dispatcher.BeginInvoke(() => SendTo(file, sent)); return; } // once the drag is over: it may show a message
             if (e.Data.GetData("PlainLeafTab") is not string moved || moved == file) return;
             var tabs = App.Settings.Tabs;
             bool after = tabs.IndexOf(moved) < tabs.IndexOf(file);

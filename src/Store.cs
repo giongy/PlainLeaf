@@ -42,6 +42,9 @@ public sealed class Store(string path, string backupDir) : IDisposable
         _watcher.EnableRaisingEvents = true;
     }
 
+    /// <summary>What is in a notes file, without opening it.</summary>
+    public static Notebook Peek(string file) => Notebook.Parse(Read(file));
+
     static T Retry<T>(Func<T> f)
     {
         for (int i = 0; ; i++)

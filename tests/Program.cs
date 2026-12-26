@@ -330,6 +330,47 @@ var s4 = new Store(ansi, Path.Combine(dir, "bak")); s4.Open(false);
 Eq("Città Perché è così", $"{s4.Book.Folders[0].Name} {s4.Book.Folders[0].Notes[0].Title} {s4.Book.Folders[0].Notes[0].Body}", "ANSI file");
 s4.Book.Folders[0].Notes[0].Body += "!"; s4.MarkDirty(); s4.Save(out c); s4.Dispose();
 Eq("# Città\r\n\r\n## Perché\r\n\r\nè così!\r\n", File.ReadAllText(ansi), "ANSI file saved as UTF-8");
+
+// ---- notes that go to another file
+string one = Path.Combine(dir, "uno", "Uno.md"), two = Path.Combine(dir, "due", "Due.md"), bak = Path.Combine(dir, "bak");
+foreach (var f in new[] { one, two }) Directory.CreateDirectory(Path.Combine(Path.GetDirectoryName(f)!, "immagini"));
+string Pic(string f, string name) => Path.Combine(Path.GetDirectoryName(f)!, "immagini", name);
+string? Resolve(string link, string folder) => link.Contains(':') ? null : Path.Combine(folder, link.Replace('/', '\\'));
+void Two(string text) => File.WriteAllText(two, text);
+string Now() => File.ReadAllText(two).ReplaceLineEndings("\n");
+Transfer Go(params Transfer.Load[] loads) => Transfer.Send(one, two, bak, loads, Resolve);
+var moving = new Note { Title = "Nuova", Favorite = true, Body = "vedi [[A]] e ==qui==\n# Titolo\n```\n# codice\n```" };
+
+Two("# Casa\n\n## A\n\na\n");
+var sent = Go(new Transfer.Load(null, "casa", [moving]));
+Eq("Casa|Nuova,A|True", string.Join("|", Store.Peek(two).Folders[0].Name, string.Join(",", Store.Peek(two).Folders[0].Notes.Select(n => n.Title)), Store.Peek(two).Folders[0].Notes[0].Favorite), "transfer, into the folder with that name, whatever its capitals");
+Eq(moving.Body, Store.Peek(two).Folders[0].Notes[0].Body, "transfer, the text is the same");
+Eq(("Casa", "Nuova"), sent.First!.Value, "transfer, where the note is");
+Eq(0, sent.Undo(), "transfer, undo"); Eq("# Casa\n\n## A\n\na\n", Now(), "transfer, undone: as before");
+
+Two("# Casa\n\n## A\n\na\n\n# Fine\n\n# Cestino\n\n## z\n");
+sent = Go(new Transfer.Load(null, "Casa", []), new Transfer.Load("Casa", "Conti", [moving, new Note { Title = "Altra" }]), new Transfer.Load(null, "Vuota", []));
+Eq("Casa,Casa/Conti,Fine,Vuota,Cestino", string.Join(",", Store.Peek(two).Folders.Select(f => f.Name)), "transfer, folders with subfolders, the empty ones too");
+Eq(0, sent.Undo(), "transfer, undo of folders"); Eq("# Casa\n\n## A\n\na\n\n# Fine\n\n# Cestino\n\n## z\n", Now(), "transfer, only the folders made go");
+sent = Go(new Transfer.Load("Lavoro", "Clienti", [moving]));
+Eq("Casa,Fine,Lavoro,Lavoro/Clienti,Cestino", string.Join(",", Store.Peek(two).Folders.Select(f => f.Name)), "transfer, a subfolder brings the name of its parent");
+var edited = new Store(two, bak); edited.Open(false); edited.Book.Notes.First(n => n.Title == "Nuova").Body += "\naltro"; edited.MarkDirty(); edited.Save(out _); edited.Dispose();
+Eq(1, sent.Undo(), "transfer, a copy changed there stays"); Eq(true, Now().Contains("altro"), "transfer, nothing written there is lost");
+
+Two("# Casa\n");
+File.WriteAllText(Pic(one, "a.png"), "A"); File.WriteAllText(Pic(one, "b.png"), "B"); File.WriteAllText(Pic(two, "b.png"), "diversa"); File.WriteAllText(Pic(one, "c.png"), "C"); File.WriteAllText(Pic(two, "c.png"), "C");
+Go(new Transfer.Load(null, "Casa", [new Note { Title = "p", Body = "![](immagini/a.png) ![x|50](immagini/b.png \"t\") ![](immagini/c.png) ![](immagini/manca.png) ![](https://x.it/d.png)" }]));
+string shown = Store.Peek(two).Folders[0].Notes[0].Body;
+Eq(true, Regex.IsMatch(shown, "^!\\[\\]\\(immagini/a\\.png\\) !\\[x\\|50\\]\\(immagini/b-\\w{4}\\.png \"t\"\\) !\\[\\]\\(immagini/c\\.png\\) !\\[\\]\\(immagini/manca\\.png\\) !\\[\\]\\(https://x\\.it/d\\.png\\)$"), "transfer, links to pictures: " + shown);
+Eq("A,diversa,B,4", File.ReadAllText(Pic(two, "a.png")) + "," + File.ReadAllText(Pic(two, "b.png")) + "," + File.ReadAllText(Directory.GetFiles(Path.GetDirectoryName(two) + "\\immagini", "b-*.png")[0]) + "," + Directory.GetFiles(Path.GetDirectoryName(two) + "\\immagini").Length, "transfer, pictures copied, none overwritten");
+
+string Fails(Action act) { try { act(); return "no"; } catch (IOException) { return "yes"; } }
+string untouched = Now();
+using (File.Open(two, FileMode.Open, FileAccess.Read, FileShare.Read)) Eq("yes", Fails(() => Go(new Transfer.Load(null, "Casa", [moving]))), "transfer, a file in use says so");
+Eq(untouched, Now(), "transfer, a file in use is not touched");
+File.Delete(two); Eq("yes", Fails(() => Go(new Transfer.Load(null, "Casa", [moving]))), "transfer, a missing file says so"); Eq(false, File.Exists(two), "transfer, a missing file is not made");
+var web = Notebook.Parse("# F\n\n## A\n\nvedi [B](#b) e [qui](#c)\n\n## B\n\n[A](#a) [A](#a)\n\n## C\n\nx\n\n# Cestino\n\n## D\n\n[A](#a)\n");
+Eq("3,1,0", string.Join(",", new[] { "B", "C", "D" }.Select(x => web.LinksAcross([web.Notes.First(n => n.Title == x)]))), "links that a move breaks, both ways, not from the trash");
 Directory.Delete(dir, true);
 
 Console.WriteLine($"{passed} ok, {failed} falliti");

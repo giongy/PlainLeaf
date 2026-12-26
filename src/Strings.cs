@@ -55,6 +55,12 @@ public static class L
         ["Elimina"] = ["Delete", "Supprimer", "Eliminar"],
         ["Canc"] = ["Del", "Suppr", "Supr"],
         ["Sposta in"] = ["Move to", "Déplacer vers", "Mover a"],
+        ["Altro file"] = ["Another file", "Autre fichier", "Otro archivo"],
+        ["{0} (nuova cartella)"] = ["{0} (new folder)", "{0} (nouveau dossier)", "{0} (carpeta nueva)"],
+        ["Nota “{0}” spostata in {1}."] = ["Note “{0}” moved to {1}.", "Note « {0} » déplacée vers {1}.", "Nota «{0}» movida a {1}."],
+        ["Cartella “{0}” spostata in {1}."] = ["Folder “{0}” moved to {1}.", "Dossier « {0} » déplacé vers {1}.", "Carpeta «{0}» movida a {1}."],
+        ["Collegamenti tra note interrotti: {0}."] = ["Broken links between notes: {0}.", "Liens entre notes rompus : {0}.", "Enlaces entre notas rotos: {0}."],
+        ["Nell'altro file è rimasta una copia, perché lì era già stata modificata."] = ["A copy stayed in the other file, because it had already been changed there.", "Une copie est restée dans l'autre fichier, car elle y avait déjà été modifiée.", "Ha quedado una copia en el otro archivo, porque allí ya se había modificado."],
         ["Windows lo ha disattivato. Riattivalo da Impostazioni di Windows → App → Avvio."] = ["Windows has turned it off. Turn it back on in Windows Settings → Apps → Startup.", "Windows l'a désactivé. Réactivez-le dans Paramètres de Windows → Applications → Démarrage.", "Windows lo ha desactivado. Vuelve a activarlo en Configuración de Windows → Aplicaciones → Inicio."],
         ["Avvia con Windows"] = ["Start with Windows", "Lancer avec Windows", "Iniciar con Windows"],
 

@@ -417,6 +417,7 @@ public partial class MainWindow : Window
                 var into = new MenuItem { Header = L.T("Sposta in") };
                 if (parent != null) into.Add(L.T("Primo livello"), "", () => MoveFolder(f, null));
                 foreach (var x in Book.In(Zone.Active).Where(x => x != parent && Book.CanMove(f, x))) into.Add(x.Name, "", () => MoveFolder(f, x));
+                AddFiles(into, f);
                 if (into.Items.Count > 0) menu.Items.Add(into);
                 if (f.Notes.Count > 0 || Book.Subfolders(f).Count > 0) menu.Add(L.T("Archivia"), "", () => Send(f, Zone.Archive));
                 menu.Add(L.T("Elimina"), L.T("Canc"), () => Delete(f));
@@ -426,8 +427,9 @@ public partial class MainWindow : Window
                 var move = new MenuItem { Header = L.T("Sposta in") };
                 foreach (var f in Book.In(Zone.Active).Where(f => !f.Notes.Contains(n))) move.Add(FolderPath(f), "", () => MoveTo(n, f, 0));
                 if (!Book.Folders.Exists(f => f.Name == "")) move.Add(L.T("Senza cartella"), "", () => MoveTo(n, Book.Need(""), 0));
-                if (move.Items.Count > 0) menu.Items.Add(move);
                 var zone = Book.FolderOf(n) is { } home ? Notebook.ZoneOf(home.Name) : Zone.Active;
+                if (zone == Zone.Active) AddFiles(move, n);
+                if (move.Items.Count > 0) menu.Items.Add(move);
                 if (zone == Zone.Active)
                 {
                     menu.Add(n.Favorite ? L.T("Togli dai preferiti") : L.T("Aggiungi ai preferiti"), "", () => Star(n));

@@ -337,6 +337,13 @@ Eq(true, Directory.GetFiles(Path.Combine(dir, "bak"), "giorno-*.md").Any(f => Fi
 // A file of an old program, not in UTF-8: accents are read, and survive the first save.
 string ansi = Path.Combine(dir, "Ansi.md");
 File.WriteAllBytes(ansi, System.Text.Encoding.Latin1.GetBytes("# Città\r\n\r\n## Perché\r\n\r\nè così\r\n"));
+// Left open past midnight: the copy of the new day is made by the first save, with the notes as they were before it.
+string DayCopy() => Directory.GetFiles(Path.Combine(dir, "bak"), "giorno-*.md").Single(f => f.Contains("aperto"));
+var kept = Path.Combine(dir, "aperto.md"); File.WriteAllText(kept, "# F\n\n## N\n\nieri\n");
+var s5 = new Store(kept, Path.Combine(dir, "bak")); s5.Open(false); File.Delete(DayCopy());
+s5.Book.Folders[0].Notes[0].Body = "oggi"; s5.MarkDirty(); s5.Save(out _);
+s5.Book.Folders[0].Notes[0].Body = "sera"; s5.MarkDirty(); s5.Save(out _); s5.Dispose();
+Eq("# F\n\n## N\n\nieri\n", File.ReadAllText(DayCopy()), "a daily copy also when the program stays open");
 var s4 = new Store(ansi, Path.Combine(dir, "bak")); s4.Open(false);
 Eq("Città Perché è così", $"{s4.Book.Folders[0].Name} {s4.Book.Folders[0].Notes[0].Title} {s4.Book.Folders[0].Notes[0].Body}", "ANSI file");
 s4.Book.Folders[0].Notes[0].Body += "!"; s4.MarkDirty(); s4.Save(out c); s4.Dispose();

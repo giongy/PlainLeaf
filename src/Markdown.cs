@@ -55,9 +55,9 @@ public static partial class Markdown
         for (int i = lines.Count - 1; i > 0; i--)
         {
             string line = lines[i].Trim(), title = lines[i - 1];
-            if (line.Length < 3 || !(line.All(c => c == '=') || line.All(c => c == '-')) || lines[i].StartsWith("    ") || skip[i] || skip[i - 1]) continue;
+            if (line.Length < 3 || !(line.All(c => c == '=') || line.All(c => c == '-')) || lines[i].StartsWith("    ", StringComparison.Ordinal) || skip[i] || skip[i - 1]) continue;
             // Only a paragraph of one line: of more, one cannot tell what is title.
-            if (title.Trim() == "" || title.StartsWith("    ") || title.Contains('|') || PrefixRx().Match(title) is { } p && p.Value.Trim() != "" || RuleRx().IsMatch(title) || i > 1 && lines[i - 2].Trim() != "" && !skip[i - 2] && !HeadRx().IsMatch(lines[i - 2])) continue;
+            if (title.Trim() == "" || title.StartsWith("    ", StringComparison.Ordinal) || title.Contains('|') || PrefixRx().Match(title) is { } p && p.Value.Trim() != "" || RuleRx().IsMatch(title) || i > 1 && lines[i - 2].Trim() != "" && !skip[i - 2] && !HeadRx().IsMatch(lines[i - 2])) continue;
             lines[i - 1] = (line[0] == '=' ? "# " : "## ") + title.Trim();
             lines.RemoveAt(i);
         }

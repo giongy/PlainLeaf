@@ -440,10 +440,8 @@ public static partial class Paste
             if (text == "") return;
             Break(true);
             Rich = true;
-            string fence = "```";
-            while (text.Contains(fence)) fence += "`";
             string pad = _list > 0 ? _indent + "  " : "";
-            foreach (var line in (fence + language + "\n" + text + "\n" + fence).Split('\n')) Add(pad + line, Kind.Other);
+            foreach (var line in Markdown.InFences(text, language).Split('\n')) Add(pad + line, Kind.Other);
             _gap = true;
         }
 

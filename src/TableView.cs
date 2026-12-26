@@ -171,7 +171,7 @@ public sealed partial class TableView : StackPanel
             {
                 string text = _rows[r][c].Replace("<br>", "\n");
                 if (c == _cells[r].Count) _cells[r].Add(NewCell(text));
-                else if (_cells[r][c] is var cell && cell.Box.Text != text) 
+                else if (_cells[r][c] is var cell && cell.Box.Text != text)
                 {
                     cell.Box.UpdateText(text);
                     cell.Width = 0;

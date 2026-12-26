@@ -158,8 +158,7 @@ public partial class MainWindow
         return terms.All(t => n.Title.Contains(t, StringComparison.CurrentCultureIgnoreCase) || n.Body.Contains(t, StringComparison.CurrentCultureIgnoreCase) || f.Name.Contains(t, StringComparison.CurrentCultureIgnoreCase));
     }
 
-    /// <summary>"Casa › Bollette".</summary>
-    static string FolderPath(Folder f, Notebook? book = null) => (book ??= Book).Parent(f) is { } p ? p.Name + " › " + book.ShortName(f) : OrElse(f.Name, L.T("Senza cartella"));
+    static string FolderPath(Folder f, Notebook? book = null) => OrElse((book ?? Book).PathOf(f), L.T("Senza cartella"));
 
     static void Expand(Folder f)
     {

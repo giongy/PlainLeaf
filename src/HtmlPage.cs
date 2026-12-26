@@ -70,7 +70,7 @@ public sealed partial class HtmlPage
     string NameOf(Folder f)
     {
         bool archived = Notebook.ZoneOf(f.Name) == Zone.Archive;
-        string name = archived ? Notebook.Origin(f.Name) : _book.Parent(f) is { } p ? p.Name + " › " + _book.ShortName(f) : f.Name;
+        string name = archived ? Notebook.Origin(f.Name) : _book.PathOf(f);
         if (name == "") name = L.T("Senza cartella");
         return archived ? L.T("Archivio") + " › " + name : name;
     }

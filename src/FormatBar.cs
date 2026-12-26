@@ -21,9 +21,9 @@ public sealed class FormatBar : WrapPanel
         _ed = editor;
         ViewSwitch();
         Gap();
-        Button(L.T("Titolo"), _heading, L.T("Titolo o testo normale"), b => Menu(b, Enumerable.Range(0, 5).Select(i =>
+        var heading = Button(L.T("Titolo"), _heading, L.T("Titolo o testo normale"), b => Menu(b, Enumerable.Range(0, 5).Select(i =>
             (i == 0 ? L.T("Testo normale") : L.T("Titolo {0}", i), "Ctrl+" + i, _ed.HeadingLevel == i, (Action)(() => _ed.SetHeading(i)))).ToArray()), true);
-        Button(L.T("Elenco"), Icon("\uE8FD"), L.T("Elenco"), b => Menu(b,
+        var list = Button(L.T("Elenco"), Icon("\uE8FD"), L.T("Elenco"), b => Menu(b,
             (L.T("Elenco puntato"), "", false, () => _ed.ToggleList("- ")), (L.T("Elenco numerato"), "", false, () => _ed.ToggleList("1. ")),
             (L.T("Cose da fare"), "", false, () => _ed.ToggleList("- [ ] ")), (L.T("Citazione"), "", false, () => _ed.ToggleList("> "))), true);
         Gap();
@@ -46,11 +46,10 @@ public sealed class FormatBar : WrapPanel
         Gap();
         Button(L.T("Link"), Icon("\uE71B"), L.T("Link (Ctrl+K)"), _ => _ed.InsertLink());
         Button(L.T("Link a una nota"), Icon("\uE8A5"), L.T("Link a una nota (Ctrl+Shift+K)"), _ => _ed.InsertNoteLink());
-        Button(L.T("Tabella"), Icon("\uE80A"), L.T("Inserisci tabella"), PickTable, true);
-        Button(L.T("Linea divisoria"), Icon("\uE738"), L.T("Linea divisoria"), _ => _ed.InsertRule());
+        var table = Button(L.T("Tabella"), Icon("\uE80A"), L.T("Inserisci tabella"), PickTable, true);
+        var rule = Button(L.T("Linea divisoria"), Icon("\uE738"), L.T("Linea divisoria"), _ => _ed.InsertRule());
         Button(L.T("Pulisci formattazione"), Icon("\uE75C"), L.T("Pulisci formattazione"), _ => _ed.ClearFormatting());
-        foreach (var child in Children.OfType<Border>())
-            if (System.Windows.Automation.AutomationProperties.GetName(child) is var name && (name == L.T("Titolo") || name == L.T("Elenco") || name == L.T("Tabella") || name == L.T("Linea divisoria"))) _blocks.Add((child, (string)child.ToolTip));
+        foreach (var b in new[] { heading, list, table, rule }) _blocks.Add((b, (string)b.ToolTip));
         _ed.TextArea.Caret.PositionChanged += (_, _) => Update();
         _ed.TextChanged += (_, _) => Update();
         _ed.StateChanged += Update;

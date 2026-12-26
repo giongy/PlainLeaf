@@ -357,6 +357,9 @@ public partial class Notebook
     /// <summary>The name without the parent.</summary>
     public string ShortName(Folder f) => Parent(f) is { } p ? f.Name[(p.Name.Length + 1)..] : f.Name;
 
+    /// <summary>"Casa › Bollette"; empty for the untitled folder.</summary>
+    public string PathOf(Folder f) => Parent(f) is { } p ? p.Name + " › " + ShortName(f) : f.Name;
+
     public void RenameFolder(Folder f, string name)
     {
         RenameFolderTo(Subfolders(f).Prepend(f).ToList(), Parent(f) is { } p ? p.Name + "/" + name : name);

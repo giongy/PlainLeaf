@@ -205,9 +205,7 @@ public sealed partial class NoteEditor : TextEditor
             }
             else
             {
-                var anchor = Document.CreateAnchor(f.Start);
-                anchor.MovementType = AnchorMovementType.AfterInsertion;
-                block = new TableBlock { View = new TableView(f.Text), Start = anchor };
+                block = new TableBlock { View = new TableView(f.Text), Start = AnchorAt(f.Start) };
                 Wire(block);
             }
             block.Length = f.Length;

@@ -38,7 +38,7 @@ public partial class MainWindow
                 {
                     var book = Store.Peek(file);
                     if (Book.FolderOf(n) is { } home && book.FindFolder(home.Name) == null) i.Add(L.T("{0} (nuova cartella)", FolderPath(home)), "", () => SendTo(file, n));
-                    foreach (var f in book.In(Zone.Active)) i.Add(book.Parent(f) is { } p ? p.Name + " › " + book.ShortName(f) : OrElse(f.Name, L.T("Senza cartella")), "", () => SendTo(file, n, f.Name));
+                    foreach (var f in book.In(Zone.Active)) i.Add(FolderPath(f, book), "", () => SendTo(file, n, f.Name));
                 }
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException) { i.Items.Add(new MenuItem { Header = L.T("Non trovo più questo file:") + " " + Path.GetFileName(file), IsEnabled = false }); }
             };

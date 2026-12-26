@@ -71,11 +71,8 @@ public class HelpPopup : Popup
             : L.T("La nota rapida funziona finché l'app è aperta. Per averla sempre pronta, scegli nelle impostazioni di lasciare l'app vicino all'orologio."), 13, 6, false);
     }
 
-    static TextBlock Block(string text, double size, bool bold, string colour)
-    {
-        var t = new TextBlock { Text = text, FontSize = size, FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal, TextWrapping = TextWrapping.Wrap }.Ink(colour);
-        return t;
-    }
+    static TextBlock Block(string text, double size, bool bold, string colour) =>
+        new TextBlock { Text = text, FontSize = size, FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal, TextWrapping = TextWrapping.Wrap }.Ink(colour);
 
     void Text(string text, double size, double above, bool bold = true)
     {

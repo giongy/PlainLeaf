@@ -34,7 +34,7 @@ public sealed class Store(string path, string backupDir) : IDisposable
         if (_diskText.Contains('\n') && !_diskText.Contains("\r\n")) _newline = "\n";
         Book.Folders = Notebook.Parse(_diskText).Folders;
         Available = true;
-        Backup($"giorno-{DateTime.Now:yyyy-MM-dd}", _diskText, daily: true);
+        BackupToday();
 
         _watcher = new FileSystemWatcher(Path.GetDirectoryName(FilePath)!, "*.md");
         FileSystemEventHandler h = (_, _) => DiskChanged?.Invoke();
@@ -111,6 +111,7 @@ public sealed class Store(string path, string backupDir) : IDisposable
         string text = Book.Serialize().Replace("\n", _newline);
         if (text != current)
         {
+            BackupToday(); // the program may stay open for days
             Backup("ultimo", text); // survives a crash in the middle of the write below
             var bytes = Utf8.GetBytes(text);
             fs.Position = 0;
@@ -147,6 +148,9 @@ public sealed class Store(string path, string backupDir) : IDisposable
     public string? LastCopy => Directory.Exists(backupDir) ? Directory.GetFiles(backupDir, "giorno-*" + CopyName).Max(StringComparer.Ordinal) : null;
 
     string CopyName => $" - {Path.GetFileNameWithoutExtension(FilePath)} ({Path.GetFileName(Path.GetDirectoryName(FilePath))}).md";
+
+    /// <summary>The notes as they were before the first change of the day.</summary>
+    void BackupToday() => Backup($"giorno-{DateTime.Now:yyyy-MM-dd}", _diskText, daily: true);
 
     /// <summary>Every notes file has its own copies, told apart by its name and folder: "ultimo - Note (PlainLeaf).md".</summary>
     void Backup(string name, string text, bool daily = false)

@@ -135,7 +135,7 @@ public sealed partial class NoteEditor
 
         protected override void ColorizeLine(DocumentLine line)
         {
-            if (line.Length == 0 || ed._tables.Exists(t => t.Start.Offset <= line.Offset && line.Offset <= t.End)) return;
+            if (line.Length == 0 || ed.InTable(line)) return;
             _start = line.Offset;
             string s = CurrentContext.Document.GetText(line);
             double size = ed.FontSize;

@@ -90,6 +90,15 @@ public class SettingsWindow : Window
         auto = Check(L.T("Avvia con Windows, nascosto vicino all'orologio"), Settings.AutoStart, on => auto.IsChecked = Ui.SetAutoStart(on, this));
         Check(L.T("Quando chiudo la finestra, resta attivo vicino all'orologio"), Saved.StayInTray, on => Saved.StayInTray = on)
             .ToolTip = L.T("Così le scorciatoie, come la nota rapida, funzionano sempre");
+        var desktop = new Button { Content = L.T("Crea") };
+        var done = new TextBlock { Margin = new Thickness(10, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center }.Ink("Dim");
+        desktop.Click += (_, _) =>
+        {
+            bool ok = Shortcut.OnDesktop();
+            done.Text = ok ? L.T("Fatto") : "";
+            if (!ok) Ui.Say(L.T("Windows non ha permesso di creare il collegamento sul desktop."), this);
+        };
+        Row(L.T("Collegamento sul desktop"), desktop, done);
     }
 
     /// <summary>A title, and below it a box for the rows that follow.</summary>

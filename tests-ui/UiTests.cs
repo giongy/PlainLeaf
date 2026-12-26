@@ -684,6 +684,10 @@ static class UiTests
             await Click(folder); await Key(System.Windows.Input.Key.Down); await Key(System.Windows.Input.Key.Enter);
             Check(names.Count > 1 && App.Settings.QuickFolder == names[1], "note rapide: cartella scelta", App.Settings.QuickFolder);
             await Click(All<ComboBox>(s).First()); await Key(System.Windows.Input.Key.Up); await Key(System.Windows.Input.Key.Enter);
+            await Click(All<Button>(s).First(b => b.Content is "Crea")); await Idle(200);
+            string link = Path.Combine(Settings.TestHome!, "PlainLeaf.lnk");
+            dynamic shell = Activator.CreateInstance(System.Type.GetTypeFromProgID("WScript.Shell")!)!;
+            Check(File.Exists(link) && ((string)shell.CreateShortcut(link).TargetPath).Equals(Settings.Exe, StringComparison.OrdinalIgnoreCase) && All<TextBlock>(s).Any(t => t.Text == "Fatto"), "collegamento sul desktop", Settings.Exe);
             Check(!Theme.Dark, "tema chiaro"); Shot("impostazioni", s);
             await Key(System.Windows.Input.Key.Escape);
             Check(!app.Windows.OfType<SettingsWindow>().Any(), "Esc chiude");

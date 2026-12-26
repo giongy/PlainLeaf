@@ -110,7 +110,7 @@ public class Settings
     const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
 
     /// <summary>The exe that is running; started through dotnet.exe (VS Code), the one next to the dll.</summary>
-    static string? Exe => Path.GetFileNameWithoutExtension(Environment.ProcessPath) == "dotnet" ? Path.Combine(AppContext.BaseDirectory, "PlainLeaf.exe") : Environment.ProcessPath;
+    public static string? Exe => Path.GetFileNameWithoutExtension(Environment.ProcessPath) == "dotnet" ? Path.Combine(AppContext.BaseDirectory, "PlainLeaf.exe") : Environment.ProcessPath;
 
     public static bool AutoStart
     {

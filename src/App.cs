@@ -26,6 +26,7 @@ public class App : Application
         string id = "PlainLeaf." + (Settings.TestHome == null ? "app" : Settings.Home.Replace('\\', '_'));
         using var signal = new EventWaitHandle(false, EventResetMode.AutoReset, id, out bool first);
         if (!first) { signal.Set(); return; } // already running: just show it
+        Warm.Start();
         var app = new App { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         ThreadPool.RegisterWaitForSingleObject(signal, (_, _) => app.Dispatcher.BeginInvoke(app.ShowMain), null, -1, false);
         app.Startup += (_, _) => app.Begin(args.Contains("--tray") || (Packaged.Family != null && Packaged.StartedAtSignIn));
@@ -34,7 +35,7 @@ public class App : Application
 
     public void Begin(bool tray)
     {
-        Settings = Settings.Load();
+        Settings = Warm.Settings;
         UseLanguage();
         Theme.Apply(Settings.Theme);
         SystemEvents.UserPreferenceChanged += (_, e) =>

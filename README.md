@@ -51,7 +51,8 @@ Il file è Markdown standard (CommonMark, più tabelle, caselle e barrato di Git
 | Ctrl+Alt+M | apre PlainLeaf, da qualsiasi programma |
 | Ctrl+N / Ctrl+Shift+N | nuova nota / nuova cartella |
 | Ctrl+F | cerca in tutte le note |
-| Ctrl+O, o il nome del file in basso a sinistra | apre, crea o cambia file di note |
+| clic su un'etichetta a sinistra | filtra le note; con più etichette scelte, quelle che ne hanno almeno una. Per averle tutte: cerca `#una #altra` |
+| Ctrl+O, o il nome del file in basso a sinistra | apre, crea o cambia file di note; **Togli dall'elenco** leva un file da quelli recenti, senza cancellarlo |
 | / su una riga vuota | menu dei blocchi (tabella, elenco, codice...) |
 | Ctrl+B, Ctrl+I, Ctrl+E, Ctrl+H | grassetto, corsivo, codice (un blocco, se selezioni più righe), evidenziatore (`==testo==`), nell'ultimo colore scelto |
 | Ctrl+K | link |
@@ -62,6 +63,7 @@ Il file è Markdown standard (CommonMark, più tabelle, caselle e barrato di Git
 | `[[` | link a un'altra nota, come il pulsante della barra o Ctrl+Shift+K; un clic lo apre |
 | Ctrl+R / Canc nell'elenco | rinomina / elimina |
 | trascinare una cartella | su un'altra: diventa sua sottocartella; sul bordo alto: si sposta prima di quella |
+| pulsante con le due frecce, sopra l'elenco | chiude o apre tutte le cartelle (anche dal clic destro su una cartella); quelle chiuse restano chiuse al prossimo avvio |
 | Tab, Invio in una tabella | cella a destra, cella sotto (Shift+Invio va a capo) |
 | Tab / Shift+Tab in un elenco o in una citazione | un livello più dentro / più fuori |
 | trascinare sulle celle, o Ctrl+A due volte | sceglie più celle: formati, colori, copia, taglia e Canc valgono per tutte |

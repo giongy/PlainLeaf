@@ -23,6 +23,8 @@ public class Settings
     public string QuickFolder { get; set; } = "";
     public string LastFolder { get; set; } = "";
     public string LastNote { get; set; } = "";
+    /// <summary>The folders left closed in each notes file, by its path in lower case.</summary>
+    public Dictionary<string, List<string>> Closed { get; set; } = [];
     public double[]? Window { get; set; }
     public bool Maximized { get; set; }
     /// <summary>The X hides the window and the program stays next to the clock, ready for its shortcuts; otherwise the X closes it.</summary>
@@ -63,7 +65,12 @@ public class Settings
     public static Settings Load()
     {
         TakeOver();
-        try { return JsonSerializer.Deserialize(System.IO.File.ReadAllText(FilePath), SettingsJson.Default.Settings) ?? new(); }
+        try
+        {
+            var s = JsonSerializer.Deserialize(System.IO.File.ReadAllText(FilePath), SettingsJson.Default.Settings) ?? new();
+            if (s.Theme == "seppia") s.Theme = "chiaro"; // a theme of the versions up to 1.5.0
+            return s;
+        }
         catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException) { return new(); }
     }
 

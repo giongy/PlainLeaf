@@ -50,12 +50,29 @@ static class Ui
     }
 
     /// <summary>Adds a command to a menu, or to a submenu.</summary>
-    public static MenuItem Add(this ItemsControl menu, string text, string key, Action act)
+    public static MenuItem Add(this ItemsControl menu, string text, string key, Action act, string glyph = "")
     {
         var i = new MenuItem { Header = text.Replace("_", "__"), InputGestureText = key }; // a single "_" would mark an access key
+        i.Resources["TextFillColorDisabledBrush"] = Theme.Get("Dim"); // the shortcut, which Windows writes too pale to read
+        if (glyph != "") i.Icon = Sign(glyph);
         i.Click += (_, _) => act();
         menu.Items.Add(i);
         return i;
+    }
+
+    public static TextBlock Sign(string glyph) => new TextBlock { Text = glyph, FontFamily = Icons, FontSize = 14, Width = 18, VerticalAlignment = VerticalAlignment.Center }.Ink("Accent");
+
+    /// <summary>The title of a group of commands, with a line above when it is not the first.</summary>
+    public static void Section(this ContextMenu menu, string title)
+    {
+        if (menu.Items.Count > 0) menu.Items.Add(new Separator { Margin = new Thickness(0, 4, 0, 0) });
+        var text = new FrameworkElementFactory(typeof(TextBlock));
+        text.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding("Header") { RelativeSource = System.Windows.Data.RelativeSource.TemplatedParent });
+        text.SetResourceReference(TextBlock.ForegroundProperty, "Dim");
+        text.SetValue(TextBlock.FontSizeProperty, 12.0);
+        text.SetValue(TextBlock.FontWeightProperty, FontWeights.SemiBold);
+        text.SetValue(FrameworkElement.MarginProperty, new Thickness(14, 8, 14, 3));
+        menu.Items.Add(new MenuItem { Header = title, IsEnabled = false, Focusable = false, Template = new ControlTemplate(typeof(MenuItem)) { VisualTree = text } });
     }
 
     /// <summary>Turns the start with Windows on or off; says so when Windows does not allow it. Returns how it is now.</summary>

@@ -152,7 +152,7 @@ foreach (var f in Directory.GetFiles(Path.Combine(Here(), "..", "src"), "*.*").W
         foreach (Match m in Regex.Matches(Regex.Replace(line, @"\s// .*", ""), """(?<!L\.T\()"((?:[^"\\]|\\.)*)"|="([^"{]+)" """.TrimEnd()))
             Eq(false, m.Value.Trim('=', '"') is var s && s is not ("Link" or "auto") && L.Texts.ContainsKey(s), $"{Path.GetFileName(f)}: written without L.T: {m.Value}");
     }
-Eq("", string.Join(" / ", L.Texts.Keys.Where(k => !used.Contains(k) && k is not ("auto" or "chiaro" or "carta" or "seppia" or "menta" or "scuro" or "grafite"))), "texts no longer used");
+Eq("", string.Join(" / ", L.Texts.Keys.Where(k => !used.Contains(k) && k is not ("auto" or "chiaro" or "carta" or "neutro" or "menta" or "scuro" or "grafite"))), "texts no longer used");
 foreach (var code in L.Codes)
 {
     L.Use(code);

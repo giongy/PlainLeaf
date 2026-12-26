@@ -69,8 +69,9 @@ static class UiTests
     static string Tree => string.Join("|", App.Store.Book.In(Zone.Active).Select(f => f.Name + ":" + string.Join(",", f.Notes.Select(n => n.Title))));
     static string Grid_ => string.Join("/", Text.Split('\n').Where(l => l.StartsWith('|')).Select(l => string.Join(",", l.Trim('|').Split('|').Select(c => c.Trim() is var s && s.Trim('-', ':') == "" && s != "" ? "---" : s))));
     static T Win<T>() where T : Window => app.Windows.OfType<T>().First(x => x.IsVisible);
-    static MenuItem Menu(string header) => PresentationSource.CurrentSources.OfType<System.Windows.Interop.HwndSource>()
-        .Where(s => s.RootVisual != null).SelectMany(s => All<MenuItem>(s.RootVisual)).First(m => (string)m.Header == header && m.IsVisible);
+    /// <summary>A command of the open menus; inside: of this submenu.</summary>
+    static MenuItem Menu(string header, string? inside = null) => PresentationSource.CurrentSources.OfType<System.Windows.Interop.HwndSource>()
+        .Where(s => s.RootVisual != null).SelectMany(s => All<MenuItem>(s.RootVisual)).First(m => (string)m.Header == header && m.IsVisible && (inside == null || m.Parent is MenuItem p && (string)p.Header == inside));
 
     static async Task Fresh(string body)
     {
@@ -586,10 +587,20 @@ static class UiTests
             Check(title.Text == "Bollette", "Giù apre il risultato", title.Text);
             await Click(search); await Key(System.Windows.Input.Key.Escape);
             Check(tree.Items.Count == 2 && search.Text == "", "Esc azzera");
+            await Click(search); await Type("luce"); await Click((FrameworkElement)w.FindName("SearchClear"));
+            Check(tree.Items.Count == 2 && search.Text == "" && search.IsKeyboardFocused && !((UIElement)w.FindName("SearchClear")).IsVisible, "la × svuota la ricerca e si continua a scrivere");
             await Click(All<TextBlock>((WrapPanel)w.FindName("TagPanel")).First(t => t.Text == "#urgente"));
             Check(tree.Items.Count == 1, "clic su un'etichetta");
             await Click(All<TextBlock>((WrapPanel)w.FindName("TagPanel")).First(t => t.Text == "#urgente"));
             Check(tree.Items.Count == 2, "secondo clic: tutte");
+            TextBlock Chip(string t) => All<TextBlock>((WrapPanel)w.FindName("TagPanel")).First(x => x.Text == t);
+            bool Seen(string t) => All<TextBlock>(tree).Any(x => x.Text == t);
+            App.Store.Book.Notes.First(n => n.Title == "Gabriele").Body = "#mate testo"; w.BookChanged(); await Idle(200); // other groups may have written there
+            await Click(Chip("#urgente")); await Click(Chip("#mate"));
+            Check(Seen("Bollette") && Seen("Gabriele") && !Seen("Spesa") && !Seen("Alessandro"), "due etichette: le note con almeno una");
+            await Click(search); await Type("luce"); Check(Seen("Bollette") && !Seen("Gabriele"), "due etichette e una ricerca"); await Key(System.Windows.Input.Key.Escape);
+            await Click(Chip("#urgente")); Check(!Seen("Bollette") && Seen("Gabriele"), "toglierne una lascia l'altra");
+            await Click(Chip("#mate")); Check(tree.Items.Count == 2 && Seen("Alessandro"), "tolte entrambe: tutte");
             // Signs that do not count in a comparison: what is found can be shorter than the word looked for.
             await Fresh("so\u00ADle strasse sole\nstra\u00DFe\nsole");
             foreach (string word in (string[])["sole", "strasse", "so\u00ADle", "\u00AD"])
@@ -964,6 +975,8 @@ static class UiTests
             Check(App.Settings.File == three && File.ReadAllText(three) == File.ReadAllText(file), "copia altrove", App.Settings.File);
             Check(Directory.Exists(Path.Combine(Path.GetDirectoryName(three)!, "immagini")), "copia anche le immagini");
             await Click(fb); Shot("menu-file"); await Click(Menu("Prove")); await Idle(400); Check(App.Settings.File == file, "file recente", App.Settings.File);
+            await Click(fb); await Click(Menu("Togli dall'elenco")); await Idle(400); Shot("menu-togli"); await Click(Menu("secondo", inside: "Togli dall'elenco"));
+            Check(!App.Settings.Recent.Contains(two) && App.Settings.Recent.Contains(file) && File.Exists(two) && !Settings.Load().Recent.Contains(two), "tolto dall'elenco, il file resta", string.Join(" ", App.Settings.Recent));
         });
         await Group("sottocartelle", async () =>
         {
@@ -1023,6 +1036,34 @@ static class UiTests
             await Click(Row("Cestino"), right: true); var clearing = Click(Menu("Svuota il cestino")); await Idle(700); await Key(System.Windows.Input.Key.Left, anyWindow: true); await Key(System.Windows.Input.Key.Enter, anyWindow: true); await clearing; await Idle(300);
             Check(!Disk.Contains("Cestino"), "svuota il cestino", Disk);
             File.WriteAllText(file, kept); await Idle(1800); await Click(Row("Tutte le note"));
+        });
+        await Group("cartelle chiuse", async () =>
+        {
+            string big = Path.Combine(Settings.Home, "grande.md");
+            File.WriteAllText(big, string.Concat(Enumerable.Range(1, 12).Select(f => $"# {(f == 3 ? "C2/Dentro" : "C" + f)}\n\n" + string.Concat(Enumerable.Range(1, 6).Select(n => $"## n{f}.{n}\n\ntesto {f}-{n}\n\n")))));
+            string Open() => string.Join(",", App.Store.Book.Folders.Where(f => f.Expanded).Select(f => f.Name));
+            FrameworkElement Arrow(string name) { DependencyObject d = Item(name); while (d is not TreeViewItem) d = VisualTreeHelper.GetParent(d); return All<System.Windows.Controls.Primitives.ToggleButton>(d).First(); }
+            Files.Switch(big); await Idle(400);
+            Check(Open() == "C1" && title.Text == "n1.1" && All<TreeViewItem>(tree).Count() == 17, "file grande mai visto: aperta solo la cartella della nota", Open());
+            Check(All<TextBlock>(tree).Any(t => t.Text == "12"), "il numero conta anche le sottocartelle chiuse");
+            await Click(Arrow("C2")); Check(Open() == "C1,C2" && All<TextBlock>(tree).Any(t => t.Text == "n2.1") && All<TextBlock>(tree).Any(t => t.Text == "Dentro"), "aprire una cartella mostra note e sottocartelle", Open());
+            await Click(Item("n2.1")); Check(title.Text == "n2.1", "clic su una nota appena comparsa", title.Text);
+            await Click(Item("C2"), right: true); Shot("menu-cartella"); await Click(Menu("Chiudi tutte le cartelle"));
+            Check(Open() == "" && All<TreeViewItem>(tree).Count() == 11 && title.Text == "n2.1", "chiudi tutte", Open());
+            Shot("tutte-chiuse");
+            await Click(title); await Key(System.Windows.Input.Key.A, Ctrl); await Type("rinominata"); await Click(Arrow("C2"));
+            Check(All<TextBlock>(tree).Any(t => t.Text == "rinominata"), "titolo cambiato a cartella chiusa");
+            await Click((FrameworkElement)w.FindName("FoldButton")); Check(Open() == "", "il pulsante chiude se una è aperta", Open()); await Click((FrameworkElement)w.FindName("FoldButton")); Check(App.Store.Book.Folders.All(f => f.Expanded) && All<TextBlock>(tree).Any(t => t.Text == "n3.1"), "apri tutte", Open());
+            await Click((FrameworkElement)w.FindName("FoldButton")); Check(Open() == "", "il pulsante chiude e apre tutte", Open()); await Click(Arrow("C4"));
+            Files.Switch(file); await Idle(400); Check(App.Store.Book.Folders.All(f => f.Expanded), "un file piccolo resta aperto", Open());
+            Files.Switch(big); await Idle(400); Check(Open() == "C4", "si ritrovano le cartelle come erano", Open());
+            Check(Settings.Load().Closed.Values.Any(c => c.Count == 11 && !c.Contains("C4")), "scritte nelle impostazioni");
+            await Key(System.Windows.Input.Key.F, Ctrl); await Type("testo 9-3"); Check(tree.Items.Count == 1 && All<TextBlock>(tree).Any(t => t.Text == "n9.3"), "la ricerca trova nelle cartelle chiuse");
+            await Key(System.Windows.Input.Key.Escape); await Idle(100); Check(Open() == "C4", "dopo la ricerca tornano chiuse", Open());
+            await Click(Item("C1"), right: true); await Click(Menu("Chiudi tutte le cartelle"));
+            await Key(System.Windows.Input.Key.F, Ctrl); await Key(System.Windows.Input.Key.Down); Check(title.Text == "n1.1" && Open() == "C1", "Giù senza ricerca apre la prima nota", title.Text + " " + Open());
+            app.SaveNow(); File.WriteAllText(big, File.ReadAllText(big) + "\n# Nuova\n\n## fuori\n\nx\n"); await Idle(1800); Check(Open() == "C1,Nuova", "modifica da fuori: le altre restano chiuse", Open());
+            Files.Switch(file); await Idle(400);
         });
         await Group("guida e lingue", async () =>
         {

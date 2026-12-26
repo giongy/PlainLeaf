@@ -13,7 +13,7 @@ public partial class MainWindow : Window
     static Notebook Book => App.Store.Book;
     Note? _note;
     bool _loading;
-    string? _tag;
+    readonly HashSet<string> _tags = []; // the tags chosen: a note with any of them is shown
     string _tagLine = "";
     readonly DispatcherTimer _tagTimer = new() { Interval = TimeSpan.FromMilliseconds(500) };
 
@@ -82,6 +82,7 @@ public partial class MainWindow : Window
         var r = RestoreBounds;
         if (!r.IsEmpty) App.Settings.Window = [r.X, r.Y, r.Width, r.Height, SideCol.Width.Value]; // the width chosen, also while a narrow window takes some of it
         if (_note != null) { App.Settings.LastNote = _note.Title; App.Settings.LastFolder = Book.FolderOf(_note)?.Name ?? ""; }
+        RememberFolders();
     }
 
     // ---------- content ----------
@@ -97,22 +98,56 @@ public partial class MainWindow : Window
 
     void FileMenu(object sender, RoutedEventArgs e)
     {
+        NewFileMenu().IsOpen = true;
+    }
+
+    ContextMenu NewFileMenu()
+    {
         var menu = new ContextMenu { PlacementTarget = FileButton, Placement = System.Windows.Controls.Primitives.PlacementMode.Top };
-        menu.Add(L.T("Nuovo file…"), "", () => Files.New(this));
-        menu.Add(L.T("Apri file…"), "Ctrl+O", () => Files.Open(this));
-        menu.Add(L.T("Copia altrove…"), "", () => Files.CopyTo(this)).ToolTip = L.T("Copia note e immagini in un altro posto e continua da lì");
-        menu.Add(L.T("Mostra nella cartella"), "", Files.ShowInFolder);
-        menu.Items.Add(new Separator());
-        menu.Add(L.T("Esporta tutto in PDF…"), "", () => _ = Export.Ask(this, true));
-        menu.Add(L.T("Esporta tutto in HTML…"), "", () => _ = Export.Ask(this, false)).ToolTip = L.T("Una sola pagina con tutte le note e le immagini, da aprire in qualsiasi browser");
-        menu.Items.Add(new Separator());
+        menu.Section(L.T("File delle note"));
+        menu.Add(L.T("Nuovo file…"), "", () => Files.New(this), "\uE710");
+        menu.Add(L.T("Apri file…"), "Ctrl+O", () => Files.Open(this), "\uE8E5");
+        menu.Section(L.T("File aperto"));
+        menu.Add(L.T("Copia altrove…"), "", () => Files.CopyTo(this), "\uE8C8").ToolTip = L.T("Copia note e immagini in un altro posto e continua da lì");
+        menu.Add(L.T("Mostra nella cartella"), "", Files.ShowInFolder, "\uE838");
+        menu.Add(L.T("Esporta tutto in PDF…"), "", () => _ = Export.Ask(this, true), "\uEA90");
+        menu.Add(L.T("Esporta tutto in HTML…"), "", () => _ = Export.Ask(this, false), "\uE774").ToolTip = L.T("Una sola pagina con tutte le note e le immagini, da aprire in qualsiasi browser");
+        menu.Section(L.T("File recenti"));
         foreach (var f in App.Settings.Recent.ToList())
         {
-            bool same = App.Settings.Recent.Count(x => Path.GetFileName(x) == Path.GetFileName(f)) > 1; // same name: tell them apart by folder
-            var i = menu.Add(Path.GetFileNameWithoutExtension(f) + (same ? "  (" + Path.GetFileName(Path.GetDirectoryName(f)) + ")" : ""), "", () => { if (f != App.Settings.File) Files.Switch(f); });
-            (i.ToolTip, i.IsChecked) = (f, f == App.Settings.File);
+            bool open = f == App.Settings.File;
+            var i = menu.Add(RecentName(f), "", () => { if (!open) Files.Switch(f); }, open ? "\uE73E" : "\uE8A5");
+            (i.ToolTip, i.IsChecked) = (f, open);
+            if (open) i.FontWeight = FontWeights.SemiBold;
         }
-        menu.IsOpen = true;
+        if (App.Settings.Recent.Count > 1) menu.Items.Add(ForgetMenu());
+        return menu;
+    }
+
+    static string RecentName(string f)
+    {
+        bool same = App.Settings.Recent.Count(x => Path.GetFileName(x) == Path.GetFileName(f)) > 1; // same name: tell them apart by folder
+        return Path.GetFileNameWithoutExtension(f) + (same ? "  (" + Path.GetFileName(Path.GetDirectoryName(f)) + ")" : "");
+    }
+
+    /// <summary>Takes files off the list of the recent ones. The files stay where they are; the open one cannot leave.</summary>
+    static MenuItem ForgetMenu()
+    {
+        var forget = new MenuItem { Header = L.T("Togli dall'elenco"), Icon = Ui.Sign("\uE738") };
+        foreach (var f in App.Settings.Recent.ToList())
+        {
+            var i = forget.Add(RecentName(f), "", () =>
+            {
+                App.Settings.Recent.Remove(f);
+                App.Settings.Closed.Remove(f.ToLowerInvariant());
+                App.Settings.Save();
+            });
+            bool open = f == App.Settings.File;
+            i.IsEnabled = !open;
+            i.ToolTip = f + "\n" + (open ? L.T("È il file aperto: per toglierlo aprine prima un altro") : L.T("Il file non viene cancellato"));
+            ToolTipService.SetShowOnDisabled(i, true);
+        }
+        return forget;
     }
 
     /// <summary>The notebook changed outside the editor (load, sync, merge).</summary>
@@ -133,6 +168,7 @@ public partial class MainWindow : Window
             string title = _note?.Title ?? App.Settings.LastNote;
             Open(all.Find(p => p.n.Title == title && p.f.Name == App.Settings.LastFolder).n ?? all.FirstOrDefault().n);
         }
+        RestoreFolders();
         RefreshTags();
         RefreshTree();
         CheckCopies();
@@ -235,7 +271,7 @@ public partial class MainWindow : Window
 
     void ClearFilter()
     {
-        _tag = null;
+        _tags.Clear();
         _view = View.All;
         Search.Text = "";
         RefreshTags();
@@ -406,6 +442,12 @@ public partial class MainWindow : Window
             default:
                 menu.Add(L.T("Nuova cartella"), "Ctrl+Shift+N", NewFolder);
                 break;
+        }
+        if (Tree.Items.Cast<TreeViewItem>().Any(i => i.Tag is Folder))
+        {
+            menu.Items.Add(new Separator());
+            menu.Add(L.T("Chiudi tutte le cartelle"), "", () => ExpandAll(false));
+            menu.Add(L.T("Apri tutte le cartelle"), "", () => ExpandAll(true));
         }
         menu.PlacementTarget = Tree;
         menu.IsOpen = true;

@@ -16,14 +16,14 @@ public static class Theme
     public static event Action? Changed;
 
     /// <summary>Names shown in the settings. "auto" follows Windows with the first light and dark themes.</summary>
-    public static readonly string[] Names = ["auto", "chiaro", "carta", "seppia", "menta", "scuro", "grafite"];
+    public static readonly string[] Names = ["auto", "chiaro", "neutro", "carta", "menta", "scuro", "grafite"];
 
     // What each variant changes with respect to the light or dark palette.
     static readonly Dictionary<string, Dictionary<string, string>> Variants = new()
     {
         // Ivory sheet, blue-black ink, cardboard at the side; its lines are a fifth of the ink.
         ["carta"] = new() { ["Bg"] = "#FDF9EE", ["Side"] = "#EBE0CB", ["Fg"] = "#1F2A44", ["Dim"] = "#6A6253", ["Accent"] = "#2C4F94", ["Line"] = "#CDBFA3", ["CodeBg"] = "#F2EAD8", ["Popup"] = "#FFFDF6", ["Hover"] = "#DFD2B8", ["Sel"] = "#D9CDB4", ["Mark"] = "#FFE64D", ["MarkGreen"] = "#ABE86F", ["MarkBlue"] = "#94D5FF", ["MarkPink"] = "#FFA9C0", ["MarkViolet"] = "#D2B4FF", ["Rule"] = "#331F5AA8", ["Margin"] = "#99D0454C" },
-        ["seppia"] = new() { ["Bg"] = "#FBF3E4", ["Side"] = "#F2E7D3", ["Fg"] = "#4A3B2A", ["Dim"] = "#9C8A72", ["Accent"] = "#A0522D", ["Line"] = "#DFD0B8", ["CodeBg"] = "#F3E8D5", ["Popup"] = "#FFFAF0", ["Hover"] = "#E9DBC3" },
+        ["neutro"] = new() { ["Bg"] = "#FFFFFF", ["Side"] = "#F3F3F3", ["Fg"] = "#1F1F1F", ["Dim"] = "#616161", ["Accent"] = "#005FB8", ["Line"] = "#D1D1D1", ["CodeBg"] = "#F5F5F5", ["Popup"] = "#FFFFFF", ["Hover"] = "#E8E8E8", ["Sel"] = "#DEDEDE" },
         ["menta"] = new() { ["Bg"] = "#F7FCF9", ["Side"] = "#E9F5EE", ["Fg"] = "#23382E", ["Dim"] = "#7C978A", ["Accent"] = "#1F7A54", ["Line"] = "#CFE3D8", ["CodeBg"] = "#EAF4EE", ["Hover"] = "#D8ECE1" },
         ["grafite"] = new() { ["Bg"] = "#1E1E1E", ["Side"] = "#181818", ["Fg"] = "#DDDDDD", ["Dim"] = "#858585", ["Accent"] = "#E0A458", ["Line"] = "#3A3A3A", ["CodeBg"] = "#262626", ["Popup"] = "#252526", ["Hover"] = "#343434" },
     };
@@ -49,7 +49,8 @@ public static class Theme
             "CheckBoxCheckBackgroundFillChecked", "CheckBoxCheckBackgroundFillCheckedPointerOver", "CheckBoxCheckBackgroundFillCheckedPressed",
             "CheckBoxCheckBackgroundStrokeChecked", "CheckBoxCheckBackgroundStrokeCheckedPointerOver", "CheckBoxCheckBackgroundStrokeCheckedPressed"]),
         ("Bg", ["CheckBoxCheckGlyphForeground", "AccentButtonForeground", "AccentButtonForegroundPointerOver", "AccentButtonForegroundPressed"]),
-        ("Sel", ["TreeViewItemBackgroundSelected"]), ("Hover", ["TreeViewItemBackgroundPointerOver"]),
+        ("Sel", ["TreeViewItemBackgroundSelected"]), ("Hover", ["TreeViewItemBackgroundPointerOver", "MenuBarItemBackgroundSelected"]),
+        ("Popup", ["ContextMenuBackground", "FlyoutBackground"]), ("Edge", ["ContextMenuBorderBrush", "FlyoutBorderBrush"]), ("Line", ["SeparatorBorderBrush"]),
     ];
 
     static Theme() => EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent, new RoutedEventHandler((w, _) => Caption((Window)w)));
@@ -63,7 +64,7 @@ public static class Theme
     {
         Dark = mode switch
         {
-            "chiaro" or "carta" or "seppia" or "menta" => false,
+            "chiaro" or "neutro" or "carta" or "menta" => false,
             "scuro" or "grafite" => true,
             _ => Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "AppsUseLightTheme", 1) is 0
         };
@@ -80,6 +81,10 @@ public static class Theme
             brush.Freeze();
             app.Resources[key] = brush;
         }
+        // The border of the menus: a line that shows also where their background is close to the one below.
+        var edge = new SolidColorBrush(((SolidColorBrush)Get("Line")).Color * .6f + ((SolidColorBrush)Get("Dim")).Color * .4f);
+        edge.Freeze();
+        app.Resources["Edge"] = edge;
         foreach (var (key, brushes) in Controls)
             foreach (var b in brushes) app.Resources[b] = app.Resources[key];
         foreach (Window w in app.Windows) Caption(w);

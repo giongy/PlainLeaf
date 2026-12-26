@@ -48,10 +48,31 @@
         </Button>
       </DockPanel>
       <Grid DockPanel.Dock="Top" Margin="10,12,10,4">
-        <TextBox x:Name="Search" AutomationProperties.Name="{l:T 'Cerca'}" TextChanged="SearchChanged" PreviewKeyDown="SearchKey"/>
-        <TextBlock x:Name="SearchHint" Text="{l:T 'Cerca (Ctrl+F)'}" Foreground="{DynamicResource Dim}" Margin="12,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+        <TextBox x:Name="Search" Padding="0" AutomationProperties.Name="{l:T 'Cerca'}" TextChanged="SearchChanged" PreviewKeyDown="SearchKey" Foreground="{DynamicResource Fg}" CaretBrush="{DynamicResource Fg}">
+          <TextBox.Template>
+            <ControlTemplate TargetType="TextBox">
+              <Border x:Name="b" Background="{DynamicResource Bg}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="6" Height="32">
+                <DockPanel>
+                  <TextBlock x:Name="lens" Text="&#xE721;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" Margin="10,0,7,0" VerticalAlignment="Center" Foreground="{DynamicResource Accent}"/>
+                  <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center" Margin="0,0,32,1"/>
+                </DockPanel>
+              </Border>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Dim}"/></Trigger>
+                <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Accent}"/></Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </TextBox.Template>
+        </TextBox>
+        <TextBlock x:Name="SearchHint" Text="{l:T 'Cerca (Ctrl+F)'}" Foreground="{DynamicResource Dim}" Margin="34,0,8,1" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" IsHitTestVisible="False"/>
+        <Button x:Name="SearchClear" Style="{StaticResource Tool}" Content="&#xE711;" FontSize="10" HorizontalAlignment="Right" Visibility="Collapsed" ToolTip="{l:T 'Svuota la ricerca (Esc)'}" AutomationProperties.Name="{l:T 'Svuota la ricerca (Esc)'}" Click="SearchClearClick"/>
       </Grid>
-      <WrapPanel x:Name="ViewsTop" DockPanel.Dock="Top" Margin="8,2,8,4"/>
+      <DockPanel DockPanel.Dock="Top" Margin="8,2,8,4">
+        <Button x:Name="FoldButton" Style="{StaticResource Tool}" DockPanel.Dock="Right" VerticalAlignment="Top" Click="FoldClick">
+          <Path x:Name="FoldSign" Stroke="{DynamicResource Dim}" StrokeThickness="1.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+        </Button>
+        <WrapPanel x:Name="ViewsTop"/>
+      </DockPanel>
       <StackPanel x:Name="ViewsBottom" DockPanel.Dock="Bottom" Margin="8,4,8,0"/>
       <ScrollViewer DockPanel.Dock="Top" MaxHeight="84" VerticalScrollBarVisibility="Auto" Margin="10,2,10,2">
         <WrapPanel x:Name="TagPanel"/>

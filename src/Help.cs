@@ -60,7 +60,7 @@ public class HelpPopup : Popup
         Row("Ctrl+B, I, H", L.T("grassetto, corsivo, evidenziato"));
         Row("Ctrl+E", L.T("codice"));
         Row("[[", L.T("collega un'altra nota, come il pulsante in alto; un clic la apre"));
-        Row(L.T("#parola"), L.T("etichetta: la trovi a sinistra, un clic filtra le note"));
+        Row(L.T("#parola"), L.T("etichetta: la trovi a sinistra, un clic filtra le note; puoi sceglierne più di una"));
         Row("Ctrl+V", L.T("incolla: elenchi, tabelle e grassetto di altri programmi restano tali; con Shift, solo il testo"));
         Row(L.T("Nome del file"), L.T("in basso a sinistra: apri, copia, esporta tutto in PDF o HTML"));
         Row("Ctrl+Z", L.T("annulla l'ultima modifica"));

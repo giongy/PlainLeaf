@@ -20,7 +20,7 @@
         </Setter.Value>
       </Setter>
     </Style>
-    <!-- The star and the padlock of a note: a frame of their own, coloured when they are on (Tag). -->
+    <!-- The buttons beside the title of a note: a frame of their own, coloured when they are on (Tag). -->
     <Style x:Key="Framed" TargetType="Button" BasedOn="{StaticResource Tool}">
       <Setter Property="Template">
         <Setter.Value>
@@ -196,7 +196,9 @@
           <l:FormatBar x:Name="Format" DockPanel.Dock="Top" Margin="28,10,12,0"/>
           <DockPanel DockPanel.Dock="Top" Margin="36,14,16,6">
           <Button x:Name="LockButton" DockPanel.Dock="Right" Style="{StaticResource Framed}" VerticalAlignment="Center" Margin="6,0,8,0" Click="LockClick"/>
-          <Button x:Name="StarButton" DockPanel.Dock="Right" Style="{StaticResource Framed}" VerticalAlignment="Center" Margin="8,0,0,0" Click="StarClick"/>
+          <Button x:Name="StarButton" DockPanel.Dock="Right" Style="{StaticResource Framed}" VerticalAlignment="Center" Margin="6,0,0,0" Click="StarClick"/>
+          <Button x:Name="PrintButton" DockPanel.Dock="Right" Style="{StaticResource Framed}" VerticalAlignment="Center" Margin="6,0,0,0" Content="&#xE749;" ToolTip="{l:T 'Stampa la nota (Ctrl+P)'}" AutomationProperties.Name="{l:T 'Stampa la nota (Ctrl+P)'}" Click="PrintClick"/>
+          <Button x:Name="PdfButton" DockPanel.Dock="Right" Style="{StaticResource Framed}" VerticalAlignment="Center" Margin="8,0,0,0" Content="&#xEA90;" ToolTip="{l:T 'Esporta la nota in PDF'}" AutomationProperties.Name="{l:T 'Esporta la nota in PDF'}" Click="PdfClick"/>
           <TextBox x:Name="TitleBox" Padding="0" BorderThickness="0" FontFamily="{DynamicResource TitleFont}" FontSize="28" FontWeight="SemiBold" Foreground="{DynamicResource Fg}" CaretBrush="{DynamicResource Fg}"
                    AutomationProperties.Name="{l:T 'Titolo della nota'}" TextChanged="TitleChanged" PreviewKeyDown="TitleKey" MaxLength="200">
             <TextBox.Template>

@@ -20,7 +20,9 @@ Se incolli un testo o un'immagine, l'app legge gli appunti in quel momento. I li
 apri tu. Le immagini dal web non vengono scaricate.
 
 Se esporti le note in PDF o HTML, il file nasce sul PC, dove scegli tu. Per il PDF l'app usa Microsoft Edge, senza
-finestra e con un profilo vuoto, su una copia temporanea che cancella subito dopo.
+finestra e con un profilo vuoto, su una copia temporanea che cancella subito dopo. Per stampare una nota apre la
+finestra di stampa di Edge allo stesso modo, e cancella la copia quando la chiudi (o, se nel frattempo hai chiuso l'app, al
+suo prossimo avvio).
 
 ## Come cancellare i dati
 
@@ -60,7 +62,9 @@ When you paste a text or a picture, the app reads the clipboard at that moment. 
 open them. Pictures on the web are not downloaded.
 
 When you export the notes to PDF or HTML, the file is made on the PC, where you choose. For the PDF the app uses Microsoft
-Edge, with no window and an empty profile, on a temporary copy that it deletes right after.
+Edge, with no window and an empty profile, on a temporary copy that it deletes right after. To print a note it
+opens the print window of Edge in the same way, and deletes the copy when you close it (or, if you have closed the app in the
+meantime, the next time it starts).
 
 ## How to delete your data
 

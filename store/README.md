@@ -120,7 +120,7 @@ Search in all the files at once, with the results grouped by file
 Links between notes
 Pictures pasted or dragged into a note
 Paste from Word, Excel and web pages: lists, tables and bold stay as they are
-All the notes, or all the files, exported to one PDF or one HTML page
+One note printed or exported to PDF; all the notes, or all the files, in one PDF or one HTML page
 Quick note from any program with a keyboard shortcut of your choice
 Saves by itself, with a backup every day for the last 30 days
 Changes made on two PCs merged note by note
@@ -144,6 +144,7 @@ plain text notes
 ### What's new in this version
 
 ```
+• Export a single note to PDF, or print it with Ctrl+P: two new buttons beside the title, also in the right-click menu.
 • A padlock for your notes: a locked note cannot be changed by mistake. To edit it, remove the padlock and confirm.
 • Writing works like in a word processor: split a word in italics, break a line in bold, delete or join lines, and the formatting follows the letters. No Markdown signs left around.
 • Links open in a small window, to change their text and address.
@@ -216,7 +217,7 @@ Ricerca in tutti i file insieme, con i risultati divisi per file
 Link tra una nota e l'altra
 Immagini incollate o trascinate dentro una nota
 Incolla da Word, Excel e pagine web: elenchi, tabelle e grassetto restano tali
-Tutte le note, o tutti i file, esportati in un solo PDF o in una pagina HTML
+Una nota stampata o esportata in PDF; tutte le note, o tutti i file, in un solo PDF o in una pagina HTML
 Nota rapida da qualsiasi programma, con una scorciatoia a tua scelta
 Si salva da sola, con una copia di sicurezza al giorno per gli ultimi 30 giorni
 Modifiche fatte su due PC unite nota per nota
@@ -240,6 +241,7 @@ lista cose da fare
 ### Novità di questa versione
 
 ```
+• Una nota sola si esporta in PDF o si stampa con Ctrl+P: due pulsanti nuovi accanto al titolo, anche nel clic destro.
 • Un lucchetto per le note: una nota bloccata non si modifica per sbaglio. Per cambiarla togli il lucchetto e confermi.
 • Si scrive come in un programma di scrittura: spezzi una parola in corsivo, vai a capo dentro il grassetto, cancelli o unisci righe, e il formato segue le lettere. Nessun segno di Markdown lasciato in giro.
 • I link si aprono in una piccola finestra, per cambiarne testo e indirizzo.
@@ -312,7 +314,7 @@ Búsqueda en todos los archivos a la vez, con los resultados agrupados por archi
 Enlaces entre notas
 Imágenes pegadas o arrastradas dentro de una nota
 Pega desde Word, Excel y páginas web: listas, tablas y negritas se conservan
-Todas las notas, o todos los archivos, en un solo PDF o en una página HTML
+Una nota impresa o exportada a PDF; todas las notas, o todos los archivos, en un solo PDF o en una página HTML
 Nota rápida desde cualquier programa, con el atajo que elijas
 Se guarda sola, con una copia de seguridad al día de los últimos 30 días
 Cambios hechos en dos PC unidos nota por nota
@@ -336,6 +338,7 @@ bloc de notas
 ### Novedades de esta versión
 
 ```
+• Una sola nota se exporta a PDF o se imprime con Ctrl+P: dos botones nuevos junto al título, también en el menú del clic derecho.
 • Un candado para tus notas: una nota bloqueada no se modifica por error. Para cambiarla, quita el candado y confirma.
 • Se escribe como en un procesador de textos: divides una palabra en cursiva, saltas de línea dentro de la negrita, borras o unes líneas, y el formato sigue a las letras. Sin signos de Markdown sueltos.
 • Los enlaces se abren en una pequeña ventana, para cambiar su texto y su dirección.
@@ -408,7 +411,7 @@ Recherche dans tous les fichiers à la fois, avec les résultats classés par fi
 Liens entre les notes
 Images collées ou glissées dans une note
 Collez depuis Word, Excel et le web : listes, tableaux et gras sont conservés
-Toutes les notes, ou tous les fichiers, dans un seul PDF ou une page HTML
+Une note imprimée ou exportée en PDF ; toutes les notes, ou tous les fichiers, dans un seul PDF ou une page HTML
 Note rapide depuis n'importe quel programme, avec le raccourci de votre choix
 Enregistrement automatique, avec une sauvegarde par jour pour les 30 derniers jours
 Modifications faites sur deux PC fusionnées note par note
@@ -432,6 +435,7 @@ bloc-notes
 ### Nouveautés de cette version
 
 ```
+• Une seule note s'exporte en PDF ou s'imprime avec Ctrl+P : deux nouveaux boutons à côté du titre, aussi dans le menu du clic droit.
 • Un cadenas pour vos notes : une note verrouillée ne se modifie pas par erreur. Pour la changer, retirez le cadenas et confirmez.
 • On écrit comme dans un traitement de texte : coupez un mot en italique, allez à la ligne dans le gras, supprimez ou joignez des lignes, et la mise en forme suit les lettres. Aucun signe Markdown ne traîne.
 • Les liens s'ouvrent dans une petite fenêtre, pour changer leur texte et leur adresse.

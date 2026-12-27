@@ -307,6 +307,11 @@ Eq(false, all.Contains("Buttata") || all.Contains("segreto") || all.Contains("Vu
 Eq(true, all.Contains("<title>Mie &lt;note&gt;</title>"), "export, title");
 Eq(false, Regex.IsMatch(all, "<script|<link|src=\"http|url\\(|@import"), "export, the page needs nothing else");
 
+// One note alone.
+string One(bool print) { var o = new StringWriter(); HtmlPage.WriteNote(o, new Note { Title = "A & b", Body = "[B](#b) [qui](#t) ![](immagini/a.png)\n\n# T", Favorite = true, Locked = true }, _ => "data:1", print); return o.ToString().ReplaceLineEndings("\n"); }
+Eq(true, One(false).Contains("<title>A &amp; b</title>") && One(false).Contains("<body>\n<main>\n<article id=\"n1\">\n<h2>A &amp; b</h2>\n<p>B <a href=\"#n1-t\">qui</a> <img src=\"data:1\" alt=\"\"></p>\n<h3 id=\"n1-t\">T</h3>\n</article>\n</main>\n</body>"), "export, one note: no index, no links to notes that are not there");
+Eq("False,True", One(false).Contains("<script") + "," + One(true).Contains("print()"), "export, one note: a script only to print");
+
 // More files in one page.
 var pages = new StringWriter();
 HtmlPage.Write(pages, "Tutte", [new("Uno", Notebook.Parse("# F\n\n## A\n\n[B](#b) ![](immagini/x.png)\n\n### T\n"), _ => "data:1"), new("Vuoto", Notebook.Parse("# Cestino\n\n## z\n"), _ => null), new("Due & tre", Notebook.Parse("# F\n\n## B\n\n[B](#b) ![](immagini/x.png)\n\n###### Sei\n"), _ => "data:2")]);

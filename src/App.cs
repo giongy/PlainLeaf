@@ -48,6 +48,7 @@ public class App : Application
         bool firstRun = Settings.File == "";
         if (firstRun) { Settings.File = Settings.DefaultFile; Settings.Save(); }
         OpenStore(Settings.File, firstRun);
+        Export.Sweep();
 
         _native = new Native();
         _native.ShowTray();

@@ -1068,6 +1068,34 @@ static class UiTests
             Check(!Directory.Exists(Path.Combine(Settings.Home, "export")), "nessuna copia delle note lasciata in giro");
             Check(!((UIElement)w.FindName("RecentButton")).IsVisible, "con le linguette il pulsante dei recenti non serve");
             await Click((FrameworkElement)w.FindName("ExportButton")); await Idle(200); Shot("menu-esporta", (FrameworkElement)VisualTreeHelper.GetParent(Menu("Esporta tutto in PDF…"))); Check(Menu("Esporta tutto in PDF…").IsVisible && Menu("Esporta tutto in HTML…").IsVisible, "voci nel menu del file"); await Key(System.Windows.Input.Key.Escape);
+
+            // One note alone: in a PDF, and to the printer.
+            string one = Path.Combine(shots, "nota.pdf"); File.Delete(one);
+            await Task.Run(() => Export.Pdf(book.Folders[0].Notes[0], dir, one));
+            Check(System.Text.Encoding.Latin1.GetString(File.ReadAllBytes(one)).StartsWith("%PDF-") && new FileInfo(one).Length < new FileInfo(pdf).Length, "PDF di una nota sola");
+            Check(Export.FileName("a/b: c?") + "|" + Export.FileName("...") + "|" + Export.FileName(" x. ") == "a b c|Senza titolo|x", "il titolo come nome del file");
+            await Click(Item("Gabriele"));
+            Check(((UIElement)w.FindName("PdfButton")).IsVisible && ((UIElement)w.FindName("PrintButton")).IsVisible, "pulsanti accanto al titolo"); Shot("pulsanti-nota");
+            await Click(Item("Gabriele"), right: true); await Idle(200); Check(Menu("Esporta in PDF…").IsVisible && Menu("Stampa…").IsVisible, "e nel clic destro"); Shot("menu-nota-stampa", (FrameworkElement)PresentationSource.FromVisual(Menu("Stampa…")).RootVisual); await Key(System.Windows.Input.Key.Escape);
+            string saved = Path.Combine(dir, "una nota.pdf");
+            await Click((FrameworkElement)w.FindName("PdfButton")); await Idle(1500); await Type(saved + "\n");
+            for (int i = 0; i < 50 && !((TextBlock)w.FindName("BarText")).Text.Contains("una nota.pdf"); i++) await Idle(200);
+            Check(File.Exists(saved), "il pulsante PDF chiede dove e la salva", ((TextBlock)w.FindName("BarText")).Text); w.HideBar();
+            var before = System.Diagnostics.Process.GetProcessesByName("msedge").Select(p => p.Id).ToHashSet();
+            System.Diagnostics.Process? Edge() => System.Diagnostics.Process.GetProcessesByName("msedge").FirstOrDefault(p => !before.Contains(p.Id) && p.MainWindowTitle == "Gabriele");
+            w.Topmost = false;
+            ed.TextArea.Focus(); await Key(System.Windows.Input.Key.P, Ctrl);
+            for (int i = 0; i < 50 && Edge() == null; i++) await Idle(200);
+            var printing = Edge(); Check(printing != null, "Ctrl+P apre la finestra di stampa di Edge sulla nota");
+            if (printing != null)
+            {
+                await Idle(4000); await Key(System.Windows.Input.Key.Escape, anyWindow: true); // Annulla
+                bool closed = await Task.Run(() => printing.WaitForExit(8000)); Check(closed, "annullando si chiude da sola");
+                if (!closed) printing.Kill(true);
+            }
+            for (int i = 0; i < 30 && Directory.Exists(Path.Combine(Settings.Home, "export")); i++) await Idle(200);
+            Check(!Directory.Exists(Path.Combine(Settings.Home, "export")), "e la copia della nota sparisce");
+            w.Topmost = true; w.Activate(); await Idle(200);
         });
         await Group("modifiche da altri programmi", async () =>
         {

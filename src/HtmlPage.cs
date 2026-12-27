@@ -39,7 +39,8 @@ public sealed partial class HtmlPage
             if (files.Count == 1 || page._folders.Count > 0) pages.Add((f.Name, page));
         }
         bool more = files.Count > 1;
-        to.Write($"<!DOCTYPE html>\n<html lang=\"{L.Code}\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<meta name=\"generator\" content=\"PlainLeaf\">\n<title>{E(title)}</title>\n<style>\n{Css}{(more ? CssFiles : "")}</style>\n</head>\n<body>\n<nav>\n<p class=\"title\">{E(title)}</p>\n<p class=\"date\">{E(DateTime.Now.ToString("D", L.Culture))}</p>\n");
+        Head(to, title, more ? CssFiles : "");
+        to.Write($"<nav>\n<p class=\"title\">{E(title)}</p>\n<p class=\"date\">{E(DateTime.Now.ToString("D", L.Culture))}</p>\n");
         string filesOpen = open || pages.Sum(p => p.Page._folders.Count) <= Many ? " open" : "", foldersOpen = open || notes <= Many ? " open" : "";
         foreach (var (name, page) in pages)
         {
@@ -55,6 +56,20 @@ public sealed partial class HtmlPage
         }
         to.Write("</main>\n</body>\n</html>\n");
     }
+
+    /// <summary>One note alone, without index. Links to other notes stay as text: those notes are not here. print: the page opens the print window by itself, and closes after it.</summary>
+    public static void WriteNote(TextWriter to, Note note, Func<string, string?> picture, bool print = false)
+    {
+        var only = new Note { Title = note.Title, Body = note.Body };
+        var page = new HtmlPage(to, new("", new Notebook { Folders = [new Folder { Notes = [only] }] }, picture), 0, 0);
+        Head(to, NameOf(only), CssNote);
+        to.Write("<main>\n");
+        page.Article(only);
+        to.Write("</main>\n" + (print ? "<script>addEventListener(\"load\", () => print()); addEventListener(\"afterprint\", () => close());</script>\n" : "") + "</body>\n</html>\n");
+    }
+
+    static void Head(TextWriter to, string title, string css) =>
+        to.Write($"<!DOCTYPE html>\n<html lang=\"{L.Code}\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<meta name=\"generator\" content=\"PlainLeaf\">\n<title>{E(title)}</title>\n<style>\n{Css}{css}</style>\n</head>\n<body>\n");
 
     HtmlPage(TextWriter to, Source file, int inside, int before)
     {
@@ -90,16 +105,18 @@ public sealed partial class HtmlPage
         foreach (var f in _folders)
         {
             _out.Write($"<section>\n<h{1 + _in}>{E(NameOf(f))}</h{1 + _in}>\n");
-            foreach (var n in f.Notes)
-            {
-                _out.Write($"<article id=\"{_ids[n]}\">\n<h{2 + _in}>{E(NameOf(n))}{(n.Favorite ? " <span class=\"star\">★</span>" : "")}</h{2 + _in}>\n");
-                _note = _ids[n];
-                Headings(n.Body);
-                Body(n.Body);
-                _out.Write("</article>\n");
-            }
+            foreach (var n in f.Notes) Article(n);
             _out.Write("</section>\n");
         }
+    }
+
+    void Article(Note n)
+    {
+        _out.Write($"<article id=\"{_ids[n]}\">\n<h{2 + _in}>{E(NameOf(n))}{(n.Favorite ? " <span class=\"star\">★</span>" : "")}</h{2 + _in}>\n");
+        _note = _ids[n];
+        Headings(n.Body);
+        Body(n.Body);
+        _out.Write("</article>\n");
     }
 
     // ---------- blocks ----------
@@ -316,6 +333,12 @@ public sealed partial class HtmlPage
           .files h1:not(:first-child) { break-before: page; }
           .files h2 { font-size: 13pt; } .files h3 { font-size: 19pt; } .files h4 { font-size: 15pt; } .files h5 { font-size: 13pt; }
         }
+
+        """;
+
+    const string CssNote = """
+        main { margin: 0 auto !important; }
+        h2:first-child { margin-top: 0; }
 
         """;
 

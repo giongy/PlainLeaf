@@ -116,6 +116,9 @@ public partial class MainWindow : Window
         menu.IsOpen = true;
     }
 
+    void PdfClick(object sender, RoutedEventArgs e) { if (_note != null) _ = Export.Ask(this, _note); }
+    void PrintClick(object sender, RoutedEventArgs e) { if (_note != null) _ = Export.Print(this, _note); }
+
     void ExportMenu(object sender, RoutedEventArgs e)
     {
         var menu = MenuOf(sender);
@@ -289,6 +292,7 @@ public partial class MainWindow : Window
         else if (mod == ModifierKeys.Control && e.Key == Key.F) { Search.Focus(); Search.SelectAll(); }
         else if (mod == ModifierKeys.Control && e.Key == Key.R) Rename(Selected ?? _note);
         else if (mod == ModifierKeys.Control && e.Key == Key.S) App.Current.SaveNow();
+        else if (mod == ModifierKeys.Control && e.Key == Key.P) { if (_note != null) _ = Export.Print(this, _note); }
         else return;
         e.Handled = true;
     }
@@ -464,6 +468,9 @@ public partial class MainWindow : Window
                 if (zone == Zone.Active) AddFiles(move, n);
                 if (move.Items.Count > 0) menu.Items.Add(move);
                 menu.Add(L.T("Rinomina"), "Ctrl+R", () => Rename(n));
+                menu.Items.Add(Ui.Divider());
+                menu.Add(L.T("Esporta in PDF…"), "", () => _ = Export.Ask(this, n));
+                menu.Add(L.T("Stampa…"), "Ctrl+P", () => _ = Export.Print(this, n));
                 menu.Items.Add(Ui.Divider());
                 if (zone == Zone.Active)
                 {

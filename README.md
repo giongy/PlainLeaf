@@ -55,6 +55,7 @@ Il file è Markdown standard (CommonMark, più tabelle, caselle e barrato di Git
 | Ctrl+O, o + in basso a sinistra | apre o crea un file di note |
 | / su una riga vuota | menu dei blocchi (tabella, elenco, codice...) |
 | Ctrl+B, Ctrl+I, Ctrl+E, Ctrl+H | grassetto, corsivo, codice (un blocco, se selezioni più righe), evidenziatore (`==testo==`), nell'ultimo colore scelto |
+| Ctrl+P | stampa la nota aperta |
 | Ctrl+K | link: chiede il testo e l'indirizzo. Su un link lo cambia, come il clic destro → **Modifica link…** |
 | Ctrl+1…4, Ctrl+0 | titolo, testo normale |
 | Ctrl+V | incolla. Da Word, Excel, pagine web ed email restano titoli, elenchi, caselle, tabelle, link e grassetto |
@@ -88,9 +89,11 @@ I simboli del Markdown sono sempre nascosti, e si scrive come in un programma di
 
 Si converte solo ciò che nell'originale è già titolo, elenco o tabella; nel testo semplice si riconoscono pallini (`•`), caselle (`☐`) e colonne separate da tabulazioni. Colori, caratteri e celle unite si perdono. Con il cursore in una tabella, le celle copiate da Excel la riempiono da lì in poi. Un indirizzo incollato su una parola selezionata la trasforma in link. Le tabelle oltre 1000 celle restano testo semplice.
 
-## Esportare
+## Esportare e stampare
 
-Dal pulsante sotto il +, in basso a sinistra: **Esporta tutto in PDF** o **in HTML**. Con più linguette c'è anche **Esporta tutti i file**: un capitolo per ciascuna, nello stesso ordine. Un unico documento con indice, tutte le note e le immagini; nella pagina HTML l'indice si apre e si chiude per file e per cartella; le note archiviate sono in fondo, il cestino resta fuori. La pagina HTML non ha bisogno di altri file né di Internet. Il PDF lo crea Microsoft Edge, già presente in Windows, sul PC.
+**Una nota**: i pulsanti accanto al titolo la esportano in PDF o la stampano (`Ctrl+P`); gli stessi comandi sono nel clic destro sulla nota. La stampa apre la finestra di Microsoft Edge, con anteprima e scelta della stampante; chiusa quella, si torna all'app.
+
+**Tutte**: dal pulsante sotto il +, in basso a sinistra: **Esporta tutto in PDF** o **in HTML**. Con più linguette c'è anche **Esporta tutti i file**: un capitolo per ciascuna, nello stesso ordine. Un unico documento con indice, tutte le note e le immagini; nella pagina HTML l'indice si apre e si chiude per file e per cartella; le note archiviate sono in fondo, il cestino resta fuori. La pagina HTML non ha bisogno di altri file né di Internet. Il PDF lo crea Microsoft Edge, già presente in Windows, sul PC.
 
 ## Aspetto
 

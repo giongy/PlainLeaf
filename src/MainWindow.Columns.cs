@@ -450,13 +450,14 @@ public partial class MainWindow
         NotesName.ToolTip = filtering ? null : NotesName.Text;
         NotesName.Ink(Narrow ? "Fg" : "Dim").FontWeight = Narrow ? FontWeights.SemiBold : FontWeights.Normal;
         NotesCount.Text = rows.Count.ToString();
-        if (section) NotesPane.Background = Tint.Wash(_colours.GetValueOrDefault(_folder!)); else NotesPane.SetResourceReference(Panel.BackgroundProperty, "Side");
+        if (section) (NotesPane.Background, NotesLine.Background) = (Tint.Wash(_colours.GetValueOrDefault(_folder!)), Tint.Soft(_colours.GetValueOrDefault(_folder!))); // on the wash the usual line cannot be seen
+        else { NotesPane.SetResourceReference(Panel.BackgroundProperty, "Side"); NotesLine.SetResourceReference(Border.BackgroundProperty, "Line"); }
     }
 
     void SectionsHeadSized(object sender, SizeChangedEventArgs e) => AlignNotes();
 
-    /// <summary>The notes start level with the wide sections; the tags take the room above, and push them down only when they need more.</summary>
-    void AlignNotes() => NotesTop.MinHeight = Narrow || Filtering ? 0 : Math.Max(0, SectionsHead.ActualHeight - 44 - NotesTop.Margin.Bottom); // 44: the row with the name, as tall as the one of the sections
+    /// <summary>The name, the line and the first note are level with the switch, the line and the first of the wide sections; the tags take the room above, and push them down only when they need more.</summary>
+    void AlignNotes() => NotesTop.MinHeight = Narrow ? 0 : Math.Max(0, SectionsHead.ActualHeight - NotesTop.Margin.Top - 42.5); // 42.5: the row with the name and the line
 
     NoteRow? RowOf(Note n)
     {

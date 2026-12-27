@@ -73,6 +73,7 @@ public sealed partial class NoteEditor : TextEditor
         BorderThickness = new Thickness(0);
         HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled;
         VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
+        if (!cell) Padding = new Thickness(0, 0, 16, 0); // the scroll bar is drawn over the content: the text stays clear of it, also when there is none, so it does not move
         Options.EnableEmailHyperlinks = Options.EnableHyperlinks = false; // AddressGenerator finds them
         Options.HighlightCurrentLine = false;
         Options.AllowScrollBelowDocument = false;
@@ -681,6 +682,9 @@ public sealed partial class NoteEditor : TextEditor
     ContextMenu NewCommands()
     {
         var menu = new ContextMenu();
+        var locked = Ui.LockedSign(L.T("Bloccata, non modificabile")); // why nearly everything below is off
+        menu.Items.Add(locked);
+        menu.Opened += (_, _) => locked.Visibility = Locked ? Visibility.Visible : Visibility.Collapsed;
         void Add(string text, string key, Action act, bool needsSelection = false, bool writes = true)
         {
             var i = menu.Add(text, key, () => { TextArea.Focus(); act(); });

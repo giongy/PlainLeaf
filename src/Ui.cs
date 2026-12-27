@@ -87,6 +87,34 @@ static class Ui
         menu.Items.Add(new MenuItem { Header = title, IsEnabled = false, Focusable = false, Template = new ControlTemplate(typeof(MenuItem)) { VisualTree = text } });
     }
 
+    /// <summary>The first row of a menu on a locked note, in the colour of the message about the padlock. It is not a command.</summary>
+    public static MenuItem LockedSign(string text)
+    {
+        FrameworkElementFactory Words(string shown, double size)
+        {
+            var t = new FrameworkElementFactory(typeof(TextBlock));
+            t.SetValue(TextBlock.TextProperty, shown);
+            t.SetValue(TextBlock.FontSizeProperty, size);
+            t.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
+            t.SetResourceReference(TextBlock.ForegroundProperty, "Fg");
+            return t;
+        }
+        var sign = Words("\uE72E", 13);
+        sign.SetValue(TextBlock.FontFamilyProperty, Icons);
+        sign.SetValue(FrameworkElement.MarginProperty, new Thickness(0, 0, 8, 0));
+        var row = new FrameworkElementFactory(typeof(StackPanel));
+        row.SetValue(StackPanel.OrientationProperty, Orientation.Horizontal);
+        row.AppendChild(sign);
+        row.AppendChild(Words(text, 13));
+        var back = new FrameworkElementFactory(typeof(Border));
+        back.SetValue(Border.PaddingProperty, new Thickness(10, 7, 10, 8));
+        back.SetValue(Border.CornerRadiusProperty, Corner);
+        back.SetValue(FrameworkElement.MarginProperty, new Thickness(4, 2, 4, 4));
+        back.SetResourceReference(Border.BackgroundProperty, "BarLock");
+        back.AppendChild(row);
+        return new MenuItem { Header = text, IsEnabled = false, Focusable = false, Template = new ControlTemplate(typeof(MenuItem)) { VisualTree = back } };
+    }
+
     /// <summary>Turns the start with Windows on or off; says so when Windows does not allow it. Returns how it is now.</summary>
     public static bool SetAutoStart(bool on, Window? owner = null)
     {

@@ -180,7 +180,9 @@ foreach (var code in L.Codes)
     // The "?": the guide there is, or a new one.
     Eq(true, Guide.In(first, "", out bool changed) == guide && !changed, "the guide is found: " + code);
     first.Send(guide, Zone.Trash);
-    Eq(true, Guide.In(first, "", out changed) == guide && changed && first.FolderOf(guide)!.Name == L.T("Appunti"), "deleted, it comes back: " + code);
+    first.Need("Casa");
+    var fresh = Guide.In(first, "Casa", out changed);
+    Eq(true, fresh != guide && changed && first.FolderOf(fresh)!.Name == "Casa" && first.NotesIn(Zone.Trash).Single() == guide, "one in the trash is ignored and stays there: " + code);
     first.Folders.Clear();
     var again = Guide.In(first, "", out changed);
     Eq(true, changed && again.Locked && again.Body == guide.Body && first.Notes.Count() == 1, "deleted forever, it is made again: " + code);

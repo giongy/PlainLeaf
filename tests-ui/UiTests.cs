@@ -381,6 +381,10 @@ static class UiTests
 
         await Group("finestra stretta", async () =>
         {
+            await Fresh(string.Join("\n\n", Enumerable.Repeat("un testo abbastanza lungo da andare a capo più volte, per vedere dove finisce la riga rispetto alla barra che scorre sul lato destro della nota aperta, senza finirci sotto", 20))); await Idle(300);
+            var scroll = All<System.Windows.Controls.Primitives.ScrollBar>(ed).First(b => b.IsVisible && b.Orientation == Orientation.Vertical);
+            double gap = scroll.TranslatePoint(new Point(0, 0), ed).X - ed.TextArea.TextView.TranslatePoint(new Point(ed.TextArea.TextView.ActualWidth, 0), ed).X;
+            Shot("barra-scorrimento"); Check(gap is >= 2 and < 20, "il testo non finisce sotto la barra di scorrimento", $"{gap}");
             var bar = (FormatBar)w.FindName("Format");
             var side = ((Grid)w.Content).ColumnDefinitions[2];
             bool OneRow() => bar.ActualHeight < 40 && bar.Children.OfType<Border>().All(b => b.TranslatePoint(new Point(b.ActualWidth, 0), w).X <= w.ActualWidth);
@@ -799,7 +803,7 @@ static class UiTests
 
         await Group("lucchetto", async () =>
         {
-            const string Body = "uno **due**\n- [ ] tre\n\n| a | b |\n| --- | --- |\n| c | d |\n\nfine";
+            const string Body = "uno **due**\n- [ ] tre\n\n| a | b |\n| --- | --- |\n| parola | d |\n\nfine";
             var padlock = (Button)w.FindName("LockButton"); var bar = (FrameworkElement)w.FindName("Bar");
             async Task Answer(Func<Task> open, System.Windows.Input.Key key) { var asked = open(); await Idle(700); await Key(key, anyWindow: true); await asked; await Idle(200); }
             await Click(Item("Gabriele")); await Fresh(Body);
@@ -807,6 +811,9 @@ static class UiTests
             await Click(ed, .5, .9); await Type("x"); await Key(System.Windows.Input.Key.Back); await Key(System.Windows.Input.Key.V, Ctrl); await Key(System.Windows.Input.Key.B, Ctrl); await Key(System.Windows.Input.Key.Z, Ctrl);
             Check(Text == Body && bar.IsVisible, "non si scrive, e lo dice", Text); Shot("lucchetto");
             await Click(Cell(1, 0)); await Type("x"); Check(Text == Body, "nemmeno in una cella", Text);
+            bool Said() => PresentationSource.CurrentSources.OfType<System.Windows.Interop.HwndSource>().Where(s => s.RootVisual != null).SelectMany(s => All<MenuItem>(s.RootVisual)).Any(m => (string)m.Header == "Bloccata, non modificabile" && m.IsVisible);
+            await Click(ed, .5, .9, right: true); await Idle(200); Check(Said() && !Menu("Incolla").IsEnabled, "il clic destro dice che è bloccata"); Shot("menu-bloccata", (FrameworkElement)PresentationSource.FromVisual(Menu("Incolla")).RootVisual); await Key(System.Windows.Input.Key.Escape, anyWindow: true);
+            await Click(Cell(1, 0), .1, times: 2); await Click(Cell(1, 0), .1, right: true); await Idle(200); Check(Said() && Menu("Copia").IsEnabled, "anche in una cella, dove si copia", $"{Said()}, «{Cell(1, 0).SelectedText}»"); await Key(System.Windows.Input.Key.Escape, anyWindow: true);
             await Click(All<TextBlock>(ed.TextArea).First(t => t.Text == "\uE739")); Check(Text == Body, "né la casella", Text);
             await Click(Tool("Elenco")); await Click(Tool("Tabella")); await Click(Tool("Grassetto")); Check(Text == Body, "né i pulsanti", Text);
             await Click(title); await Type("x"); await Key(System.Windows.Input.Key.Back); Check(title.Text == "Gabriele", "né il titolo", title.Text);
@@ -815,6 +822,7 @@ static class UiTests
             var asking = Click(padlock); await Idle(700); Shot("lucchetto-chiede", Win<Notice>()); await Key(System.Windows.Input.Key.Escape, anyWindow: true); await asking; Check(w.CurrentNote!.Locked, "Annulla: resta bloccata");
             await Answer(() => Click(padlock), System.Windows.Input.Key.Enter); Check(!w.CurrentNote!.Locked && !Disk.Contains("🔒"), "confermando si sblocca", Disk);
             await Click(ed, .5, .9); await Key(System.Windows.Input.Key.End, Ctrl); await Type("!"); Check(Text == Body + "!", "e si scrive", Text);
+            await Click(ed, .5, .9, right: true); await Idle(200); Check(!Said() && Menu("Incolla").IsEnabled, "sbloccata, il clic destro non lo dice più"); await Key(System.Windows.Input.Key.Escape, anyWindow: true);
             var star = (Button)w.FindName("StarButton");
             await Click(star); Check(w.CurrentNote!.Favorite && Disk.Contains("## Gabriele ★"), "la stella accanto al titolo", Disk);
             await Click(padlock); await Move(Screen(ed, 60, 60)); await Idle(150); Shot("stella-lucchetto"); await Answer(() => Click(padlock), System.Windows.Input.Key.Enter);
@@ -894,6 +902,7 @@ static class UiTests
         });
         await Group("rinomina e link", async () =>
         {
+            App.Store.Book.Need("Cestino/Casa").Notes.Add(new Note { Title = "Spesa" }); // one in the trash with the same title does not count
             await Click(Item("Gabriele")); await Fresh("vedi [[Spesa]] e [[Casa/Spesa]] e [[Spesa|qui]]");
             await Click(Item("Spesa")); await Click(title); await Key(System.Windows.Input.Key.A, Ctrl); await Type("Spesa nuova\n"); await Idle(200);
             await Click(Item("Gabriele"));
@@ -1320,7 +1329,7 @@ static class UiTests
                     Check(Italian(w) == "", "finestra tradotta: " + code, Italian(w));
                 }
                 Shot("finestra-" + code);
-                // The guide is one note, in the language of the interface; deleted, the button brings it back.
+                // The guide is one note, in the language of the interface; deleted, the button makes a new one.
                 var help = (FrameworkElement)w.FindName("HelpButton"); int notes = App.Store.Book.Notes.Count();
                 await Click(help); await Idle(300); var guide = w.CurrentNote!; string name = title.Text;
                 Check(guide.Locked && ed.Locked && name.Contains("PlainLeaf") && Listed.Contains(name) && Disk.Contains("## " + name + " 🔒"), "guida: " + code, name);
@@ -1329,7 +1338,7 @@ static class UiTests
                 if (code == "en")
                 {
                     App.Store.Book.Send(guide, Zone.Trash); w.BookChanged(); await Click(Item("Bollette")); await Click(help); await Idle(300);
-                    Check(w.CurrentNote == guide && App.Store.Book.NotesIn(Zone.Active).Contains(guide), "eliminata, il ? la fa tornare", title.Text);
+                    Check(w.CurrentNote != guide && title.Text == name && App.Store.Book.NotesIn(Zone.Active).Contains(w.CurrentNote!) && App.Store.Book.NotesIn(Zone.Trash).Contains(guide), "eliminata, il ? ne fa una nuova e lascia quella nel cestino", title.Text);
                 }
                 await Click(Item("Bollette")); await Click(ed, .5, .5);
             }

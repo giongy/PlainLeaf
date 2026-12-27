@@ -144,6 +144,7 @@ plain text notes
 ### What's new in this version
 
 ```
+• Every new file starts with a guide: a locked note that shows what the app does. The ? button opens it, or makes it again.
 • Export a single note to PDF, or print it with Ctrl+P: two new buttons beside the title, also in the right-click menu.
 • A padlock for your notes: a locked note cannot be changed by mistake. To edit it, remove the padlock and confirm.
 • Writing works like in a word processor: split a word in italics, break a line in bold, delete or join lines, and the formatting follows the letters. No Markdown signs left around.
@@ -152,6 +153,7 @@ plain text notes
 • Messages appear at the bottom of the page and no longer move the text.
 • The name of the folder and the new note button are above the list of notes.
 • Code blocks: several lines of code become one block, and Code or Clear formatting turns it back into text.
+• Text no longer runs under the scroll bar, and the right-click menu says when a note is locked.
 • The app opens faster, and the daily backup is made even if you never close it.
 ```
 
@@ -242,6 +244,7 @@ lista cose da fare
 ### Novità di questa versione
 
 ```
+• Ogni file nuovo comincia con una guida: una nota bloccata che mostra cosa fa l'app. Il pulsante ? la apre, o la ricrea.
 • Una nota sola si esporta in PDF o si stampa con Ctrl+P: due pulsanti nuovi accanto al titolo, anche nel clic destro.
 • Un lucchetto per le note: una nota bloccata non si modifica per sbaglio. Per cambiarla togli il lucchetto e confermi.
 • Si scrive come in un programma di scrittura: spezzi una parola in corsivo, vai a capo dentro il grassetto, cancelli o unisci righe, e il formato segue le lettere. Nessun segno di Markdown lasciato in giro.
@@ -250,6 +253,7 @@ lista cose da fare
 • I messaggi compaiono in fondo alla pagina e non spostano più il testo.
 • Il nome della cartella e il pulsante per una nuova nota stanno sopra l'elenco delle note.
 • Blocchi di codice: più righe di codice diventano un blocco solo, e Codice o Pulisci formattazione lo riportano a testo.
+• Il testo non finisce più sotto la barra di scorrimento, e il clic destro dice quando la nota è bloccata.
 • L'app si apre più in fretta, e la copia di sicurezza del giorno si fa anche se non la chiudi mai.
 ```
 
@@ -340,6 +344,7 @@ bloc de notas
 ### Novedades de esta versión
 
 ```
+• Cada archivo nuevo empieza con una guía: una nota bloqueada que muestra lo que hace la aplicación. El botón ? la abre, o la vuelve a crear.
 • Una sola nota se exporta a PDF o se imprime con Ctrl+P: dos botones nuevos junto al título, también en el menú del clic derecho.
 • Un candado para tus notas: una nota bloqueada no se modifica por error. Para cambiarla, quita el candado y confirma.
 • Se escribe como en un procesador de textos: divides una palabra en cursiva, saltas de línea dentro de la negrita, borras o unes líneas, y el formato sigue a las letras. Sin signos de Markdown sueltos.
@@ -348,6 +353,7 @@ bloc de notas
 • Los mensajes aparecen al pie de la página y ya no mueven el texto.
 • El nombre de la carpeta y el botón de nueva nota están encima de la lista de notas.
 • Bloques de código: varias líneas de código forman un solo bloque, y Código o Borrar formato lo devuelven a texto.
+• El texto ya no queda debajo de la barra de desplazamiento, y el clic derecho avisa si la nota está bloqueada.
 • La aplicación se abre más rápido, y la copia de seguridad diaria se hace aunque nunca la cierres.
 ```
 
@@ -438,6 +444,7 @@ bloc-notes
 ### Nouveautés de cette version
 
 ```
+• Chaque nouveau fichier commence par un guide : une note verrouillée qui montre ce que fait l'application. Le bouton ? l'ouvre, ou le recrée.
 • Une seule note s'exporte en PDF ou s'imprime avec Ctrl+P : deux nouveaux boutons à côté du titre, aussi dans le menu du clic droit.
 • Un cadenas pour vos notes : une note verrouillée ne se modifie pas par erreur. Pour la changer, retirez le cadenas et confirmez.
 • On écrit comme dans un traitement de texte : coupez un mot en italique, allez à la ligne dans le gras, supprimez ou joignez des lignes, et la mise en forme suit les lettres. Aucun signe Markdown ne traîne.
@@ -446,6 +453,7 @@ bloc-notes
 • Les messages s'affichent en bas de la page et ne déplacent plus le texte.
 • Le nom du dossier et le bouton de nouvelle note sont au-dessus de la liste des notes.
 • Blocs de code : plusieurs lignes de code forment un seul bloc, et Code ou Effacer la mise en forme le ramène à du texte.
+• Le texte ne passe plus sous la barre de défilement, et le clic droit indique quand la note est verrouillée.
 • L'application s'ouvre plus vite, et la sauvegarde du jour se fait même si vous ne la fermez jamais.
 ```
 

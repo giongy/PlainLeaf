@@ -12,7 +12,7 @@ public static class Guide
         Folders = [new Folder { Name = L.T("Appunti"), Notes = [Fill(new Note(), L.Code), new Note { Title = L.T("Nuova nota") }] }]
     }.Serialize();
 
-    /// <summary>The guide of a file in the language of the interface: the one there is, also deleted or in another language, or a new one.
+    /// <summary>The guide of a file in the language of the interface: the one there is, also in another language, or a new one. One in the trash does not count.
     /// A new one goes in the folder of the quick notes, when there is one, or in the one of the first notes.</summary>
     public static Note In(Notebook book, string quickFolder, out bool changed)
     {
@@ -21,9 +21,8 @@ public static class Guide
         if (book.NotesIn(Zone.Active).Concat(book.NotesIn(Zone.Archive)).FirstOrDefault(n => n.Title == title) is { } known) return known;
         changed = true;
         // Only as the app wrote it: what has been changed by hand is left alone.
-        var old = book.NotesIn(Zone.Active).Concat(book.NotesIn(Zone.Trash)).FirstOrDefault(n => L.Codes.Any(c => Page(c) == (n.Title, n.Body)));
+        var old = book.NotesIn(Zone.Active).FirstOrDefault(n => L.Codes.Any(c => Page(c) == (n.Title, n.Body)));
         if (old == null) Home(book, quickFolder).Notes.Insert(0, old = new Note());
-        else if (book.NotesIn(Zone.Trash).Contains(old)) book.Send(old, Zone.Active);
         return Fill(old, L.Code);
     }
 

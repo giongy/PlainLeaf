@@ -234,8 +234,8 @@ public partial class MainWindow : Window
         if (_renaming is not { } r) return;
         _renaming = null;
         string now = r.Note.Title;
-        if (now == r.Old || now == "" || r.Old == "" || now.IndexOfAny(['[', ']', '|']) >= 0 || Book.FolderOf(r.Note) == null) return;
-        if (Book.Notes.Any(n => n.Title.Equals(r.Old, StringComparison.CurrentCultureIgnoreCase))) return; // the old title is still in use
+        if (now == r.Old || now == "" || r.Old == "" || now.IndexOfAny(['[', ']', '|']) >= 0 || Book.FolderOf(r.Note) is not { } home || Notebook.ZoneOf(home.Name) == Zone.Trash) return; // links never lead to the trash
+        if (Book.NotesIn(Zone.Active).Concat(Book.NotesIn(Zone.Archive)).Any(n => n.Title.Equals(r.Old, StringComparison.CurrentCultureIgnoreCase))) return; // the old title is still in use
         var rx = new System.Text.RegularExpressions.Regex(@"(?<=\[\[(?:[^\]\[|]+/)?)" + System.Text.RegularExpressions.Regex.Escape(r.Old) + @"(?=\]\]|\|[^\]\[]+\]\])", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
         string oldSlug = "](#" + Notebook.Slug(r.Old) + ")", newSlug = "](#" + Notebook.Slug(now) + ")";
         bool any = false;

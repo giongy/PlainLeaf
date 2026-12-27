@@ -108,6 +108,7 @@ public static class L
         ["Blocca la nota, per non modificarla per sbaglio"] = ["Lock the note, so it is not changed by mistake", "Verrouiller la note, pour ne pas la modifier par erreur", "Bloquear la nota, para no modificarla por error"],
         ["Nota bloccata: clic per togliere il lucchetto"] = ["Locked note: click to unlock", "Note verrouillée : cliquez pour déverrouiller", "Nota bloqueada: clic para desbloquear"],
         ["Questa nota è bloccata."] = ["This note is locked.", "Cette note est verrouillée.", "Esta nota está bloqueada."],
+        ["Bloccata, non modificabile"] = ["Locked, not editable", "Verrouillée, non modifiable", "Bloqueada, no editable"],
         ["Vuoi modificare questa nota?"] = ["Do you want to edit this note?", "Voulez-vous modifier cette note ?", "¿Quieres modificar esta nota?"],
         ["“{0}” è bloccata. Togliendo il lucchetto si potrà modificare."] = ["“{0}” is locked. Unlock it to make changes.", "« {0} » est verrouillée. Déverrouillez-la pour la modifier.", "“{0}” está bloqueada. Desbloquéala para modificarla."],
         ["Eliminare una nota bloccata?"] = ["Delete a locked note?", "Supprimer une note verrouillée ?", "¿Eliminar una nota bloqueada?"],

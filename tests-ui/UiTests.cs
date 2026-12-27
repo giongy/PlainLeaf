@@ -113,6 +113,7 @@ static class UiTests
     [STAThread]
     static int Main(string[] args)
     {
+        if (args is ["modifica", ..]) return TypistTests.Run(args[1..]);
         only = args is ["veloce"] ? Quick : args;
         string? home = Settings.TestHome;
         if (home == null) // Settings reads it once: restart with a private folder
@@ -472,9 +473,9 @@ static class UiTests
             ed.Select(4, 6); await Key(System.Windows.Input.Key.B, ModifierKeys.Control);
             Check(Text == "uno\n## **Due**", "grassetto su tutta la riga del titolo", Text);
             ed.Select(4, ed.Text.Length - 4); await Type("Tre");
-            Check(Text == "uno\n## Tre", "scrivere sopra il titolo selezionato", Text);
+            Check(Text == "uno\n## **Tre**", "scrivere sopra il titolo selezionato: resta com'era", Text);
             await Key(Left, ModifierKeys.Shift); await Key(Home); await Key(Left, ModifierKeys.Shift); await Key(Del);
-            Check(Text == "unoTre", "Maiusc+Sinistra seleziona anche l'a capo", Text);
+            Check(Text == "uno**Tre**", "Maiusc+Sinistra seleziona anche l'a capo", Text);
             await Fresh("uno\n## Due"); await Click(ed, .5, .9); await Key(Home); await Key(Back, ModifierKeys.Shift);
             Check(Text == "unoDue", "Maiusc+Backspace come Backspace", Text);
             await Fresh("- voce"); await Click(ed, .5, .5); await Key(End);
@@ -542,7 +543,7 @@ static class UiTests
             var cell = PresentationSource.CurrentSources.OfType<System.Windows.Interop.HwndSource>().Where(s => s.RootVisual != null && s.RootVisual != w).SelectMany(s => All<Border>(s.RootVisual)).First(b => b.IsVisible && b.Tag is (4, 2));
             await Click(cell); await Type("Nome");
             Check(Cells.Length == 8 && Cell(0, 0).Text == "Nome", "tabella 2×4 dalla griglia", Text);
-            await Click(Bar("Grassetto")); Check(Cell(0, 0).Text == "**Nome**", "grassetto in una cella", Text);
+            await Key(System.Windows.Input.Key.A, ModifierKeys.Control); await Click(Bar("Grassetto")); Check(Cell(0, 0).Text == "**Nome**", "grassetto in una cella", Text);
             Check(Cell(0, 0).TextArea.TextView.VisualLines[0].Elements.Count(e => e.GetType().Name == "HiddenElement") == 2, "senza simboli visibili nella cella");
             await Key(System.Windows.Input.Key.End); await Type("!"); Check(Cell(0, 0).Text == "**Nome**!", "Fine esce dal grassetto", Cell(0, 0).Text);
             await Key(System.Windows.Input.Key.Escape); await Click(Bar("Markdown"));
@@ -576,7 +577,7 @@ static class UiTests
             await Fresh("a ==🟢bc== d"); ed.CaretOffset = 8; ed.TextArea.Focus(); await Key(System.Windows.Input.Key.Back); await Key(System.Windows.Input.Key.Back);
             Check(Text == "a  d", "cancellate le lettere, spariscono segni e pallino", Text);
             await Fresh(""); await Click(ed, .5, .5); await Key(System.Windows.Input.Key.H, Ctrl); await Type("ab\nc"); Check(Text == "==🟢ab==\nc", "pallino e poi si scrive", Text);
-            await Fresh("| a | b |\n| --- | --- |\n| x | y |"); await Click(Cell(1, 0)); await Pick(3); Check(Cell(1, 0).Text == "==🔵x==", "in una cella", Cell(1, 0).Text);
+            await Fresh("| a | b |\n| --- | --- |\n| x | y |"); await Click(Cell(1, 0)); await Key(System.Windows.Input.Key.A, Ctrl); await Pick(3); Check(Cell(1, 0).Text == "==🔵x==", "in una cella", Cell(1, 0).Text);
             await Fresh("solo testo"); ed.Select(0, 4); await Pick(1); Check(Text == "==solo== testo", "giallo, senza pallino", Text);
         });
         await Group("menu /", async () =>
@@ -813,7 +814,21 @@ static class UiTests
             await Fresh("prima\n```\n# uno\n`due`\n```\n**dopo**"); ed.CaretOffset = 12; await Click(Tool("Pulisci formattazione")); Check(Text == "prima\n# uno\n`due`\n**dopo**", "pulisci dentro un blocco: diventa testo", Text);
             await Fresh("**prima**\n```\nuno\n```"); ed.SelectAll(); await Click(Tool("Pulisci formattazione")); Check(Text == "prima\nuno", "pulisci tutto: anche il blocco", Text);
             await Fresh("prima\n```\nuno"); ed.CaretOffset = 12; await Click(Tool("Pulisci formattazione")); Check(Text == "prima\nuno", "anche un blocco senza fine", Text);
-            await Fresh("alfa beta"); ed.Select(5, 4); await Key(System.Windows.Input.Key.K, Ctrl); await Type("X"); Check(Text.Contains("[beta]("), "Ctrl+K", Text);
+            await Fresh("alfa beta"); ed.Select(5, 4); var asking = Key(System.Windows.Input.Key.K, Ctrl); await Idle(700); Shot("link", Win<Notice>()); Win<Notice>().Close(); await asking; Check(Text == "alfa beta", "Ctrl+K: chiudere la finestra non cambia niente", Text);
+            async Task Link(Func<Task> open, string words, string address)
+            {
+                var asked = open(); await Idle(700);
+                var boxes = All<TextBox>(Win<Notice>()).ToArray(); // the words, and the address
+                foreach (var b in boxes) b.Text = System.Windows.Automation.AutomationProperties.GetName(b) == L.T("Indirizzo") ? address : words;
+                await Key(System.Windows.Input.Key.Enter, anyWindow: true); await asked; await Idle(150);
+            }
+            ed.Select(5, 4); await Link(() => Key(System.Windows.Input.Key.K, Ctrl), "beta", "a.it"); Check(Text == "alfa [beta](https://a.it)", "Ctrl+K: un link", Text);
+            await Type(" x"); Check(Text == "alfa [beta](https://a.it) x", "poi si scrive fuori dal link", Text); Shot("link-fatto");
+            Point Inside() => ed.TextArea.TextView.GetVisualPosition(new ICSharpCode.AvalonEdit.TextViewPosition(1, 8), ICSharpCode.AvalonEdit.Rendering.VisualYPosition.LineMiddle);
+            await Move(Screen(ed.TextArea.TextView, Inside().X, Inside().Y)); await Press(true, 1); await Idle(200); Shot("menu-link");
+            await Link(() => Click(Menu("Modifica link…")), "gamma", "https://b.it"); Check(Text == "alfa [gamma](https://b.it) x", "clic destro: modifica link", Text);
+            await Move(Screen(ed.TextArea.TextView, Inside().X, Inside().Y)); await Press(true, 1); await Idle(200); await Click(Menu("Togli link")); Check(Text == "alfa gamma x", "clic destro: togli link", Text);
+            await Fresh("una ![foto](https://a.it/b.png) dal web"); await Idle(150); Shot("immagine-web"); Check(All<TextBlock>(ed.TextArea).Any(t => t.Text.EndsWith("foto")), "un'immagine del web mostra il suo nome, non i segni");
             for (int i = 1; i <= 4; i++) { await Fresh("riga"); ed.CaretOffset = 0; await Key(System.Windows.Input.Key.D0 + i, Ctrl); Check(Text == new string('#', i) + " riga", "Ctrl+" + i, Text); }
             foreach (var (m, p) in new[] { ("Elenco puntato", "- "), ("Elenco numerato", "1. "), ("Citazione", "> ") })
             { await Fresh("riga"); ed.CaretOffset = 0; await Click(Tool("Elenco")); await Click(Menu(m)); Check(Text == p + "riga", m, Text); }
@@ -837,8 +852,8 @@ static class UiTests
             await Enter("- ==uno==", 7, "- ==uno==\n- X", "Invio in un elenco");
             await Enter("vedi [[Spesa]]", 12, "vedi [[Spesa]]\nX", "Invio a fine link");
             await Fresh("==prova=="); ed.TextArea.Focus(); ed.CaretOffset = 7; await Key(System.Windows.Input.Key.Enter, ModifierKeys.Shift); await Type("X"); Check(Text == "==prova==\nX", "Maiusc+Invio", Text);
-            await Fresh(""); await Click(ed, .5, .5); await Key(System.Windows.Input.Key.H, Ctrl); await Type("prova e vai \nX"); Check(Text == "==prova e vai==\nX", "evidenziare, scrivere, spazio e Invio", Text);
-            await Fresh("==prova lunga=="); ed.TextArea.Focus(); ed.Select(8, 5); await Key(System.Windows.Input.Key.Enter); await Type("X"); Check(Text == "==prova==\nX", "Invio con del testo selezionato", Text);
+            await Fresh(""); await Click(ed, .5, .5); await Key(System.Windows.Input.Key.H, Ctrl); await Type("prova e vai \nX"); Check(Text == "==prova e vai== \nX", "evidenziare, scrivere, spazio e Invio", Text);
+            await Fresh("==prova lunga=="); ed.TextArea.Focus(); ed.Select(8, 5); await Key(System.Windows.Input.Key.Enter); await Type("X"); Check(Text == "==prova== \nX", "Invio con del testo selezionato", Text);
             await Fresh("| A |\n| --- |\n| ==uno== |"); await Click(Cell(1, 0)); Cell(1, 0).CaretOffset = 5; await Key(System.Windows.Input.Key.Enter, ModifierKeys.Shift); await Type("X");
             Check(Text.Contains("| ==uno==<br>X |"), "Maiusc+Invio in una cella", Text);
         });
@@ -913,7 +928,7 @@ static class UiTests
             string old = Clipboard.ContainsText() ? Clipboard.GetText() : "";
             await Click(Tool("Copia il codice")); await Idle(100); Check(Clipboard.GetText() == "if x: # no", "copia il codice", Clipboard.GetText());
             if (old != "") Clipboard.SetText(old); else Clipboard.Clear();
-            ed.TextArea.Focus(); ed.CaretOffset = 0; await Key(Down); await Key(Down); await Key(End); await Type("3"); Check(Text.Contains("```python3\n"), "con le frecce si arriva al nome e si cambia", Text);
+            ed.TextArea.Focus(); ed.CaretOffset = 0; await Key(Down); await Key(Down); await Key(End); await Type("3"); Check(Text.StartsWith("ciao\n\n3\n```python\n"), "sull'etichetta del codice si scrive nella riga sopra", Text);
 
             bool Ticks() => ed.TextArea.TextView.GetVisualLine(ed.Document.GetLineByOffset(ed.CaretOffset).LineNumber)!.Elements.All(e => e.GetType().Name != "HiddenElement");
             const string Block = "```\nab\n```\ndopo";

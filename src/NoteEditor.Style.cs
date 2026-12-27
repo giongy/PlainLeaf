@@ -42,7 +42,7 @@ public sealed partial class NoteEditor
             foreach (var line in view.VisualLines)
             {
                 var doc = line.FirstDocumentLine;
-                if (!ed._cell && !ed._raw && doc.LineNumber != ed.ActiveLine && doc.Length is > 2 and < 80 && !ed.IsCode(doc.LineNumber) && RuleRx().IsMatch(view.Document.GetText(doc)))
+                if (!ed._cell && !ed._raw && doc.LineNumber != ed._draft && doc.Length is > 2 and < 80 && !ed.IsCode(doc.LineNumber) && RuleRx().IsMatch(view.Document.GetText(doc)))
                 {
                     double y = Math.Round(line.VisualTop - view.VerticalOffset + line.Height / 2);
                     dc.DrawRectangle(Theme.Get("Line"), null, new Rect(0, y, view.ActualWidth, 1.5));

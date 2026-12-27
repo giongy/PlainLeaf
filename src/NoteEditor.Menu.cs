@@ -72,7 +72,7 @@ public sealed partial class NoteEditor
         var line = Document.GetLineByOffset(CaretOffset);
         if (IsCode(line.LineNumber) || line.Offset == _dismissed || App.Store == null) return [];
         var m = LinkStartRx().Match(Document.GetText(line.Offset, CaretOffset - line.Offset));
-        if (!m.Success) return [];
+        if (!m.Success || !_linking && Rich.Spans(Document.GetText(line)).Exists(x => x.Mark == "link" && x.Start == m.Index)) return []; // a link already made
         _from = line.Offset + m.Index;
         string q = m.Groups[1].Value.Trim();
         // The link is already whole: there is nothing to suggest, and Enter must go to a new line.
@@ -139,6 +139,7 @@ public sealed partial class NoteEditor
                 CloseMenu();
                 Document.Replace(_from, CaretOffset - _from + label.Length, label[1..^2]);
                 return true;
+            case Key.Escape when _opened != null: CloseMenu(); DropLink(true); return true;
             case Key.Escape: _dismissed = Document.GetLineByOffset(CaretOffset).Offset; CloseMenu(); return true;
             default: return false;
         }
@@ -148,6 +149,7 @@ public sealed partial class NoteEditor
     {
         var item = _shown[_active];
         CloseMenu();
+        _opened = null;
         var line = Document.GetLineByOffset(CaretOffset);
         int at = _from, length = CaretOffset - at;
         if (item.Insert == "{tab}") { Document.Remove(at, length); InsertTable(3, 3); return; }

@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Input;
+using ICSharpCode.AvalonEdit.Document;
 using ICSharpCode.AvalonEdit.Rendering;
 using static PlainLeaf.Markdown;
 
@@ -109,23 +110,82 @@ public sealed partial class NoteEditor
         bool Inside(int at)
         {
             var line = CurrentContext.Document.GetLineByOffset(at);
-            return ed.IsCode(line.LineNumber) || !ed._raw && Spans(CurrentContext.Document.GetText(line)).Exists(x => x.Mark is "`" or "link" && x.Start <= at - line.Offset && at - line.Offset < x.End);
+            return ed.IsCode(line.LineNumber) || !ed._raw && Rich.Spans(CurrentContext.Document.GetText(line)).Exists(x => x.Mark is "`" or "link" && x.Start <= at - line.Offset && at - line.Offset < x.End);
         }
     }
 
+    /// <summary>The address in the signs of a link: of a page, or the title of a note.</summary>
+    static string AddressOf(Format link) => link.Open != "[" ? link.Open[2..^1] : InlineRx().Match("[x" + link.Close) is { Success: true } m ? m.Groups["u"].Value.Trim('<', '>') : "";
+
+    /// <summary>The signs of a link to this address, written by hand: "a.it" is a page, a title is a note.</summary>
+    static Format LinkTo(string address)
+    {
+        address = address.Trim();
+        if (App.Store?.Book.Find(address) != null && address.IndexOfAny(['[', ']', '|']) < 0) return new("link", "[[" + address + "|", "]]");
+        if (!address.StartsWith('#') && !address.Contains(':')) address = address.Contains('@') && !address.Contains('/') ? "mailto:" + address : "https://" + address;
+        return new("link", "[", "](" + address.Replace(" ", "%20").Replace("(", "%28").Replace(")", "%29").Replace("<", "%3C").Replace(">", "%3E") + ")");
+    }
+
+    /// <summary>Asks for the words and the address of a link: the one with the caret, or a new one with the words selected.</summary>
     public void InsertLink()
     {
         if (FocusedCell is { } cell) { cell.InsertLink(); return; }
         LeaveCode();
-        string sel = SelectedText.Trim();
-        if (sel.Contains('\n')) return;
-        bool url = Uri.TryCreate(sel, UriKind.Absolute, out var u) && u.Scheme is "http" or "https";
-        int at = SelectionStart;
-        string text = url || sel == "" ? L.T("testo") : sel, address = url ? sel : "https://";
-        Document.Replace(at, SelectionLength, $"[{text}]({address})");
-        // Leave selected the part still to be written.
-        if (url || sel == "") Select(at + 1, text.Length); else Select(at + text.Length + 3, address.Length);
+        var line = Document.GetLineByOffset(SelectionStart);
+        if (SelectionStart + SelectionLength > line.EndOffset || IsPlain(line) || Window.GetWindow(this) is not { } window) return;
+        var chosen = Chosen();
+        var piece = PieceAtCaret("link") ?? (chosen.Count > 0 ? chosen[0] : null);
+        var (_, _, letters, at) = Around(line);
+        var (a, b) = piece is { } p ? (p.A, p.B) : (at, at);
+        string words = string.Concat(letters[a..b].Where(x => x.Shown != Rich.Picture).Select(x => x.Shown));
+        var old = a < b ? Array.Find(letters[a].Formats, f => f.Link) : null;
+        string address = old != null ? AddressOf(old) : AddressRx().IsMatch(words) ? words : "";
+        if (Notice.Link(window, words, address) is var (text, to))
+        {
+            if (text == "") text = to;
+            SetLink(line, a, b, text == words ? null : text, old != null && to == address ? old : LinkTo(to));
+        }
         TextArea.Focus();
+    }
+
+    /// <summary>Makes a link of some letters, or of other words in their place; one goes on writing after it.</summary>
+    void SetLink(DocumentLine line, int a, int b, string? words, Format link)
+    {
+        var (s, prefix, letters, _) = Around(line);
+        var around = a < letters.Count && a < b ? letters[a].Formats : Rich.FormatsAt(s, CaretOffset - line.Offset);
+        var piece = words == null ? letters[a..b] : [.. words.Replace('[', '(').Replace(']', ')').Select(c => new Letter(c.ToString(), c.ToString(), around))];
+        // The names of the notes, and code, cannot have other formats inside.
+        var linked = piece.Select(x => (link.Plain ? x.Without("`") : x).With(link)).ToList();
+        string text = Rich.Write([.. letters[..a], .. linked, .. letters[b..]], s[..prefix], StartOf);
+        Rewrite(line, text);
+        TextArea.ClearSelection();
+        CaretOffset = line.Offset + Place(text, prefix, a + linked.Count);
+        LeaveLink();
+        TextArea.Caret.BringCaretToView();
+    }
+
+    /// <summary>The words of the link with the caret stay, without the link.</summary>
+    void RemoveLink()
+    {
+        if (PieceAtCaret("link") is { } piece) Change([piece], x => x.Without("link"));
+    }
+
+    TextAnchor? _opened;
+    /// <summary>The "[[" written by the command, when no note has been chosen: going elsewhere it does not stay in the text.</summary>
+    void DropLink(bool now)
+    {
+        if (_opened is not { } start || _mending || _was != null) return;
+        var line = start.IsDeleted ? null : Document.GetLineByOffset(start.Offset);
+        if (line == null || line.EndOffset < start.Offset + 2 || Document.GetText(start.Offset, 2) != "[[" || Rich.Spans(Document.GetText(line)).Exists(x => x.Mark == "link" && x.Start == start.Offset - line.Offset)) { _opened = null; return; }
+        if (!now && CaretOffset >= start.Offset + 2 && CaretOffset <= line.EndOffset) return;
+        _opened = null;
+        int at = start.Offset;
+        Dispatcher.BeginInvoke(() =>
+        {
+            if (at + 2 > Document.TextLength || Document.GetText(at, 2) != "[[") return;
+            _trusted = true;
+            Document.Remove(at, 2);
+        });
     }
 
     bool _linking;
@@ -138,14 +198,18 @@ public sealed partial class NoteEditor
         TextArea.Focus();
         int at = SelectionStart;
         if (IsCode(Document.GetLineByOffset(at).LineNumber)) return;
-        string chosen = SelectedText;
+        string chosen = Shown(SelectionStart, SelectionStart + SelectionLength); // as one sees them: half of a bold phrase has half of its signs
+        if (chosen != SelectedText && chosen.Trim() != "") { TextArea.Selection.ReplaceSelectionWithText(chosen); at = CaretOffset - chosen.Length; Select(at, chosen.Length); }
         bool label = chosen.Trim() != "" && chosen.IndexOfAny(['\n', '[', ']', '|']) < 0;
         if (!label) at += SelectionLength;
         _dismissed = -1;
+        _opened = null;
+        _linking = true;
         Document.Replace(at, label ? chosen.Length : 0, label ? $"[[|{chosen}]]" : "[[");
         Select(at + 2, 0);
         UpdateSlash();
         _linking = label && SlashOpen;
+        if (!label) (_opened = Document.CreateAnchor(at)).MovementType = AnchorMovementType.AfterInsertion;
     }
 
     /// <summary>"|words]]" after the caret: the text of a link whose note is being chosen.</summary>

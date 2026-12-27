@@ -68,7 +68,7 @@ static class Input
 
     public static async Task ClickAt(FrameworkElement e, Point p) { await Move(Screen(e, p.X, p.Y)); await Press(false, 1); }
 
-    static async Task Press(bool right, int times)
+    public static async Task Press(bool right, int times)
     {
         for (int i = 0; i < times; i++) Send(Mouse(right ? 8u : 2u), Mouse(right ? 16u : 4u));
         await UiTests.Idle(120);

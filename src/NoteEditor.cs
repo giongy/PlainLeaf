@@ -94,13 +94,19 @@ public sealed partial class NoteEditor : TextEditor
         view.ElementGenerators.Insert(5, new AddressGenerator(this) { RequireControlModifierForClick = true });
         view.BackgroundRenderers.Add(new Backdrop(this));
 
+        Follow();
+        DocumentChanged += (_, _) => Follow();
         TextChanged += (_, _) =>
         {
             Rescan();
+            bool typed = _typed, stay = _stay >= 0;
+            Mend();
+            if (stay) _stay = typed ? CaretOffset : -1;
+            if (typed && !_raw && !_cell && Document.GetLineByOffset(CaretOffset) is var now && RuleRx().IsMatch(Document.GetText(now))) _draft = now.LineNumber;
             if (!_loading) UserEdited?.Invoke();
             UpdateSlash();
         };
-        TextArea.Caret.PositionChanged += (_, _) => { SkipHeadSign(); UpdateSlash(); UpdateActiveLine(); };
+        TextArea.Caret.PositionChanged += (_, _) => { if (!_mending && _was == null) { if (_next?.Offset != CaretOffset) _next = null; if (_stay != CaretOffset) _stay = -1; } SkipHeadSign(); DropLink(false); UpdateSlash(); UpdateActiveLine(); };
         TextArea.GotKeyboardFocus += (_, e) => { if (e.NewFocus != TextArea) TextArea.Caret.Hide(); }; // a cell has the focus: one caret is enough
         TextArea.GotKeyboardFocus += (_, _) => Dispatcher.BeginInvoke(() => { SkipHeadSign(); UpdateActiveLine(); }); // never at once: focus also moves in the middle of a layout pass, when a focused table goes away
         TextArea.LostKeyboardFocus += (_, _) => Dispatcher.BeginInvoke(UpdateActiveLine);
@@ -123,9 +129,14 @@ public sealed partial class NoteEditor : TextEditor
             LeaveCode();
             InsertPictures(e.Data);
         };
-        TextArea.PreviewMouseRightButtonDown += (_, _) => TextArea.ContextMenu = Menu; // not on the editor: table cells keep their own
+        TextArea.PreviewMouseRightButtonDown += (_, e) =>
+        {
+            TextArea.ContextMenu = Menu; // not on the editor: table cells keep their own
+            // The commands are about what was clicked.
+            if (PositionAt(e.GetPosition(this)) is { } p && Document.GetOffset(p.Location) is var at && !(SelectionStart <= at && at <= SelectionStart + SelectionLength) && !InTable(Document.GetLineByOffset(at))) { TextArea.ClearSelection(); CaretOffset = at; }
+        };
         TextArea.TextEntering += OnEntering;
-        TextArea.LostKeyboardFocus += (_, _) => CloseMenu();
+        TextArea.LostKeyboardFocus += (_, _) => { CloseMenu(); DropLink(true); };
         PreviewKeyDown += OnKey;
         view.SizeChanged += (_, _) => { foreach (var t in _tables) t.View.Available = TableWidth; if (_fenced.Count > 0) view.Redraw(); };
         // Subscribed only while on screen: cells are thrown away often, a static event would keep them all alive.
@@ -300,7 +311,7 @@ public sealed partial class NoteEditor : TextEditor
     /// <summary>What remains of a table cell once the signs are hidden.</summary>
     public static string VisibleText(string s) => string.Join("\n", Lines(s).Select(l =>
     {
-        foreach (var (at, to) in Spans(l).SelectMany(x => x.Signs).OrderByDescending(c => c.At)) l = l.Remove(at, to - at);
+        foreach (var (at, to) in Rich.Spans(l).SelectMany(x => x.Signs).OrderByDescending(c => c.At)) l = l.Remove(at, to - at);
         return l;
     }));
 
@@ -393,7 +404,7 @@ public sealed partial class NoteEditor : TextEditor
 
     int _shownLine = -1;
 
-    /// <summary>The line being written shows links, checkbox dashes and dividers as Markdown; -1 when the editor has no focus.</summary>
+    /// <summary>The line being written, which shows a divider or the start of a code block while they are typed; -1 when the editor has no focus.</summary>
     int ActiveLine => _pressing ? _shownLine : TextArea.IsKeyboardFocused ? TextArea.Caret.Line : -1;
 
     /// <summary>
@@ -402,15 +413,16 @@ public sealed partial class NoteEditor : TextEditor
     /// </summary>
     bool _pressing;
 
-    /// <summary>A click right after a link whose signs are hidden: one goes on writing outside it.</summary>
+    /// <summary>Right before or after the words of a link one writes outside it.</summary>
     void LeaveLink()
     {
-        if (SelectionLength > 0 || _raw || !TextArea.IsKeyboardFocused || _shownLine == TextArea.Caret.Line) return;
+        if (SelectionLength > 0 || _raw || _linking || !TextArea.IsKeyboardFocused || CaretOffset == _stay) return;
         var line = Document.GetLineByOffset(CaretOffset);
         int at = CaretOffset - line.Offset;
         if (IsCode(line.LineNumber)) return;
-        foreach (var x in Spans(Document.GetText(line)))
-            if (x.Mark == "link" && x.InnerEnd <= at && at < x.End) { CaretOffset = line.Offset + x.End; return; }
+        foreach (var x in Rich.Spans(Document.GetText(line)).Where(x => x.Mark == "link"))
+            if (x.InnerEnd <= at && at < x.End) { CaretOffset = line.Offset + x.End; return; }
+            else if (x.Start < at && at <= x.InnerStart) { CaretOffset = line.Offset + x.Start; return; }
     }
 
     void UpdateActiveLine()
@@ -422,25 +434,26 @@ public sealed partial class NoteEditor : TextEditor
         }
         if (_shownLine == ActiveLine) return;
         _shownLine = ActiveLine;
+        _draft = -1;
         TextArea.TextView.Redraw();
     }
 
     /// <summary>
     /// Signs at the start of a line replaced on screen: with nothing, with a nicer symbol, or (">") with the bars of a quote.
-    /// On the line being written, dividers and the dash of checkboxes stay as they are.
+    /// A divider still being typed stays as it is.
     /// </summary>
-    static List<(int Start, int Length, string Show)> Signs(string s, bool active)
+    static List<(int Start, int Length, string Show)> Signs(string s, bool draft)
     {
-        if (RuleRx().IsMatch(s)) return active ? [] : [(0, s.Length, "")];
+        if (RuleRx().IsMatch(s)) return draft ? [] : [(0, s.Length, "")];
         var list = new List<(int, int, string)>();
         int q = QuoteLength(s);
         string rest = s[q..];
         if (q > 0) list.Add((0, q, ">"));
-        if (HeadRx().Match(rest) is { Success: true } h && h.Groups[2].Length > 0) list.Add((q, h.Length, ""));
+        if (HeadRx().Match(rest) is { Success: true } h && h.Groups[2].Length > 0) list.Add((q, h.Groups[1].Length + 1, ""));
         else if (ListRx().Match(rest) is { Success: true } l && !char.IsDigit(l.Groups[2].Value[0]))
         {
             if (CheckRx().Match(rest) is not { Success: true } c) list.Add((q + l.Groups[2].Index, 1, "•"));
-            else if (!active) list.Add((q + l.Groups[2].Index, c.Groups[1].Length - l.Groups[2].Index, ""));
+            else list.Add((q + l.Groups[2].Index, c.Groups[1].Length - l.Groups[2].Index, ""));
         }
         return list;
     }
@@ -451,11 +464,11 @@ public sealed partial class NoteEditor : TextEditor
         if (_raw || _cell || IsCode(line.LineNumber)) return 0;
         string s = Document.GetText(line);
         int q = QuoteLength(s);
-        return q + (HeadRx().Match(s[q..]) is { Success: true } h && h.Groups[2].Length > 0 ? h.Length : 0);
+        return q + (HeadRx().Match(s[q..]) is { Success: true } h && h.Groups[2].Length > 0 ? h.Groups[1].Length + 1 : 0);
     }
 
-    /// <summary>The same, for the caret: the end of a code block is hidden from the first sign to the last.</summary>
-    int HiddenStart(DocumentLine line) => ClosesCode(line) ? line.Length : HeadSign(line);
+    /// <summary>What the caret never goes into: these signs, bullets, dividers, the first and the last line of a code block.</summary>
+    int HiddenStart(DocumentLine line) => _raw || _cell || InTable(line) ? 0 : ClosesCode(line) || OpensCode(line) ? line.Length : IsCode(line.LineNumber) ? 0 : Prefix(Document.GetText(line), line.LineNumber == _draft);
 
     /// <summary>Takes away the last ">" of the line.</summary>
     void Unquote(DocumentLine line)
@@ -482,7 +495,7 @@ public sealed partial class NoteEditor : TextEditor
         int from = SelectionStart, to = from + SelectionLength;
         var line = Document.GetLineByOffset(from);
         if (to <= line.EndOffset && ClosesCode(line)) { Select(line.EndOffset, 0); return; } // nothing one can see
-        int text = line.Offset + HeadSign(line);
+        int text = line.Offset + HiddenStart(line);
         if (from < text && text < to && to <= line.EndOffset) Select(text, to - text);
     }
 
@@ -558,9 +571,9 @@ public sealed partial class NoteEditor : TextEditor
             bool active = line.LineNumber == ed.ActiveLine;
             _items = [];
             if (ed._raw || ed.IsCode(line.LineNumber) || ed._tables.Exists(t => t.Start.Offset == line.Offset)) return;
-            if (!ed._cell) _items.AddRange(Signs(text, active));
-            // On the line being written links show their signs.
-            _items.AddRange(Spans(text).Where(x => x.Mark != "link" || !active).SelectMany(x => x.Signs).Select(x => (x.At, x.To - x.At, "")));
+            if (!ed._cell) _items.AddRange(Signs(text, line.LineNumber == ed._draft));
+            // The link whose note is being chosen shows its signs.
+            _items.AddRange(Rich.Spans(text).Where(x => x.Mark != "link" || !active || !ed._linking).SelectMany(x => x.Signs).Select(x => (x.At, x.To - x.At, "")));
             _items.RemoveAll(i => i.Length == 0);
             _items.Sort();
         }
@@ -589,29 +602,60 @@ public sealed partial class NoteEditor : TextEditor
         if (e.Text.Length == 0) return;
         bool enter = e.Text is "\n" or "\r" or "\r\n";
         if (TextArea.Selection.IsEmpty) SkipHeadSign(); else TrimHeadSign();
-        if (!TextArea.Selection.IsEmpty) return;
-        if (!enter) LeaveCode();
-        int at = CaretOffset;
-        var t = _tables.Find(t => t.Start.Offset == at || t.End == at);
-        if (t == null) return;
-        bool after = t.End == at;
-        Document.Insert(at, "\n\n");
-        CaretOffset = after ? at + 2 : at;
-        e.Handled = enter;
+        if (TextArea.Selection.IsEmpty && !enter)
+        {
+            int length = Document.TextLength;
+            Document.UndoStack.StartUndoGroup(); // the new line and what is typed on it go away together
+            try
+            {
+                LeaveCode();
+                if (IsRule(Document.GetLineByOffset(CaretOffset))) // next to a divider: on a new line below it
+                {
+                    int end = Document.GetLineByOffset(CaretOffset).EndOffset;
+                    Document.Insert(end, "\n");
+                    CaretOffset = end + 1;
+                }
+                if (Beside() is { } table) Leave(table);
+                if (Document.TextLength != length)
+                {
+                    _typed = true;
+                    Document.Insert(CaretOffset, e.Text);
+                    e.Handled = true;
+                    return;
+                }
+            }
+            finally { Document.UndoStack.EndUndoGroup(); }
+            LeaveLink();
+        }
+        _typed = !enter;
+        if (!enter || !TextArea.Selection.IsEmpty || Beside() is not { } t) return;
+        Leave(t);
+        e.Handled = true;
+
+        TableBlock? Beside() => _tables.Find(t => t.Start.Offset == CaretOffset || t.End == CaretOffset);
+        void Leave(TableBlock t)
+        {
+            int at = CaretOffset;
+            bool after = t.End == at;
+            Document.Insert(at, "\n\n");
+            CaretOffset = after ? at + 2 : at;
+        }
     }
 
     void OnKey(object sender, KeyEventArgs e)
     {
         if (!TextArea.IsKeyboardFocused) return; // a table cell has the focus and handles its own keys
+        _typed = false;
         if (SlashOpen && SlashKey(e.Key)) { e.Handled = true; return; }
         var mod = Keyboard.Modifiers;
         var key = e.Key == Key.System ? e.SystemKey : e.Key;
         if (mod == ModifierKeys.None && key is Key.Back or Key.Delete || mod == ModifierKeys.Shift && key == Key.Back) e.Handled = DeleteVisible(key == Key.Back);
-        else if (mod == ModifierKeys.Control && key is Key.Back or Key.Delete) e.Handled = DeleteAtCodeEnd(key == Key.Back);
+        else if (mod == ModifierKeys.Control && key is Key.Back or Key.Delete) e.Handled = DeleteVisible(key == Key.Back, word: true);
         else if (_cell && (key is Key.Enter or Key.Tab or Key.Up or Key.Down || mod == ModifierKeys.Control && key is >= Key.D0 and <= Key.D4)) return; // the table moves between cells
         else if (mod is ModifierKeys.None or ModifierKeys.Shift && key == Key.Enter) e.Handled = NewLine();
         else if (mod is ModifierKeys.None or ModifierKeys.Shift && key == Key.Tab) e.Handled = IndentList(mod == ModifierKeys.Shift);
-        else if (key == Key.Left && (mod & ModifierKeys.Alt) == 0) e.Handled = LeftOfHeading(mod);
+        else if (key == Key.Left && (mod & ModifierKeys.Alt) == 0) e.Handled = LeftOfHeading(mod) || mod is ModifierKeys.None or ModifierKeys.Shift && MoveVisible(left: true, mod == ModifierKeys.Shift);
+        else if (key == Key.Right && mod is ModifierKeys.None or ModifierKeys.Shift) e.Handled = MoveVisible(left: false, mod == ModifierKeys.Shift);
         else if (mod == ModifierKeys.None && key is Key.Up or Key.Down) e.Handled = EnterTable(key == Key.Down);
         else if (mod == ModifierKeys.Control && key == Key.B) { Wrap("**"); e.Handled = true; }
         else if (mod == ModifierKeys.Control && key == Key.I) { Wrap("*"); e.Handled = true; }
@@ -650,6 +694,11 @@ public sealed partial class NoteEditor : TextEditor
         Add(L.T("Corsivo"), "Ctrl+I", () => Wrap("*"), true);
         Add(L.T("Barrato"), "", () => Wrap("~~"), true);
         Add(L.T("Codice"), "Ctrl+E", Code, true);
+        var line = new Separator();
+        menu.Items.Add(line);
+        var edit = menu.Add(L.T("Modifica link…"), "Ctrl+K", () => { TextArea.Focus(); InsertLink(); });
+        var remove = menu.Add(L.T("Togli link"), "", () => { TextArea.Focus(); RemoveLink(); });
+        menu.Opened += (_, _) => line.Visibility = edit.Visibility = remove.Visibility = !_raw && PieceAtCaret("link") != null ? Visibility.Visible : Visibility.Collapsed;
         return menu;
     }
 }

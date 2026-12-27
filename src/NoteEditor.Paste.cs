@@ -20,7 +20,7 @@ public sealed partial class NoteEditor
             var line = CurrentContext.Document.GetLineByOffset(from);
             if (ed._raw || ed.IsCode(line.LineNumber)) return null;
             foreach (Match m in ImageRx().Matches(CurrentContext.Document.GetText(line)))
-                if (line.Offset + m.Index >= from && Images.Resolve(m.Groups["img"].Value) is { } file) return (m, line.Offset + m.Index, file);
+                if (line.Offset + m.Index >= from) return (m, line.Offset + m.Index, Images.Resolve(m.Groups["img"].Value) ?? m.Groups["img"].Value);
             return null;
         }
         public override int GetFirstInterestedOffset(int startOffset) => Find(startOffset)?.Offset ?? -1;
@@ -31,12 +31,21 @@ public sealed partial class NoteEditor
         }
     }
 
+    /// <summary>A picture of the note; one on the web is not downloaded: its name is shown.</summary>
     FrameworkElement Picture(Match m, string file, TextAnchor anchor)
     {
+        bool here = System.IO.Path.IsPathRooted(file), web = file.StartsWith("http", StringComparison.OrdinalIgnoreCase);
         var img = new Image { Stretch = Stretch.Uniform, StretchDirection = StretchDirection.DownOnly, MaxHeight = 700, HorizontalAlignment = HorizontalAlignment.Left };
         img.MaxWidth = Math.Min(TableWidth - 8, int.TryParse(m.Groups["w"].Value, out int w) ? Math.Max(w, 20) : double.MaxValue);
         var host = new Border { Child = img, Margin = new Thickness(0, 4, 4, 4), Cursor = Cursors.Hand, Background = Brushes.Transparent, ToolTip = L.T("Doppio clic per aprirla, clic destro per la dimensione") };
-        if (Images.TryGet(file, out var ready)) Show(ready);
+        if (!here)
+        {
+            string name = m.Groups["alt"].Value.Trim() is { Length: > 0 } alt ? alt : file;
+            (host.Child, host.ToolTip) = (new TextBlock { Text = "\U0001F5BC " + name, FontSize = 13, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 420 }.Ink("Dim"), file);
+            host.Margin = new Thickness(0, 0, 4, 0);
+            TextBlock.SetBaselineOffset(host, FontFamily.Baseline * 13); // on the line of the words
+        }
+        else if (Images.TryGet(file, out var ready)) Show(ready);
         else _ = LoadPicture();
 
         async Task LoadPicture() => Show(await Images.Load(file));
@@ -54,15 +63,15 @@ public sealed partial class NoteEditor
         host.MouseLeftButtonDown += (_, e) =>
         {
             e.Handled = true;
-            if (e.ClickCount == 2) { Ui.Launch(file); return; }
+            if (e.ClickCount == 2 && (here || web)) { Ui.Launch(file); return; }
             if (!anchor.IsDeleted) GoTo(Math.Min(anchor.Offset + m.Length, Document.TextLength));
         };
         host.MouseRightButtonDown += (_, e) => e.Handled = true;
         var menu = new ContextMenu();
-        foreach (var (name, width) in new[] { (L.T("Piccola"), "|200"), (L.T("Media"), "|400"), (L.T("Grande"), "|700"), (L.T("Dimensione originale"), "") })
+        if (here) foreach (var (name, width) in new[] { (L.T("Piccola"), "|200"), (L.T("Media"), "|400"), (L.T("Grande"), "|700"), (L.T("Dimensione originale"), "") })
             menu.Add(name, "", () => Replace($"![{m.Groups["alt"].Value}{width}]({m.Groups["img"].Value}{m.Groups["title"].Value})"));
-        menu.Items.Add(new Separator());
-        menu.Add(L.T("Apri"), "", () => Ui.Launch(file));
+        if (here) menu.Items.Add(new Separator());
+        if (here || web) menu.Add(L.T("Apri"), "", () => Ui.Launch(file));
         menu.Add(L.T("Togli dalla nota"), "", () => Replace(""));
         host.ContextMenu = menu;
         return host;
@@ -87,10 +96,16 @@ public sealed partial class NoteEditor
     void OnCopying(object sender, DataObjectCopyingEventArgs e)
     {
         if (e.OriginalSource != TextArea) return; // copied from a cell, which has done it already
-        if (e.IsDragDrop) { e.DataObject.SetData(OwnFormat, SelectedText); return; } // the text is moved as it is
+        if (e.IsDragDrop) // the text is moved as it is
+        {
+            string moved = Fragment(SelectionStart, SelectionStart + SelectionLength);
+            e.DataObject.SetData(OwnFormat, moved);
+            e.DataObject.SetData(DataFormats.UnicodeText, moved);
+            return;
+        }
         var line = Document.GetLineByOffset(CaretOffset);
         var (from, to) = SelectionLength > 0 ? (SelectionStart, SelectionStart + SelectionLength) : (line.Offset, line.Offset + line.TotalLength);
-        e.DataObject.SetData(OwnFormat, Document.GetText(from, to - from).ReplaceLineEndings("\n"));
+        e.DataObject.SetData(OwnFormat, SelectionLength > 0 ? Fragment(from, to) : Document.GetText(from, to - from).ReplaceLineEndings("\n"));
         if (_raw) return;
         string text = Shown(from, to);
         e.DataObject.SetData(DataFormats.UnicodeText, text.ReplaceLineEndings());
@@ -114,7 +129,7 @@ public sealed partial class NoteEditor
             }
             if (!IsCode(l.LineNumber))
             {
-                var hidden = Spans(s).SelectMany(x => x.Signs).Append((At: 0, To: HeadSign(l)));
+                var hidden = Rich.Spans(s).SelectMany(x => x.Signs).Append((At: 0, To: HeadSign(l)));
                 var gone = new bool[s.Length];
                 foreach (var (at, end) in hidden) gone.AsSpan(at..end).Fill(true);
                 lines.Add(string.Concat(Enumerable.Range(a, b - a).Where(i => !gone[i]).Select(i => s[i])));
@@ -165,6 +180,7 @@ public sealed partial class NoteEditor
                 bool wholeLine = own.EndsWith('\n') && data.GetDataPresent(WholeLineFormat);
                 if (wholeLine && _cell) own = own.TrimEnd('\n');
                 if (wholeLine && !_cell && SelectionLength == 0) Document.Insert(Document.GetLineByOffset(CaretOffset).Offset, own);
+                else if (!_cell && own.Length > 0 && SelectionLength < Document.TextLength && BlockRx().IsMatch(Lines(own)[0])) InsertMarkdown(own); // an item in the middle of a line would leave its bullet there
                 else TextArea.Selection.ReplaceSelectionWithText(own);
                 TextArea.Caret.BringCaretToView();
                 return true;
@@ -174,11 +190,11 @@ public sealed partial class NoteEditor
         }
         catch (Exception e) when (e is System.Runtime.InteropServices.ExternalException or OutOfMemoryException) { return false; }
 
-        string chosen = SelectedText;
-        if (chosen.Trim() != "" && chosen.IndexOfAny(['\n', '[', ']']) < 0 && !AddressRx().IsMatch(chosen.Trim()) && text?.Trim() is { } address && AddressRx().IsMatch(address))
+        TrimHeadSign();
+        if (Chosen() is [var piece] && text?.Trim() is { } address && AddressRx().IsMatch(address) && Document.GetLineByNumber(piece.Line) is var line && SelectionStart + SelectionLength <= line.EndOffset
+            && !AddressRx().IsMatch(Shown(SelectionStart, SelectionStart + SelectionLength).Trim()))
         {
-            TrimHeadSign();
-            TextArea.Selection.ReplaceSelectionWithText($"[{SelectedText.Trim()}]({address})");
+            SetLink(line, piece.A, piece.B, null, new("link", "[", $"]({address})"));
             return true;
         }
         if (_cell)

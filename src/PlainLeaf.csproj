@@ -21,6 +21,7 @@
     <EventSourceSupport>false</EventSourceSupport>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="TestsUi" />
     <PackageReference Include="AvalonEdit" Version="6.3.1.120" />
   </ItemGroup>
 </Project>

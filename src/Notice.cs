@@ -9,7 +9,7 @@ namespace PlainLeaf;
 /// <summary>A message, a question or a line to write, in the colours of the app instead of those of the box of Windows.</summary>
 public sealed class Notice : Window
 {
-    Notice(string title, string text, string glyph, string yes, string? no, bool danger, TextBox? box)
+    Notice(string title, string text, string glyph, string yes, string? no, bool danger, TextBox? box, TextBox? first)
     {
         Title = "PlainLeaf";
         (WindowStyle, AllowsTransparency, ResizeMode, Background) = (WindowStyle.None, true, ResizeMode.NoResize, Brushes.Transparent);
@@ -44,9 +44,16 @@ public sealed class Notice : Window
         var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         if (title != "") words.Children.Add(new TextBlock { Text = title, FontSize = 17, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 5) }.Ink("Fg"));
         if (text != "") words.Children.Add(new TextBlock { Text = text, FontSize = 14, TextWrapping = TextWrapping.Wrap }.Ink(title == "" ? "Fg" : "Dim"));
+        if (first != null) // two lines to write, each with its name
+        {
+            words.Children.Add(new TextBlock { Text = L.T("Testo"), FontSize = 12, Margin = new Thickness(0, 6, 0, 0) }.Ink("Dim"));
+            words.Children.Add(first.Named(L.T("Testo")));
+            first.Margin = new Thickness(0, 4, 0, 6);
+            words.Children.Add(new TextBlock { Text = L.T("Indirizzo"), FontSize = 12 }.Ink("Dim"));
+        }
         if (box != null)
         {
-            words.Children.Add(box.Named(title));
+            words.Children.Add(first == null ? box.Named(title) : box);
             box.Margin = new Thickness(0, 6, 0, 0);
         }
         DockPanel.SetDock(sign, Dock.Left);
@@ -62,7 +69,8 @@ public sealed class Notice : Window
         Loaded += (_, _) =>
         {
             Activate();
-            if (box != null) { box.Focus(); box.SelectAll(); }
+            if (first is { Text: "" }) first.Focus();
+            else if (box != null) { box.Focus(); box.SelectAll(); }
             else (danger ? cancel : ok).Focus(); // Enter by mistake must not delete
         };
     }
@@ -79,7 +87,16 @@ public sealed class Notice : Window
         return Show(owner, title, "", glyph, yes, L.Cancel, false, box) ? Notebook.OneLine(box.Text) : null;
     }
 
-    static bool Show(Window? owner, string title, string text, string glyph, string yes, string? no, bool danger, TextBox? box = null)
+    /// <summary>Asks for the words and the address of a link. Null: never mind.</summary>
+    public static (string Words, string Address)? Link(Window owner, string words, string address)
+    {
+        var text = new TextBox { Text = words };
+        var to = new TextBox { Text = address };
+        to.Named(L.T("Indirizzo"));
+        return Show(owner, L.T("Link"), "", "\uE71B", "OK", L.Cancel, false, to, text) ? (Notebook.OneLine(text.Text), to.Text.Trim()) : null;
+    }
+
+    static bool Show(Window? owner, string title, string text, string glyph, string yes, string? no, bool danger, TextBox? box = null, TextBox? words = null)
     {
         owner ??= Application.Current.Windows.OfType<Window>().FirstOrDefault(w => w.IsActive && w.IsVisible);
         if (owner is not { IsVisible: true, WindowState: not WindowState.Minimized }) owner = null;
@@ -87,7 +104,7 @@ public sealed class Notice : Window
         var veil = new Rectangle { Fill = Brushes.Black, Opacity = Theme.Dark ? .45 : .25 }; // what is below waits
         try
         {
-            var n = new Notice(title, text, glyph, yes, no, danger, box) { Owner = owner, WindowStartupLocation = owner == null ? WindowStartupLocation.CenterScreen : WindowStartupLocation.CenterOwner };
+            var n = new Notice(title, text, glyph, yes, no, danger, box, words) { Owner = owner, WindowStartupLocation = owner == null ? WindowStartupLocation.CenterScreen : WindowStartupLocation.CenterOwner };
             if (owner == null) (n.Topmost, n.ShowInTaskbar) = (true, true); // it could stay behind other programs
             if (under != null)
             {

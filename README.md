@@ -55,7 +55,7 @@ Il file è Markdown standard (CommonMark, più tabelle, caselle e barrato di Git
 | Ctrl+O, o + in basso a sinistra | apre o crea un file di note |
 | / su una riga vuota | menu dei blocchi (tabella, elenco, codice...) |
 | Ctrl+B, Ctrl+I, Ctrl+E, Ctrl+H | grassetto, corsivo, codice (un blocco, se selezioni più righe), evidenziatore (`==testo==`), nell'ultimo colore scelto |
-| Ctrl+K | link |
+| Ctrl+K | link: chiede il testo e l'indirizzo. Su un link lo cambia, come il clic destro → **Modifica link…** |
 | Ctrl+1…4, Ctrl+0 | titolo, testo normale |
 | Ctrl+V | incolla. Da Word, Excel, pagine web ed email restano titoli, elenchi, caselle, tabelle, link e grassetto |
 | Ctrl+Shift+V | incolla solo il testo |
@@ -80,7 +80,7 @@ Lingue: italiano, inglese, francese e spagnolo. L'app segue quella di Windows; s
 
 La X chiude l'app. Per avere le scorciatoie sempre pronte, attiva **Impostazioni → Quando chiudo la finestra, resta attivo vicino all'orologio**: allora la X nasconde soltanto, e per chiudere davvero c'è **Esci** nel clic destro sull'icona.
 
-I simboli di grassetto, corsivo, barrato, codice, evidenziato, titoli e citazioni sono sempre nascosti. Quelli di link, caselle, linee divisorie e blocchi di codice si vedono solo sulla riga in cui si scrive. Per vederli tutti: interruttore **Markdown** in alto.
+I simboli del Markdown sono sempre nascosti, e si scrive come in un programma di videoscrittura: una frase in grassetto spezzata con Invio resta in grassetto su tutte e due le righe, un link anche; cancellando o incollando a metà di un formato non restano simboli in giro. Per vederli e scriverli a mano: interruttore **Markdown** in alto. Chi scrive `**così**`, `- ` o `# ` anche nella vista formattata ottiene il formato.
 
 ## Incollare da altri programmi
 

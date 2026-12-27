@@ -11,7 +11,7 @@ namespace PlainLeaf;
 /// <summary>Code blocks: the label with the language, the hidden end, the colours.</summary>
 public sealed partial class NoteEditor
 {
-    /// <summary>The fences of a code block give way to the name of the language and a button to copy. The caret brings back the first, where the name can be written; the last is never shown.</summary>
+    /// <summary>The fences of a code block give way to the name of the language and a button to copy. The first shows its signs only while it is being typed, before the block has an end.</summary>
     sealed class FenceGenerator(NoteEditor ed) : VisualLineElementGenerator
     {
         (Fenced Block, bool Opens)? At(int offset)
@@ -19,7 +19,7 @@ public sealed partial class NoteEditor
             var line = CurrentContext.Document.GetLineByOffset(offset);
             if (ed._raw || line.Offset != offset || line.Length == 0) return null;
             foreach (var b in ed._fenced)
-                if (b.First == line.LineNumber) return line.LineNumber == ed.ActiveLine ? null : (b, true);
+                if (b.First == line.LineNumber) return line.LineNumber == ed.ActiveLine && !b.Closed ? null : (b, true);
                 else if (b.Last == line.LineNumber && b.Closed) return (b, false);
             return null;
         }
@@ -36,10 +36,20 @@ public sealed partial class NoteEditor
     bool ClosesCode(DocumentLine line) =>
         !_raw && !_cell && _fenced.Exists(b => b.Closed && b.Last == line.LineNumber) && Document.GetText(line).Trim() is { Length: > 2 } s && s.All(c => c is '`' or '~');
 
-    /// <summary>What is written at the hidden end of a code block goes on a new line below it.</summary>
+    /// <summary>The line is the first of a code block, which shows its label.</summary>
+    bool OpensCode(DocumentLine line) => !_raw && !_cell && _fenced.Exists(b => b.Closed && b.First == line.LineNumber) && Document.GetText(line).TrimStart() is var s && (s.StartsWith("```", StringComparison.Ordinal) || s.StartsWith("~~~", StringComparison.Ordinal));
+
+    /// <summary>What is written at the hidden end of a code block goes on a new line below it, and what is written at its label on one above.</summary>
     void LeaveCode()
     {
         TrimHeadSign();
+        if (SelectionLength == 0 && Document.GetLineByOffset(CaretOffset) is var first && OpensCode(first))
+        {
+            int start = first.Offset;
+            Document.Insert(start, "\n");
+            CaretOffset = start;
+            return;
+        }
         if (SelectionLength > 0 || !ClosesCode(Document.GetLineByOffset(CaretOffset))) return;
         int end = Document.GetLineByOffset(CaretOffset).EndOffset;
         Document.Insert(end, "\n");
@@ -53,7 +63,23 @@ public sealed partial class NoteEditor
         TrimHeadSign();
         if (SelectionLength > 0) return false;
         var line = Document.GetLineByOffset(CaretOffset);
-        if (ClosesCode(line))
+        bool Empty(int number) => _fenced.Find(b => b.Closed && (b.First == number || b.Last == number)) is { } b && b.Lines.All(string.IsNullOrWhiteSpace);
+        void Remove(int number)
+        {
+            var b = _fenced.Find(b => b.First == number)!;
+            int start = Document.GetLineByNumber(b.First).Offset;
+            Document.Remove(start, Document.GetLineByNumber(b.Last).EndOffset - start);
+        }
+        if (OpensCode(line))
+        {
+            if (Empty(line.LineNumber)) Remove(line.LineNumber);
+            else if (back && line.PreviousLine is { } before) CaretOffset = before.EndOffset;
+        }
+        else if (back && CaretOffset == line.Offset && line.PreviousLine is { } label && OpensCode(label)) // the first line of the code
+        {
+            if (Empty(label.LineNumber)) Remove(label.LineNumber);
+        }
+        else if (ClosesCode(line))
         {
             if (!back) return line.NextLine is { Length: > 0 };
             var block = _fenced.Find(b => b.Closed && b.Last == line.LineNumber)!;
@@ -151,6 +177,7 @@ public sealed partial class NoteEditor
                 if (at.IsDeleted) return;
                 var line = Document.GetLineByOffset(at.Offset);
                 var (indent, fence) = Fence(Document.GetText(line));
+                _trusted = true;
                 Document.Replace(line.Offset, line.Length, indent + fence + id);
             }).IsChecked = id == now || id != "" && name == Syntax.NameOf(now);
         menu.IsOpen = true;

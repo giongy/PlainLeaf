@@ -34,97 +34,14 @@ public sealed partial class NoteEditor
     /// <summary>The cell one is writing in, or the note itself.</summary>
     public NoteEditor Focused => FocusedCell ?? this;
 
-    readonly record struct Span(string Mark, int Start, int End, int InnerStart, int InnerEnd)
-    {
-        /// <summary>What is hidden: the signs before the words and those after.</summary>
-        public (int At, int To)[] Signs => [(Start, InnerStart), (InnerEnd, End)];
-    }
-
-    /// <summary>Formatted pieces of a line, nested ones included.</summary>
-    static List<Span> Spans(string s)
-    {
-        var list = new List<Span>();
-        void Scan(int from, int length)
-        {
-            foreach (Match m in InlineRx().Matches(s.Substring(from, length)))
-            {
-                var (mark, g) = m.Groups["e"].Success ? ("\\", m.Groups["e"]) : m.Groups["al"].Success ? ("link", m.Groups["al"]) : m.Groups["c"].Success ? ("`", m.Groups["ct"]) : m.Groups["u"].Success ? ("link", m.Groups["lt"])
-                    : m.Groups["w"].Success ? ("link", m.Groups["wt"].Success ? m.Groups["wt"] : m.Groups["w"])
-                    : m.Groups["b"].Success ? ("**", m.Groups["bt"]) : m.Groups["s"].Success ? ("~~", m.Groups["st"]) : m.Groups["h"].Success ? ("==", m.Groups["ht"])
-                    : m.Groups["i"].Success ? ("*", m.Groups["it"]) : ("", m.Groups[0]);
-                if (mark == "") continue;
-                int at = from + g.Index;
-                list.Add(new Span(mark, from + m.Index, from + m.Index + m.Length, at, at + g.Length));
-                if (mark is not ("`" or "\\") && !m.Groups["w"].Success && !m.Groups["al"].Success) Scan(at, g.Length);
-            }
-        }
-        Scan(0, s.Length);
-        return list;
-    }
-
     public HashSet<string> MarksAtCaret()
     {
         if (FocusedCell is { } cell) return cell.MarksAtCaret();
+        if (_next?.Offset == CaretOffset) return [.. _next.Formats.Select(f => f.Kind)];
         var line = Document.GetLineByOffset(CaretOffset);
         if (IsCode(line.LineNumber)) return [];
         int at = CaretOffset - line.Offset;
-        return Spans(Document.GetText(line)).Where(x => x.Start < at && at < x.End || x.InnerStart == at && x.Start < at).Select(x => x.Mark).ToHashSet();
-    }
-
-    /// <summary>
-    /// Adds or removes a mark on part of a line. Without a selection it works on the word, or opens an empty pair.
-    /// The dot is the colour of a highlight; with repaint, what is highlighted already changes colour instead of going back to plain text.
-    /// </summary>
-    static (string Text, int Start, int Length) Toggle(string s, int start, int length, string mark, string dot = "", bool repaint = false)
-    {
-        string open = mark + dot;
-        while (length > 0 && char.IsWhiteSpace(s[start])) { start++; length--; }
-        while (length > 0 && char.IsWhiteSpace(s[start + length - 1])) length--;
-        int end = start + length;
-        var spans = Spans(s);
-        var inside = spans.Where(x => x.Mark == mark && x.Start <= start && end <= x.End).ToList();
-        if (repaint && inside.Count > 0) return Repaint(s, inside[^1], start, length, open, mark, spans);
-        // At the end of the piece the command means "from here on, plain text".
-        if (length == 0 && inside.Count > 0 && start == inside[^1].InnerEnd) return (s, inside[^1].End, 0);
-        if (inside.Count > 0 && (length > 0 || inside[^1].Start < start && start < inside[^1].End))
-        {
-            var x = inside[^1];
-            string inner = s[x.InnerStart..x.InnerEnd];
-            int from = Math.Clamp(start, x.InnerStart, x.InnerEnd), to = Math.Clamp(end, x.InnerStart, x.InnerEnd);
-            return (s[..x.Start] + inner + s[x.End..], x.Start + from - x.InnerStart, to - from);
-        }
-        int caret = -1;
-        if (length == 0)
-        {
-            caret = start;
-            while (start > 0 && char.IsLetterOrDigit(s[start - 1])) start--;
-            while (end < s.Length && char.IsLetterOrDigit(s[end])) end++;
-        }
-        else // pieces with the same mark, also those only touched, become one with the new one
-        {
-            var same = spans.Where(x => x.Mark == mark && x.Start < end && start < x.End).ToList();
-            if (same.Count > 0) (start, end) = (Math.Min(start, same[0].Start), Math.Max(end, same[^1].End));
-            foreach (var (at, to) in same.SelectMany(x => x.Signs).OrderByDescending(c => c.At))
-            {
-                s = s.Remove(at, to - at);
-                end -= to - at;
-            }
-        }
-        string text = s[..start] + open + s[start..end] + mark + s[end..];
-        return caret >= 0 ? (text, caret + open.Length, 0) : (text, start + open.Length, end - start);
-    }
-
-    /// <summary>Another colour for a highlighted piece, or only for the words selected in it: then the piece is cut around them.</summary>
-    static (string Text, int Start, int Length) Repaint(string s, Span x, int start, int length, string open, string mark, List<Span> spans)
-    {
-        int from = Math.Clamp(start, x.InnerStart, x.InnerEnd), to = Math.Clamp(start + length, x.InnerStart, x.InnerEnd);
-        bool Cuts(int at) => spans.Exists(y => y != x && x.InnerStart <= y.Start && y.Start < at && at < y.End);
-        string before = s[x.InnerStart..from], after = s[to..x.InnerEnd], old = s[x.Start..x.InnerStart];
-        if (from == to || Cuts(from) || Cuts(to)) return (s[..x.Start] + open + s[x.InnerStart..], from + open.Length - old.Length, to - from);
-        // A mark next to a space would not count.
-        string Piece(string t) => t.Trim() is var w && w == "" ? t : t[..^t.TrimStart().Length] + old + w + mark + t[t.TrimEnd().Length..];
-        string head = s[..x.Start] + Piece(before) + open;
-        return (head + s[from..to] + mark + Piece(after) + s[x.End..], head.Length, to - from);
+        return Rich.Spans(Document.GetText(line)).Where(x => x.Start < at && at < x.End || x.InnerStart == at && x.Start < at).Select(x => x.Mark).ToHashSet();
     }
 
     /// <summary>The highlighter in one of the colours of Markers, which stays the one of Ctrl+H.</summary>
@@ -140,14 +57,9 @@ public sealed partial class NoteEditor
     {
         if (FocusedCell is { } cell) { cell.ClearHighlight(); return; }
         if (Table?.Share(c => c.ClearHighlight()) == true) return;
-        int from = SelectionStart, to = from + SelectionLength, reach = from == to ? 1 : 0;
-        using (Document.RunUpdate())
-            for (var l = Document.GetLineByOffset(to); l != null && l.EndOffset >= from; l = l.PreviousLine)
-            {
-                if (IsCode(l.LineNumber) || InTable(l)) continue;
-                foreach (var (at, end) in Spans(Document.GetText(l)).Where(x => x.Mark == "==" && l.Offset + x.Start < to + reach && from - reach < l.Offset + x.End).SelectMany(x => x.Signs).OrderByDescending(c => c.At))
-                    Document.Remove(l.Offset + at, end - at);
-            }
+        var pieces = Chosen();
+        if (pieces.Count == 0 && PieceAtCaret("==") is { } piece) pieces.Add(piece);
+        Change(pieces, x => x.Without("=="));
         TextArea.Focus();
     }
 
@@ -162,65 +74,6 @@ public sealed partial class NoteEditor
         }
         menu.Items.Add(new Separator());
         menu.Add(L.T("Togli evidenziazione"), "", () => { TextArea.Focus(); ClearHighlight(); });
-    }
-
-    /// <summary>
-    /// Backspace and Delete near hidden signs: act on the letters one sees, and drop the signs once nothing is left between them.
-    /// Returns false when the normal behaviour is fine.
-    /// </summary>
-    public bool DeleteVisible(bool back)
-    {
-        if (_raw) return false;
-        if (DeleteAtCodeEnd(back)) return true;
-        int from = SelectionStart, to = from + SelectionLength;
-        var line = Document.GetLineByOffset(from);
-        if (to > line.EndOffset || IsCode(line.LineNumber) || InTable(line)) return false;
-        string s = Document.GetText(line);
-        var spans = Spans(s).Where(x => x.Mark != "link").ToList();
-        int head = HeadSign(line), a = from - line.Offset, b = to - line.Offset;
-        if (a != b && a < head && head < b && b < s.Length) a = head;
-        else if (spans.Count == 0 && (a != b || (back ? a > head : head <= a && a < s.Length))) return false;
-        var sign = new bool[s.Length];
-        foreach (var (at, end) in spans.SelectMany(x => x.Signs)) sign.AsSpan(at..end).Fill(true);
-        if (a == b)
-        {
-            if (back)
-            {
-                while (a > head && sign[a - 1]) a--;
-                if (head > 0 && a <= head) { JoinHeadingUp(line, head); return true; }
-                if (a == 0) { CaretOffset = line.Offset; return false; } // join with the line above
-                b = a--;
-                if (a > 0 && char.IsLowSurrogate(s[a])) a--;
-            }
-            else
-            {
-                b = Math.Max(b, head);
-                while (b < s.Length && sign[b]) b++;
-                if (b == s.Length && line.NextLine is { } below && HeadSign(below) is > 0 and var sign2)
-                {
-                    if (s == "") Document.Remove(line.Offset, line.TotalLength);
-                    else Document.Remove(line.EndOffset, line.DelimiterLength + sign2);
-                    SkipHeadSign();
-                    return true;
-                }
-                if (b == s.Length) { CaretOffset = line.EndOffset; return false; }
-                a = b++;
-                if (b < s.Length && char.IsLowSurrogate(s[b])) b++;
-            }
-        }
-        var gone = new bool[s.Length];
-        for (int i = a; i < b; i++) gone[i] = !sign[i];
-        foreach (var x in spans)
-            if (Enumerable.Range(x.InnerStart, x.InnerEnd - x.InnerStart).All(i => sign[i] || gone[i]))
-            {
-                foreach (var (at, end) in x.Signs) gone.AsSpan(at..end).Fill(true);
-            }
-        TextArea.ClearSelection();
-        using (Document.RunUpdate())
-            for (int i = s.Length - 1; i >= 0; i--)
-                if (gone[i]) Document.Remove(line.Offset + i, 1);
-        TextArea.Caret.BringCaretToView();
-        return true;
     }
 
     /// <summary>Code: inside the line, or a block when several lines are selected. In a block it takes the block away.</summary>
@@ -239,21 +92,15 @@ public sealed partial class NoteEditor
         if (first == last || some) { Wrap("`"); return; }
         int at = first.Offset, length = last.EndOffset - at;
         string text = string.Join("\n", Lines(Document.GetText(at, length)).Select(BareCode)), fenced = InFences(text);
+        _trusted = true;
         Document.Replace(at, length, fenced);
         Select(at + fenced.IndexOf('\n') + 1, text.Length);
-    }
-
-    /// <summary>A line that is all code by itself, without its signs: in a block they would be letters.</summary>
-    static string BareCode(string s)
-    {
-        foreach (var x in Spans(s))
-            if (x.Mark == "`" && s[..x.Start].Trim() == "" && s[x.End..].Trim() == "") return s[..x.Start] + s[x.InnerStart..x.InnerEnd];
-        return s;
     }
 
     /// <summary>Code blocks become plain text: only their first and last line go.</summary>
     void Unfence(List<Fenced> blocks)
     {
+        _trusted = true;
         using (Document.RunUpdate())
             foreach (int i in blocks.SelectMany(b => b.Closed ? new[] { b.First, b.Last } : [b.First]).OrderDescending())
             {
@@ -264,46 +111,110 @@ public sealed partial class NoteEditor
     }
 
     /// <summary>Every line has this mark from its first letter to the last.</summary>
-    public bool IsAll(string mark) => Lines(Text).All(l => l.Trim() == "" || Spans(l).Exists(x => x.Mark == mark && x.Start <= l.Length - l.TrimStart().Length && l.TrimEnd().Length <= x.End));
+    public bool IsAll(string mark) => Lines(Text).All(l => l.Trim() == "" || Rich.Spans(l).Exists(x => x.Mark == mark && x.Start <= l.Length - l.TrimStart().Length && l.TrimEnd().Length <= x.End));
+
+    /// <summary>Some letters of a line, those from A up to B.</summary>
+    readonly record struct Piece(int Line, int A, int B);
+
+    /// <summary>The letters selected, line by line, without the spaces at the ends; no code and no tables.</summary>
+    List<Piece> Chosen()
+    {
+        int from = SelectionStart, to = from + SelectionLength;
+        var list = new List<Piece>();
+        for (var l = Document.GetLineByOffset(from); from < to && l != null && l.Offset < to; l = l.NextLine)
+        {
+            if (IsPlain(l)) continue;
+            string s = Document.GetText(l);
+            var letters = Rich.Read(s, Prefix(s));
+            int a = letters.FindIndex(x => l.Offset + x.At >= from && !x.Blank), b = letters.FindLastIndex(x => l.Offset + x.End <= to && !x.Blank) + 1;
+            if (a >= 0 && b > a) list.Add(new(l.LineNumber, a, b));
+        }
+        return list;
+    }
+
+    /// <summary>The whole piece with this format around the caret.</summary>
+    Piece? PieceAtCaret(string kind)
+    {
+        var line = Document.GetLineByOffset(CaretOffset);
+        if (IsPlain(line)) return null;
+        var (_, _, letters, at) = Around(line);
+        if (at == letters.Count || at > 0 && letters[at - 1].Has(kind)) at--;
+        if (at < 0 || Array.Find(letters[at].Formats, f => f.Kind == kind) is not { } format) return null;
+        int a = at, b = at + 1;
+        while (a > 0 && letters[a - 1].Formats.Contains(format)) a--;
+        while (b < letters.Count && letters[b].Formats.Contains(format)) b++;
+        return new(line.LineNumber, a, b);
+    }
+
+    /// <summary>Changes the letters of some pieces, and writes their lines again. The selection, or the caret, stays on the same letters.</summary>
+    void Change(List<Piece> pieces, Func<Letter, Letter> change)
+    {
+        if (pieces.Count == 0) return;
+        int first = Document.GetLineByOffset(SelectionStart).LineNumber, last = Document.GetLineByOffset(SelectionStart + SelectionLength).LineNumber;
+        bool caret = SelectionLength == 0;
+        int before = caret ? Around(Document.GetLineByOffset(CaretOffset)).Before : 0;
+        using (Document.RunUpdate())
+            foreach (var (number, a, b) in pieces)
+            {
+                var l = Document.GetLineByNumber(number);
+                string s = Document.GetText(l);
+                int prefix = Prefix(s);
+                var letters = Rich.Read(s, prefix);
+                for (int i = a; i < b; i++) letters[i] = change(letters[i]);
+                Rewrite(l, Rich.Write(letters, s[..prefix], StartOf));
+            }
+        var line = Document.GetLineByNumber(pieces[0].Line);
+        string text = Document.GetText(line);
+        if (caret) CaretOffset = line.Offset + Place(text, Prefix(text), before);
+        else if (first != last) SelectLines(first, last);
+        else
+        {
+            var letters = Rich.Read(text, Prefix(text));
+            Select(line.Offset + letters[pieces[0].A].At, letters[pieces[0].B - 1].End - letters[pieces[0].A].At);
+        }
+    }
+
+    /// <summary>A line that is all code by itself, without its signs: in a block they would be letters.</summary>
+    static string BareCode(string s)
+    {
+        foreach (var x in Rich.Spans(s))
+            if (x.Mark == "`" && s[..x.Start].Trim() == "" && s[x.End..].Trim() == "") return s[..x.Start] + s[x.InnerStart..x.InnerEnd];
+        return s;
+    }
 
     /// <summary>Bold, italic and the like, on or off. With repaint, a highlighted text takes the colour in use.</summary>
     public void Wrap(string mark, bool repaint = false)
     {
         if (FocusedCell is { } cell) { cell.Wrap(mark, repaint); return; }
         if (Table?.Share(c => c.Wrap(mark, repaint), repaint ? null : mark) == true) return;
-        string dot = mark == "==" ? App.Settings?.Marker ?? "" : "";
+        var format = mark == "==" ? new Format("==", "==" + (App.Settings?.Marker ?? ""), "==") : new Format(mark, mark, mark);
         TrimHeadSign();
-        int start = SelectionStart, end = start + SelectionLength;
-        DocumentLine first = Document.GetLineByOffset(start), last = Document.GetLineByOffset(end);
-        if (first == last)
+        var pieces = Chosen();
+        var line = Document.GetLineByOffset(CaretOffset);
+        if (SelectionLength == 0 && !IsPlain(line))
         {
-            if (IsCode(first.LineNumber)) return;
-            var r = Toggle(Document.GetText(first), start - first.Offset, end - start, mark, dot, repaint);
-            Document.Replace(first.Offset, first.Length, r.Text);
-            Select(Document.GetLineByNumber(first.LineNumber).Offset + r.Start, r.Length);
-        }
-        else
-        {
-            // Marks cannot span lines: each line gets its own, after the bullet or heading sign.
-            var parts = new List<(int Line, int From, int To)>();
-            for (var l = first; l != null && l.LineNumber <= last.LineNumber; l = l.NextLine)
+            var (s, _, letters, at) = Around(line);
+            bool Letter(int i) => char.IsLetterOrDigit(letters[i].Shown[0]);
+            if (repaint && PieceAtCaret(mark) is { } piece) pieces.Add(piece);
+            else if (at > 0 && at < letters.Count && Letter(at - 1) && Letter(at)) // in the middle of a word: all of it
             {
-                if (IsCode(l.LineNumber) || InTable(l)) continue;
-                string s = Document.GetText(l);
-                int from = Math.Max(_cell ? 0 : PrefixRx().Match(s).Length, start - l.Offset), to = Math.Min(s.TrimEnd().Length, end - l.Offset);
-                if (to > from) parts.Add((l.LineNumber, from, to));
+                int a = at, b = at;
+                while (a > 0 && Letter(a - 1)) a--;
+                while (b < letters.Count && Letter(b)) b++;
+                pieces.Add(new(line.LineNumber, a, b));
             }
-            bool Has((int Line, int From, int To) p) => Spans(Document.GetText(Document.GetLineByNumber(p.Line))).Exists(x => x.Mark == mark && x.Start <= p.From && p.To <= x.End);
-            bool all = parts.All(Has);
-            using (Document.RunUpdate())
-                foreach (var p in parts)
-                {
-                    if (!all && !repaint && Has(p)) continue;
-                    var l = Document.GetLineByNumber(p.Line);
-                    Document.Replace(l.Offset, l.Length, Toggle(Document.GetText(l), p.From, p.To - p.From, mark, dot, repaint).Text);
-                }
-            SelectLines(first.LineNumber, last.LineNumber);
+            else // from here on
+            {
+                var now = _next?.Offset == CaretOffset ? _next : new Next(CaretOffset, Rich.FormatsAt(s, CaretOffset - line.Offset), 0);
+                var others = now.Formats.Where(f => f.Kind != mark);
+                _next = now with { Formats = now.Formats.Any(f => f.Kind == mark) && !repaint ? [.. others] : [.. others, format], Blanks = 0 };
+                TextArea.Focus();
+                StateChanged?.Invoke();
+                return;
+            }
         }
+        bool all = !repaint && pieces.TrueForAll(p => Document.GetText(Document.GetLineByNumber(p.Line)) is var s && Rich.Read(s, Prefix(s))[p.A..p.B].TrueForAll(x => x.Blank || x.Has(mark)));
+        Change(pieces, x => all ? x.Without(mark) : x.With(format));
         TextArea.Focus();
     }
 
@@ -374,23 +285,23 @@ public sealed partial class NoteEditor
         if (Table?.Share(c => c.ClearFormatting()) == true) return;
         int start = SelectionStart, end = start + SelectionLength;
         DocumentLine first = Document.GetLineByOffset(start), last = Document.GetLineByOffset(end);
-        bool part = start != end && first == last && end - start < first.Length;
-        int a = start - first.Offset, b = end - first.Offset;
-        var blocks = _fenced.Where(x => x.First <= last.LineNumber && first.LineNumber <= x.Last).ToList();
-        // Remove just the signs: caret and selection stay on the same letters.
-        using (Document.RunUpdate())
+        if (start != end && first == last && end - start < first.Length && !IsPlain(first)) Change(Chosen(), x => x with { Formats = [] });
+        else
         {
-            for (int i = first.LineNumber, to = last.LineNumber; i <= to; i++)
+            var blocks = _fenced.Where(x => x.First <= last.LineNumber && first.LineNumber <= x.Last).ToList();
+            using (Document.RunUpdate())
             {
-                var l = Document.GetLineByNumber(i);
-                if (IsCode(i) || InTable(l)) continue;
-                string s = Document.GetText(l);
-                var cuts = Spans(s).Where(x => x.Mark != "\\" && (!part || x.Start < b && a < x.End)).SelectMany(x => x.Signs).ToList();
-                if (!part && !_cell) cuts.Add((0, PrefixRx().Match(s).Length));
-                foreach (var (at, stop) in cuts.OrderByDescending(c => c.At)) Document.Remove(l.Offset + at, stop - at);
+                for (int i = first.LineNumber, to = last.LineNumber; i <= to; i++)
+                {
+                    var l = Document.GetLineByNumber(i);
+                    if (IsPlain(l) || IsRule(l)) continue;
+                    string s = Document.GetText(l);
+                    Rewrite(l, Rich.Write(Rich.Read(s, Prefix(s)).Select(x => x with { Formats = [] }), "", StartOf));
+                }
+                Unfence(blocks); // the code itself stays as it is
             }
-            Unfence(blocks); // the code itself stays as it is
         }
+        _next = null;
         TextArea.Focus();
     }
 
@@ -431,52 +342,44 @@ public sealed partial class NoteEditor
     [GeneratedRegex(@"^(\s*)(?:([-*+])|(\d+)([.)]))(\s+)(\[[ xX]\]\s+)?")] private static partial Regex ItemRx();
 
     /// <summary>
-    /// Before a new line: marks cannot span lines. At the edge of a formatted piece the caret steps out of its hidden signs;
-    /// in the middle the piece is closed here and opened again after the caret. Links are never cut.
-    /// Returns true when the text has changed.
+    /// Before a new line: formats cannot span lines. What is before the caret and what is after it are written each by
+    /// itself, a link too. Returns true when the text has changed.
     /// </summary>
     public bool SplitMarks()
     {
         if (_raw) return false;
-        bool changed = SelectionLength > 0 && DeleteVisible(true);
+        bool changed = !TextArea.Selection.IsEmpty;
+        if (changed)
+        {
+            TextArea.Selection.ReplaceSelectionWithText("");
+            Rescan();
+            Mend(); // what is left of the line must be in order before it is cut
+            Rescan();
+        }
         var line = Document.GetLineByOffset(CaretOffset);
-        if (SelectionLength > 0 || IsCode(line.LineNumber) || InTable(line)) return changed;
-        string s = Document.GetText(line);
-        var spans = Spans(s);
-        int at = CaretOffset - line.Offset;
-        // A space left at the end of a piece would make its marks invalid in the file.
-        while (at > 0 && char.IsWhiteSpace(s[at - 1]) && spans.Exists(x => x.Mark != "link" && x.InnerEnd == at && x.InnerStart < at - 1))
+        if (IsPlain(line) || IsRule(line)) return changed;
+        var (s, prefix, letters, at) = Around(line);
+        if (CaretOffset < line.Offset + prefix) return changed;
+        var (left, right) = (letters[..at], letters[at..]);
+        if (left.Count > 0 && right.Count > 0 && left[^1].Formats.Intersect(right[0].Formats).Any()) // a format goes on below: not from a space
         {
-            Document.Remove(line.Offset + --at, 1);
-            s = s.Remove(at, 1);
-            spans = Spans(s);
-            changed = true;
+            while (left.Count > 0 && left[^1].Blank) left.RemoveAt(left.Count - 1);
+            while (right.Count > 0 && right[0].Blank) right.RemoveAt(0);
         }
-        for (int before = -1; before != at;)
-        {
-            before = at;
-            foreach (var x in spans)
-                if (x.Start < at && at <= x.InnerStart) at = x.Start;
-                else if (at < x.End && (at >= x.InnerEnd || x.Mark == "link" && at > x.Start)) at = x.End;
-        }
-        CaretOffset = line.Offset + at;
-        var cut = spans.Where(x => x.Start < at && at < x.End).OrderBy(x => x.Start).ToList();
-        if (cut.Count == 0) return changed;
-        int from = at, to = at; // a mark next to a space would not count
-        while (char.IsWhiteSpace(s[from - 1])) from--;
-        while (char.IsWhiteSpace(s[to])) to++;
-        string close = string.Concat(Enumerable.Reverse(cut).Select(x => s[x.InnerEnd..x.End])), open = string.Concat(cut.Select(x => s[x.Start..x.InnerStart]));
-        Document.Replace(line.Offset + from, to - from, close + open);
-        CaretOffset = line.Offset + from + close.Length;
-        return true;
+        string next = _cell ? "" : BulletRx().IsMatch(s[QuoteLength(s)..]) ? s[..prefix] : s[..QuoteLength(s)], above = Rich.Write(left, s[..prefix]), below = Rich.Write(right, next, StartOf)[next.Length..];
+        if (above + below != s) { Rewrite(line, above + below); changed = true; }
+        CaretOffset = line.Offset + above.Length;
+        return changed;
     }
 
     bool NewLine()
     {
+        bool chosen = !TextArea.Selection.IsEmpty;
         using (Document.RunUpdate()) // one step for Ctrl+Z
         {
             bool split = SplitMarks();
             var line = Document.GetLineByOffset(CaretOffset);
+            if (OpensCode(line)) { CaretOffset = line.NextLine.Offset; return true; }
             int head = HeadSign(line);
             if (SelectionLength == 0 && head > 0 && CaretOffset <= line.Offset + head)
             {
@@ -488,7 +391,7 @@ public sealed partial class NoteEditor
                 TextArea.Caret.BringCaretToView();
                 return true;
             }
-            if (Keyboard.Modifiers == ModifierKeys.None && (ContinueList() || CloseCode())) return true;
+            if (Keyboard.Modifiers == ModifierKeys.None && (ContinueList(ends: !chosen) || CloseCode())) return true;
             if (split) TextArea.PerformTextInput("\n");
             return split;
         }
@@ -506,7 +409,8 @@ public sealed partial class NoteEditor
         return true;
     }
 
-    public bool ContinueList()
+    /// <summary>Enter in a list or in a quote. Ends: on an empty item it ends the list.</summary>
+    bool ContinueList(bool ends)
     {
         if (SelectionLength > 0) return false;
         var line = Document.GetLineByOffset(CaretOffset);
@@ -523,7 +427,7 @@ public sealed partial class NoteEditor
         else if (q > 0) (prefix, next) = (q, s[..q]);
         else return false;
         if (CaretOffset - line.Offset < prefix) return false;
-        if (string.IsNullOrWhiteSpace(s[prefix..])) Document.Replace(line.Offset, line.Length, prefix > q ? s[..q] : ""); // Enter on an empty item ends the list
+        if (ends && string.IsNullOrWhiteSpace(s[prefix..])) Document.Replace(line.Offset, line.Length, prefix > q ? s[..q] : ""); // Enter on an empty item ends the list
         else Document.Insert(CaretOffset, "\n" + next);
         TextArea.Caret.BringCaretToView();
         return true;

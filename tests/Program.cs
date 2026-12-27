@@ -391,5 +391,32 @@ var web = Notebook.Parse("# F\n\n## A\n\nvedi [B](#b) e [qui](#c)\n\n## B\n\n[A]
 Eq("3,1,0", string.Join(",", new[] { "B", "C", "D" }.Select(x => web.LinksAcross([web.Notes.First(n => n.Title == x)]))), "links that a move breaks, both ways, not from the trash");
 Directory.Delete(dir, true);
 
+// ---- the text as a word processor sees it: whatever letters with whatever formats, what is written reads back the same
+string Back(string s) => Rich.Write(Rich.Read(s));
+foreach (var s in new[] { "**a** b", "*a **b** c*", "[a **b**](https://x.it) c", "[[Spesa]] e [[Spesa|qui]]", "`x*y` ==🟢a==", "\\*a\\*", "![x](a.png) **b**", "<https://a.it>", "par*ola*" }) Eq(s, Back(s), "read and written again: " + s);
+Eq("**ab** c", Back("**ab **c"), "a space at the end goes out of the bold");
+{
+    var random = new Random(7);
+    Format[] kinds = [new("**", "**", "**"), new("*", "*", "*"), new("~~", "~~", "~~"), new("==", "==", "=="), new("==", "==🟢", "=="), new("`", "`", "`"), new("link", "[", "](https://a.it)"), new("link", "[[Nota|", "]]")];
+    int lost = 0, wrong = 0, runs = 0; string sample1 = "", sample2 = "";
+    foreach (string alphabet in new[] { "abc de, fg. ", "ab *_=~`[]1 " })
+        for (int n = 0; n < 6000; n++)
+        {
+            var letters = Enumerable.Range(0, random.Next(1, 14)).Select(_ => alphabet[random.Next(alphabet.Length)].ToString()).Select(c => new Letter(c, c, [])).ToList();
+            for (int k = random.Next(0, 4); k > 0; k--)
+            {
+                int a = random.Next(letters.Count), b = random.Next(a, letters.Count); var f = kinds[random.Next(kinds.Length)];
+                for (int i = a; i <= b; i++) if (!letters[i].Has(f.Kind) && !(f.Plain && letters[i].Formats.Any(x => x.Plain))) letters[i] = letters[i].With(f);
+            }
+            var want = Rich.Trim(letters);
+            string text = Rich.Write(letters); var got = Rich.Read(text); runs++;
+            string Words(IEnumerable<Letter> l) => string.Concat(l.Select(x => x.Shown));
+            if (Words(got) != Words(want)) { wrong++; if (sample1 == "") sample1 = Words(want) + " -> " + text; }
+            else if (!Rich.Same(got, want)) { lost++; if (alphabet[0] == 'a' && alphabet[2] == 'c') sample2 += "\n" + Words(want) + " | " + string.Join(" ", want.Select(l => l.Shown + string.Concat(l.Formats.Select(f => f.Kind[0])))) + " -> " + text; }
+        }
+    Eq("", sample1, "no sign left around"); Eq(0, wrong, "words changed, of " + runs);
+    Eq(true, lost < runs * .06, $"formats that no Markdown can say, {lost} of {runs}: {sample2}");
+}
+
 Console.WriteLine($"{passed} ok, {failed} falliti");
 return failed;

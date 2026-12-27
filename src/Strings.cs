@@ -207,6 +207,9 @@ public static class L
         ["Barrato"] = ["Strikethrough", "Barré", "Tachado"],
         ["Colore dell'evidenziatore"] = ["Highlighter colour", "Couleur du surligneur", "Color del resaltador"],
         ["Togli evidenziazione"] = ["Remove highlight", "Enlever le surlignage", "Quitar el resaltado"],
+        ["Modifica link…"] = ["Edit link…", "Modifier le lien…", "Editar enlace…"],
+        ["Togli link"] = ["Remove link", "Enlever le lien", "Quitar el enlace"],
+        ["Indirizzo"] = ["Address", "Adresse", "Dirección"],
         ["Giallo"] = ["Yellow", "Jaune", "Amarillo"],
         ["Verde"] = ["Green", "Vert", "Verde"],
         ["Azzurro"] = ["Blue", "Bleu", "Azul"],
@@ -234,7 +237,6 @@ public static class L
         ["Centra la colonna"] = ["Center the column", "Centrer la colonne", "Centrar la columna"],
         ["Allinea la colonna a destra"] = ["Align the column to the right", "Aligner la colonne à droite", "Alinear la columna a la derecha"],
         ["Incolla solo testo"] = ["Paste text only", "Coller le texte seul", "Pegar solo texto"],
-        ["testo"] = ["text", "texte", "texto"],
         ["Colonna {0}"] = ["Column {0}", "Colonne {0}", "Columna {0}"],
 
         // ---- "/" menu: names, and words that find them

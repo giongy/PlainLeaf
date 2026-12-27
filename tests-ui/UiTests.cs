@@ -148,11 +148,11 @@ static class UiTests
             try
             {
                 await Start();
-                if (only is ["store"]) await StoreShots.Run(app, file, Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "store", "images"));
+                if (only is ["store", ..]) await StoreShots.Run(app, file, Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "store", "images"), only is [_, "guide"]);
                 else await Run();
             }
             catch (Exception e) { Check(false, "INTERROTTO: " + e.Message, e is Interrupted ? null : e.ToString()); }
-            if (ok + failed == 0 && only is not ["store"]) Check(false, "nessun gruppo con questo nome: " + string.Join(", ", only));
+            if (ok + failed == 0 && only is not ["store", ..]) Check(false, "nessun gruppo con questo nome: " + string.Join(", ", only));
             Console.WriteLine($"{ok} ok, {failed} falliti");
             App.Current.Quit();
         };
@@ -1123,6 +1123,7 @@ static class UiTests
             var fb = (FrameworkElement)w.FindName("FileButton");
             await Click(fb); Shot("menu-piu", (FrameworkElement)VisualTreeHelper.GetParent(Menu("Nuovo file…"))); await Click(Menu("Nuovo file…")); await Idle(1500); await Type(two + "\n"); await Idle(1000);
             Check(App.Settings.File == two && File.Exists(two), "nuovo file", App.Settings.File);
+            Check(w.CurrentNote!.Locked && title.Text == "Guida a PlainLeaf" && Text.Contains("# Tasti") && Listed.SequenceEqual(["Guida a PlainLeaf", "Nuova nota"]), "un file nuovo si apre sulla guida, bloccata", title.Text); Shot("file-nuovo");
             await Key(System.Windows.Input.Key.O, Ctrl); await Idle(1500); await Type(file + "\n"); await Idle(1000);
             Check(App.Settings.File == file && Tree.Contains("Gabriele"), "Ctrl+O apre un file", App.Settings.File);
             var kept = App.Store.Book.NotesIn(Zone.Active).Last(); w.Open(kept); await Idle(200);
@@ -1298,11 +1299,9 @@ static class UiTests
         });
         await Group("guida e lingue", async () =>
         {
-            FrameworkElement Card() => PresentationSource.CurrentSources.OfType<System.Windows.Interop.HwndSource>().Select(s => s.RootVisual).OfType<FrameworkElement>()
-                .Where(r => r != w).SelectMany(r => All<Border>(r)).FirstOrDefault(b => b.IsVisible && b.Parent is HelpPopup)!;
             // Any text that is still in Italian although the table has a different translation. File names are left out: they are not translated.
             string Italian(DependencyObject o) => string.Join(", ", All<TextBlock>(o).Where(t => t.IsVisible && t.Name != "FileName" && !((StackPanel)w.FindName("FilesPanel")).IsAncestorOf(t)).Select(t => t.Text).Concat(All<FrameworkElement>(o).Select(e => e.ToolTip as string ?? ""))
-                .Where(t => L.Texts.ContainsKey(t) && !L.Texts[t].Contains(t)).Distinct());
+                .Where(t => t != "Appunti" && L.Texts.ContainsKey(t) && !L.Texts[t].Contains(t)).Distinct()); // "Appunti": the folder of the guide, a name in the file
             await Click(Item("Bollette")); await Click(ed, .5, .5);
             foreach (var (index, code) in new[] { (1, "it"), (2, "en"), (3, "fr"), (4, "es") })
             {
@@ -1320,18 +1319,19 @@ static class UiTests
                     Check(title.Text == "Bollette" && Text == before, "stessa nota aperta: " + code, title.Text);
                     Check(Italian(w) == "", "finestra tradotta: " + code, Italian(w));
                 }
-                await Click((FrameworkElement)w.FindName("HelpButton")); await Idle(200);
-                var card = Card();
-                Check(card != null && All<TextBlock>(card).First().Text == L.T("Cosa puoi fare") && (code == "it" || Italian(card) == ""), "guida: " + code);
-                Shot("guida-" + code, card);
+                Shot("finestra-" + code);
+                // The guide is one note, in the language of the interface; deleted, the button brings it back.
+                var help = (FrameworkElement)w.FindName("HelpButton"); int notes = App.Store.Book.Notes.Count();
+                await Click(help); await Idle(300); var guide = w.CurrentNote!; string name = title.Text;
+                Check(guide.Locked && ed.Locked && name.Contains("PlainLeaf") && Listed.Contains(name) && Disk.Contains("## " + name + " 🔒"), "guida: " + code, name);
+                Check(App.Store.Book.Notes.Count() == notes + (code == "it" ? 1 : 0), "una guida sola: " + code, App.Store.Book.Notes.Count() + "");
+                Shot("guida-" + code);
                 if (code == "en")
                 {
-                    await Click((FrameworkElement)w.FindName("HelpButton")); await Idle(200); Check(Card() == null, "secondo clic: si chiude");
-                    await Click((FrameworkElement)w.FindName("HelpButton")); await Idle(200); Check(Card() != null, "e si riapre");
+                    App.Store.Book.Send(guide, Zone.Trash); w.BookChanged(); await Click(Item("Bollette")); await Click(help); await Idle(300);
+                    Check(w.CurrentNote == guide && App.Store.Book.NotesIn(Zone.Active).Contains(guide), "eliminata, il ? la fa tornare", title.Text);
                 }
-                await Key(System.Windows.Input.Key.Escape); await Idle(150);
-                Check(Card() == null, "Esc chiude la guida: " + code);
-                Shot("finestra-" + code);
+                await Click(Item("Bollette")); await Click(ed, .5, .5);
             }
             await Click(ed, .5, .5); await Type("\n/tabl\n"); Check(Cell(0, 0).Text == "Columna 1", "menu / in spagnolo", Text);
             await Key(System.Windows.Input.Key.Z, Ctrl); await Key(System.Windows.Input.Key.Escape); await Fresh("#urgente luce da fuori MIOx");

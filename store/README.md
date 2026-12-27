@@ -167,6 +167,7 @@ plain text notes
 | `6-quick-note.png` | Ctrl+Alt+N opens a quick note from any program. |
 | `7-one-file.png` | Your notes are in a Markdown file, which any editor can open. |
 | `8-themes.png` | Six themes, light, dark or like ruled paper, or the one of Windows. |
+| `9-guide.png` | Every new file starts with a guide: a locked note that shows what the app does. |
 
 ## Italiano (it-IT)
 
@@ -264,6 +265,7 @@ lista cose da fare
 | `6-quick-note.png` | Ctrl+Alt+N apre una nota rapida da qualsiasi programma. |
 | `7-one-file.png` | Le note stanno in un file Markdown, che si apre con qualsiasi editor. |
 | `8-themes.png` | Sei temi, chiari, scuri o come un quaderno a righe, oppure quello di Windows. |
+| `9-guide.png` | Ogni file nuovo comincia con una guida: una nota bloccata che mostra cosa fa l'app. |
 
 ## Español (es-ES)
 
@@ -361,6 +363,7 @@ bloc de notas
 | `6-quick-note.png` | Ctrl+Alt+N abre una nota rápida desde cualquier programa. |
 | `7-one-file.png` | Tus notas están en un archivo Markdown, que se abre con cualquier editor. |
 | `8-themes.png` | Seis temas, claros, oscuros o como un cuaderno rayado, o el de Windows. |
+| `9-guide.png` | Cada archivo nuevo empieza con una guía: una nota bloqueada que muestra lo que hace la aplicación. |
 
 ## Français (fr-FR)
 
@@ -458,3 +461,4 @@ bloc-notes
 | `6-quick-note.png` | Ctrl+Alt+N ouvre une note rapide depuis n'importe quel programme. |
 | `7-one-file.png` | Vos notes sont dans un fichier Markdown, que tout éditeur peut ouvrir. |
 | `8-themes.png` | Six thèmes, clairs, sombres ou comme un cahier ligné, ou celui de Windows. |
+| `9-guide.png` | Chaque nouveau fichier commence par un guide : une note verrouillée qui montre ce que fait l'application. |

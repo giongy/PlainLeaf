@@ -6,6 +6,12 @@ using System.Windows.Media;
 
 namespace PlainLeaf;
 
+/// <summary>A text of the interface in XAML: {l:T 'Annulla'}.</summary>
+public class T(string text) : System.Windows.Markup.MarkupExtension
+{
+    public override object ProvideValue(IServiceProvider services) => L.T(text);
+}
+
 /// <summary>Small pieces used by every window.</summary>
 static class Ui
 {

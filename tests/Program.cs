@@ -161,12 +161,37 @@ foreach (var f in Directory.GetFiles(Path.Combine(Here(), "..", "src"), "*.*").W
             Eq(false, m.Value.Trim('=', '"') is var s && s is not ("Link" or "auto") && L.Texts.ContainsKey(s), $"{Path.GetFileName(f)}: written without L.T: {m.Value}");
     }
 Eq("", string.Join(" / ", L.Texts.Keys.Where(k => !used.Contains(k) && k is not ("auto" or "chiaro" or "carta" or "neutro" or "menta" or "scuro" or "grafite"))), "texts no longer used");
+string? shape = null;
 foreach (var code in L.Codes)
 {
     L.Use(code);
-    var first = Notebook.Parse(L.Welcome);
-    Eq("1,1", $"{first.Folders.Count},{first.Folders[0].Notes.Count}", "welcome note: " + code);
-    Eq(L.Welcome, first.Serialize(), "welcome note is already in the app's own format: " + code);
+    var first = Notebook.Parse(Guide.NewFile);
+    Eq("1,2", $"{first.Folders.Count},{first.Folders[0].Notes.Count}", "guide and empty note: " + code);
+    var (guide, blank) = (first.Folders[0].Notes[0], first.Folders[0].Notes[1]);
+    Eq("True,False,", $"{guide.Locked},{blank.Locked},{blank.Body}", "only the guide is locked: " + code);
+    Eq(Guide.NewFile, first.Serialize(), "guide is already in the app's own format: " + code);
+    var links = Regex.Matches(guide.Body, @"\[\[([^\]\[]+)\]\]");
+    Eq(true, links.Count == 2 && links.All(m => first.Find(m.Groups[1].Value) == blank), "the links of the guide lead to the empty note: " + code);
+    Eq(1, Notebook.Tags(guide.Body).Count(), "one tag in the guide: " + code);
+    // The same kind of line at the same place, with as many formats.
+    string Shape(string s) => string.Join("\n", s.Split('\n').Select(l => Regex.Match(l, @"^\s*(#+ |- \[.\] |- |\d\. |> |\||```|---)?").Value + PlainLeaf.Markdown.InlineRx().Matches(l).Count));
+    Eq(shape ??= Shape(guide.Body), Shape(guide.Body), "same guide in every language: " + code);
+
+    // The "?": the guide there is, or a new one.
+    Eq(true, Guide.In(first, "", out bool changed) == guide && !changed, "the guide is found: " + code);
+    first.Send(guide, Zone.Trash);
+    Eq(true, Guide.In(first, "", out changed) == guide && changed && first.FolderOf(guide)!.Name == L.T("Appunti"), "deleted, it comes back: " + code);
+    first.Folders.Clear();
+    var again = Guide.In(first, "", out changed);
+    Eq(true, changed && again.Locked && again.Body == guide.Body && first.Notes.Count() == 1, "deleted forever, it is made again: " + code);
+    L.Use(code == "it" ? "en" : "it");
+    Eq(true, Guide.In(first, "", out changed) == again && changed && first.Notes.Count() == 1 && again.Title != guide.Title, "it follows the language: " + code);
+    L.Use(code);
+    again.Body += "mio";
+    Eq(true, Guide.In(first, "", out _) != again && first.Notes.Count() == 2 && again.Body.EndsWith("mio"), "one changed by hand is kept: " + code);
+    string Where(string file, string quick) { var b = Notebook.Parse(file); return b.FolderOf(Guide.In(b, quick, out _))!.Name; }
+    Eq("Casa", Where("# Appunti\n\n# Casa\n", "Casa"), "guide in the folder of the quick notes: " + code);
+    Eq(L.T("Appunti"), Where("# Casa\n", "Sparita"), "or in the one of the first notes: " + code);
 }
 L.Use("it");
 

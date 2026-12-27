@@ -140,7 +140,6 @@ public static class L
         ["Stampa non riuscita: {0}"] = ["Printing failed: {0}", "Échec de l'impression : {0}", "No se ha podido imprimir: {0}"],
         ["serve Microsoft Edge."] = ["Microsoft Edge is needed.", "Microsoft Edge est nécessaire.", "se necesita Microsoft Edge."],
         ["la finestra di stampa non si è aperta."] = ["the print window did not open.", "la fenêtre d'impression ne s'est pas ouverte.", "la ventana de impresión no se ha abierto."],
-        ["stampa la nota aperta"] = ["prints the open note", "imprime la note ouverte", "imprime la nota abierta"],
         ["Esporta tutti i file in PDF…"] = ["Export all files to PDF…", "Exporter tous les fichiers en PDF…", "Exportar todos los archivos a PDF…"],
         ["Esporta tutti i file in HTML…"] = ["Export all files to HTML…", "Exporter tous les fichiers en HTML…", "Exportar todos los archivos a HTML…"],
         ["Un solo documento, con un capitolo per ogni linguetta"] = ["A single document, with a chapter for each tab", "Un seul document, avec un chapitre par onglet", "Un solo documento, con un capítulo por pestaña"],
@@ -310,34 +309,8 @@ public static class L
 
         // ---- help
         ["Aiuto"] = ["Help", "Aide", "Ayuda"],
-        ["Cosa puoi fare"] = ["What you can do", "Ce que vous pouvez faire", "Qué puedes hacer"],
-        ["Le note"] = ["Notes", "Les notes", "Las notas"],
-        ["crea una nota nuova"] = ["creates a new note", "crée une nouvelle note", "crea una nota nueva"],
-        ["nota rapida, da qualsiasi programma"] = ["quick note, from any program", "note rapide, depuis n'importe quel programme", "nota rápida, desde cualquier programa"],
-        ["cerca nelle note di tutti i file"] = ["searches the notes of all the files", "cherche dans les notes de tous les fichiers", "busca en las notas de todos los archivos"],
-        ["Clic destro"] = ["Right-click", "Clic droit", "Clic derecho"],
-        ["su note e cartelle: preferiti, lucchetto, PDF, stampa, rinomina, sposta, archivia, elimina"] = ["on notes and folders: favorites, padlock, PDF, print, rename, move, archive, delete", "sur les notes et dossiers : favoris, cadenas, PDF, imprimer, renommer, déplacer, archiver, supprimer", "en notas y carpetas: favoritos, candado, PDF, imprimir, cambiar nombre, mover, archivar, eliminar"],
-        ["Trascina"] = ["Drag", "Glisser", "Arrastrar"],
-        ["note e cartelle per riordinarle"] = ["notes and folders to rearrange them", "les notes et les dossiers pour les réorganiser", "las notas y carpetas para ordenarlas"],
-        ["Scrivere"] = ["Writing", "Écrire", "Escribir"],
-        ["su una riga vuota: titoli, elenchi, tabelle, immagini"] = ["on an empty line: headings, lists, tables, pictures", "sur une ligne vide : titres, listes, tableaux, images", "en una línea vacía: títulos, listas, tablas, imágenes"],
-        ["grassetto, corsivo, evidenziato"] = ["bold, italic, highlight", "gras, italique, surligné", "negrita, cursiva, resaltado"],
-        ["codice"] = ["code", "code", "código"],
-        ["collega un'altra nota, come il pulsante in alto; un clic la apre"] = ["links another note, like the button above; a click opens it", "lie une autre note, comme le bouton en haut ; un clic l'ouvre", "enlaza otra nota, como el botón de arriba; un clic la abre"],
-        ["#parola"] = ["#word", "#mot", "#palabra"],
-        ["etichetta: la trovi a sinistra, un clic filtra le note; puoi sceglierne più di una"] = ["tag: it appears on the left, one click filters the notes; you can choose more than one", "étiquette : elle apparaît à gauche, un clic filtre les notes ; vous pouvez en choisir plusieurs", "etiqueta: aparece a la izquierda, un clic filtra las notas; puedes elegir varias"],
-        ["incolla: elenchi, tabelle e grassetto di altri programmi restano tali; con Shift, solo il testo"] = ["pastes: lists, tables and bold from other programs stay as they are; with Shift, just the text", "colle : les listes, tableaux et le gras des autres programmes sont conservés ; avec Maj, le texte seul", "pega: las listas, tablas y negritas de otros programas se conservan; con Mayús, solo el texto"],
-        ["Pulsante +"] = ["+ button", "Bouton +", "Botón +"],
-        ["in basso a sinistra: nuovo file, o apri; sotto, esporta tutto in PDF o HTML"] = ["at the bottom left: new file, or open; below it, export everything to PDF or HTML", "en bas à gauche : nouveau fichier, ou ouvrir ; dessous, tout exporter en PDF ou HTML", "abajo a la izquierda: archivo nuevo, o abrir; debajo, exportar todo a PDF o HTML"],
         ["Nuovo file o apri"] = ["New file or open", "Nouveau fichier ou ouvrir", "Archivo nuevo o abrir"],
         ["Esporta in PDF o HTML"] = ["Export to PDF or HTML", "Exporter en PDF ou HTML", "Exportar a PDF o HTML"],
-        ["Linguette"] = ["Tabs", "Onglets", "Pestañas"],
-        ["a sinistra, una per file: un clic lo apre, clic destro per rinominarlo o copiarlo; trascinaci una nota per spostarla lì"] = ["on the left, one per file: click to open it, right-click to rename or copy it; drag a note onto one to move it there", "à gauche, un par fichier : un clic l'ouvre, clic droit pour le renommer ou le copier ; glissez-y une note pour la déplacer", "a la izquierda, una por archivo: un clic lo abre, clic derecho para cambiarle el nombre o copiarlo; arrastra una nota encima para moverla allí"],
-        ["annulla l'ultima modifica"] = ["undoes the last change", "annule la dernière modification", "deshace el último cambio"],
-        ["Da sapere"] = ["Good to know", "Bon à savoir", "Conviene saber"],
-        ["Le note si salvano da sole, in un file di testo che si apre anche con il Blocco note."] = ["Notes save themselves, in a text file that Notepad can open too.", "Les notes s'enregistrent toutes seules, dans un fichier texte que le Bloc-notes peut aussi ouvrir.", "Las notas se guardan solas, en un archivo de texto que también se abre con el Bloc de notas."],
-        ["La nota rapida funziona finché l'app è aperta. Per averla sempre pronta, scegli nelle impostazioni di lasciare l'app vicino all'orologio."] = ["The quick note works while the app is open. To have it always ready, choose in the settings to keep the app next to the clock.", "La note rapide fonctionne tant que l'application est ouverte. Pour l'avoir toujours prête, choisissez dans les paramètres de garder l'application près de l'horloge.", "La nota rápida funciona mientras la aplicación está abierta. Para tenerla siempre lista, elige en la configuración dejar la aplicación junto al reloj."],
-        ["La X nasconde l'app vicino all'orologio. Per chiuderla: clic destro sull'icona, Esci."] = ["The X hides the app next to the clock. To close it: right-click the icon, Exit.", "Le X masque l'application près de l'horloge. Pour la fermer : clic droit sur l'icône, Quitter.", "La X oculta la aplicación junto al reloj. Para cerrarla: clic derecho en el icono, Salir."],
     };
 
     // Names of the folders of the file that hold archived and deleted notes: known in every language, or a PC in another one would show them as normal.
@@ -345,42 +318,4 @@ public static class L
     public static readonly string[] TrashNames = ["Cestino", .. Texts["Cestino"]];
     /// <summary>The one of the four that is in the language of the interface.</summary>
     public static string Own(string[] names) => names[_language];
-
-    /// <summary>The first note of a new user.</summary>
-    public static string Welcome => _language switch
-    {
-        1 => Page("Notes", "Welcome", "Everything you see is in **a single** Markdown **file**: **#** is a folder, **##** is a note.",
-            "Open PlainLeaf", "Type **/** on an empty line for the menu", "Try the quick note", "Keys", "What they do", "new note", "search", "bold / italic",
-            "Write a tag such as #example to find the note from the bar on the left."),
-        2 => Page("Notes", "Bienvenue", "Tout ce que vous voyez est dans **un seul fichier** Markdown : **#** est un dossier, **##** est une note.",
-            "Ouvrir PlainLeaf", "Taper **/** sur une ligne vide pour le menu", "Essayer la note rapide", "Touches", "Effet", "nouvelle note", "rechercher", "gras / italique",
-            "Écrivez une étiquette comme #exemple pour retrouver la note depuis la barre de gauche."),
-        3 => Page("Notas", "Bienvenida", "Todo lo que ves está en **un solo archivo** Markdown: **#** es una carpeta, **##** es una nota.",
-            "Abrir PlainLeaf", "Escribir **/** en una línea vacía para ver el menú", "Probar la nota rápida", "Teclas", "Qué hacen", "nota nueva", "buscar", "negrita / cursiva",
-            "Escribe una etiqueta como #ejemplo para encontrar la nota desde la barra de la izquierda."),
-        _ => Page("Appunti", "Benvenuto", "Tutto quello che vedi sta in **un solo file** Markdown: **#** è una cartella, **##** è una nota.",
-            "Aprire PlainLeaf", "Scrivere **/** su una riga vuota per il menu", "Provare la nota rapida", "Tasto", "Cosa fa", "nuova nota", "cerca", "grassetto / corsivo",
-            "Scrivi un'etichetta come #esempio per ritrovare la nota dalla barra a sinistra."),
-    };
-
-    static string Page(string folder, string title, string intro, string open, string slash, string quick, string keys, string effect, string note, string search, string bold, string tag) => $"""
-        # {folder}
-
-        ## {title}
-
-        {intro}
-
-        - [x] {open}
-        - [ ] {slash}
-        - [ ] {quick}
-
-        | {keys} | {effect} |
-        | --- | --- |
-        | Ctrl+N | {note} |
-        | Ctrl+F | {search} |
-        | Ctrl+B / Ctrl+I | {bold} |
-
-        {tag}
-
-        """;
 }

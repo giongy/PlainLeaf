@@ -138,10 +138,11 @@ public class App : Application
     // ---------- storage ----------
 
     /// <summary>Opens a notes file. When it cannot be read the current one stays; quiet: without a message.</summary>
-    public bool OpenStore(string path, bool create, string? initial = null, bool quiet = false)
+    public bool OpenStore(string path, bool create, bool quiet = false)
     {
+        bool made = create && !File.Exists(path);
         var next = new Store(path, Settings.BackupFolder);
-        try { next.Open(create, initial ?? L.Welcome); }
+        try { next.Open(create, Guide.NewFile); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             if (Store != null) { if (!quiet) Ui.Say(e.Message); return false; }
@@ -150,6 +151,7 @@ public class App : Application
         Store?.Dispose();
         Store = next;
         next.DiskChanged += () => Dispatcher.BeginInvoke(() => { _pull.Stop(); _pull.Start(); });
+        if (made) Settings.LastNote = ""; // a new file opens on its guide
         Settings.File = path;
         Settings.Recent.RemoveAll(f => f.Equals(path, StringComparison.OrdinalIgnoreCase));
         Settings.Recent.Insert(0, path);

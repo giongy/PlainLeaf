@@ -250,20 +250,22 @@ public partial class MainWindow : Window
         if (any) App.Current.Touch();
     }
 
+    /// <summary>Opens a note and makes it visible in the list.</summary>
+    void Show(Note n)
+    {
+        ClearFilter();
+        if (Book.FolderOf(n) is { } f)
+        {
+            if (Notebook.ZoneOf(f.Name) == Zone.Archive) _view = View.Archive;
+            Expand(f);
+        }
+        Open(n);
+        RefreshTree();
+    }
+
     public void FollowLink(string link)
     {
-        if (Book.Find(link) is { } n)
-        {
-            ClearFilter();
-            if (Book.FolderOf(n) is { } f)
-            {
-                if (Notebook.ZoneOf(f.Name) == Zone.Archive) _view = View.Archive;
-                Expand(f);
-            }
-            Open(n);
-            RefreshTree();
-            return;
-        }
+        if (Book.Find(link) is { } n) { Show(n); return; }
         if (link.StartsWith('#') && Editor.GoToHeading(link)) return;
         ShowBar(L.T("La nota “{0}” non esiste.", link), (L.T("Creala"), () =>
         {
@@ -285,7 +287,6 @@ public partial class MainWindow : Window
     void Shortcuts(object sender, KeyEventArgs e)
     {
         var mod = Keyboard.Modifiers;
-        if (e.Key == Key.Escape && _help is { IsOpen: true }) { _help.IsOpen = false; e.Handled = true; return; }
         if (mod == ModifierKeys.Control && e.Key == Key.N) NewNote(SelectedFolder);
         else if (mod == (ModifierKeys.Control | ModifierKeys.Shift) && e.Key == Key.N) NewFolder();
         else if (mod == ModifierKeys.Control && e.Key == Key.O) Files.Open(this);
@@ -548,6 +549,12 @@ public partial class MainWindow : Window
         if (s.LanguageChanged) App.Current.ChangeLanguage();
     }
 
-    HelpPopup? _help;
-    void HelpClick(object sender, RoutedEventArgs e) => (_help ??= new HelpPopup(HelpButton)).Toggle(ActualHeight - 130);
+    /// <summary>The guide is a note like the others: made again when it has been deleted.</summary>
+    void HelpClick(object sender, RoutedEventArgs e)
+    {
+        if (!App.Store.Available) return;
+        var guide = Guide.In(Book, QuickWindow.Target == App.Settings.File ? App.Settings.QuickFolder : "", out bool changed);
+        if (changed) App.Current.Touch();
+        Show(guide);
+    }
 }

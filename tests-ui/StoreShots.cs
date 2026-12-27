@@ -1,5 +1,5 @@
 // The pictures of the Microsoft Store: the real app on made-up notes, beside a few words, in the four languages.
-// Run with: dotnet run --project tests-ui -c Release -- store        (writes store\images; do not touch the PC meanwhile)
+// Run with: dotnet run --project tests-ui -c Release -- store [guide]        (writes store\images, or just the picture of the guide; do not touch the PC meanwhile)
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
@@ -17,7 +17,7 @@ static class StoreShots
     static MainWindow w = null!;
     static string file = "";
 
-    public static async Task Run(App app, string notesFile, string images)
+    public static async Task Run(App app, string notesFile, string images, bool onlyGuide)
     {
         file = notesFile;
         foreach (var code in L.Codes)
@@ -51,6 +51,7 @@ static class StoreShots
             (w.Left, w.Top, w.Width, w.Height, w.Topmost) = (120, 60, 1130, 720, true);
             var ed = (NoteEditor)w.FindName("Editor");
 
+            if (onlyGuide) { await ShowGuide(); continue; }
             await Show(t.First);
             var first = Grab(w);
             Save("1-overview", 0, (first, Right(first)));
@@ -103,7 +104,18 @@ static class StoreShots
             var themes = new List<ImageSource>();
             foreach (var name in new[] { "neutro", "scuro", "carta" }) { Theme.Apply(name); await UiTests.Idle(400); themes.Add(Grab(w)); }
             Save("8-themes", 6, (themes[0], new Point(684, 50)), (themes[1], new Point(724, 180)), (themes[2], new Point(764, 310)));
-            Console.WriteLine("ok    " + code);
+            Theme.Apply("chiaro");
+            Fresh("-3");
+            await ShowGuide();
+
+            async Task ShowGuide()
+            {
+                await Show(Guide.In(App.Store.Book, App.Store.Book.Folders[0].Name, out _).Title);
+                if (!w.CurrentNote!.Locked) throw new Exception("la guida non ha il lucchetto");
+                var guide = Grab(w);
+                Compose(Path.Combine(dir, "9-guide.png"), t, GuideHeads[code], false, [(guide, Right(guide))]);
+                Console.WriteLine("ok    " + code);
+            }
         }
     }
 
@@ -297,6 +309,14 @@ static class StoreShots
             "## Sopa de lentejas\n\nCuarenta minutos.\n\n## Tarta de manzana\n\nCuatro manzanas.\n\n# Libros\n\n## Para leer\n\n- dos novelas\n\n## Citas\n\n> Menos, pero mejor.\n\n# Coche\n\n## Revisión\n\nAceite en marzo.\n\n# Jardín\n\n## En primavera\n\nPodar los rosales.\n\n# Salud\n\n## Consultas\n\nDentista el 20.\n",
             "Viajes", "# Portugal\n\n## Lisboa en mayo\n\nFotos desde el mirador, al atardecer.\n\n## Vuelos\n\nDesde el lunes.\n", "Estudios", "# Arte\n\n## Los impresionistas\n\nCuadros y fotos de París.\n\n# Inglés\n\n## Verbos\n\nDiez al día.\n", "fotos",
             "Busca en todas partes.|Una sola casilla, arriba, mira en todos los archivos a la vez. Los resultados se agrupan por archivo."),
+    };
+
+    static readonly Dictionary<string, string> GuideHeads = new()
+    {
+        ["en"] = "The guide is a note.|Every new file starts with it: it shows what the app does, by using it. The padlock keeps it as it is.",
+        ["it"] = "La guida è una nota.|Ogni file nuovo comincia da qui: mostra cosa fa l'app, usandola. Il lucchetto la lascia com'è.",
+        ["fr"] = "Le guide est une note.|Chaque nouveau fichier commence par elle : elle montre ce que fait l'application, en l'utilisant. Le cadenas la garde telle quelle.",
+        ["es"] = "La guía es una nota.|Cada archivo nuevo empieza por ella: muestra lo que hace la aplicación, usándola. El candado la deja como está.",
     };
 
     static readonly Dictionary<string, Words> Texts = new()

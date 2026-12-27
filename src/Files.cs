@@ -20,7 +20,7 @@ public static class Files
         return File.Exists(d.FileName) ? AskToOpen(owner, d.FileName) : Create(d.FileName);
     }
 
-    public static bool Create(string path) => App.Current.SaveNow() && App.Current.OpenStore(path, true, $"# {L.T("Appunti")}\n\n## {L.T("Nuova nota")}\n");
+    public static bool Create(string path) => App.Current.SaveNow() && App.Current.OpenStore(path, true);
 
     public static bool Open(Window owner)
     {

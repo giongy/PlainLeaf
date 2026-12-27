@@ -13,6 +13,8 @@ Metti l'exe in una cartella definitiva prima di attivare "Avvia con Windows".
 
 ## Formato del file
 
+Un file nuovo comincia con la nota **Guida a PlainLeaf**, col lucchetto, che mostra le funzioni usandole, e una nota vuota per scrivere. La guida è nella lingua dell'app.
+
 ```markdown
 # Scuola            ← cartella
 
@@ -73,7 +75,7 @@ Il file è Markdown standard (CommonMark, più tabelle, caselle e barrato di Git
 | pulsanti sotto una tabella | righe, colonne, allineamento della colonna |
 | etichetta in alto in un blocco di codice | sceglie il linguaggio per i colori; accanto, copia il codice |
 | Ctrl+clic su un link | lo apre, anche verso un'altra nota |
-| ? in basso a destra | guida rapida |
+| ? in basso a destra | apre la nota **Guida a PlainLeaf**; se è stata eliminata, la ricrea |
 
 La nota rapida va nel file e nella cartella scelti in **Impostazioni → Scorciatoie e nota rapida**, qualunque file sia aperto; la cartella si può cambiare per la singola nota.
 

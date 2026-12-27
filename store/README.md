@@ -114,7 +114,7 @@ Checklists to tick with a click
 The / menu to insert headings, lists, tables and pictures from the keyboard
 Several files side by side, as colored tabs
 Folders and subfolders in color, rearranged by dragging, also from one file to another
-Favorites, archive and trash
+Favorites, archive and trash, and a padlock for the notes you do not want to change by mistake
 Tags anywhere in the text, to filter the notes with one click
 Search in all the files at once, with the results grouped by file
 Links between notes
@@ -144,18 +144,14 @@ plain text notes
 ### What's new in this version
 
 ```
-• New look in three columns: files, folders and notes. Every folder has its color.
-• Several notes files side by side, as tabs. Each one reopens where you left it.
-• One search box at the top for all the files, with the results grouped by file.
-• Notes and folders move to another file by dragging them onto its tab, pictures included.
-• Folders shrink to a narrow column, to leave more room to the page.
-• All the files exported to one PDF or one HTML page, with an index that opens and closes.
-• Quick notes always go to the file and folder you choose.
-• Filter by several tags together.
-• New Neutral theme, and clearer messages in the colors of the app.
-• Copying gives the text as you see it, without the Markdown signs.
-• Tables: Ctrl+Z brings back rows and columns, the right-click menu copies the selected text, and writing below a table is easier.
-• Settings: a button for the desktop shortcut and one for the folder with the daily backups.
+• A padlock for your notes: a locked note cannot be changed by mistake. To edit it, remove the padlock and confirm.
+• Writing works like in a word processor: split a word in italics, break a line in bold, delete or join lines, and the formatting follows the letters. No Markdown signs left around.
+• Links open in a small window, to change their text and address.
+• Star and padlock beside the title of the note, and a tidier right-click menu.
+• Messages appear at the bottom of the page and no longer move the text.
+• The name of the folder and the new note button are above the list of notes.
+• Code blocks: several lines of code become one block, and Code or Clear formatting turns it back into text.
+• The app opens faster, and the daily backup is made even if you never close it.
 ```
 
 ### Screenshot captions
@@ -214,7 +210,7 @@ Elenchi di cose da fare da spuntare con un clic
 Il menu / per inserire titoli, elenchi, tabelle e immagini dalla tastiera
 Più file uno accanto all'altro, come linguette colorate
 Cartelle e sottocartelle a colori, da riordinare trascinando, anche da un file all'altro
-Preferiti, archivio e cestino
+Preferiti, archivio e cestino, e un lucchetto per le note da non modificare per sbaglio
 Etichette in qualsiasi punto del testo, per filtrare le note con un clic
 Ricerca in tutti i file insieme, con i risultati divisi per file
 Link tra una nota e l'altra
@@ -244,18 +240,14 @@ lista cose da fare
 ### Novità di questa versione
 
 ```
-• Nuovo aspetto a tre colonne: file, cartelle e note. Ogni cartella ha il suo colore.
-• Più file di note uno accanto all'altro, come linguette. Ognuno si riapre dove l'avevi lasciato.
-• Una sola casella di ricerca in alto per tutti i file, con i risultati divisi per file.
-• Note e cartelle si spostano in un altro file trascinandole sulla sua linguetta, immagini comprese.
-• Le cartelle si riducono a una colonna stretta, per lasciare più spazio al foglio.
-• Tutti i file esportati in un solo PDF o in una pagina HTML, con un indice che si apre e si chiude.
-• Le note rapide vanno sempre nel file e nella cartella che scegli.
-• Filtro con più etichette insieme.
-• Nuovo tema Neutro, e messaggi più chiari nei colori dell'app.
-• Copiare dà il testo che si vede, senza i segni del Markdown.
-• Tabelle: Ctrl+Z riporta righe e colonne, il clic destro copia il testo selezionato, ed è più facile scrivere sotto una tabella.
-• Impostazioni: un pulsante per il collegamento sul desktop e uno per la cartella delle copie di sicurezza di ogni giorno.
+• Un lucchetto per le note: una nota bloccata non si modifica per sbaglio. Per cambiarla togli il lucchetto e confermi.
+• Si scrive come in un programma di scrittura: spezzi una parola in corsivo, vai a capo dentro il grassetto, cancelli o unisci righe, e il formato segue le lettere. Nessun segno di Markdown lasciato in giro.
+• I link si aprono in una piccola finestra, per cambiarne testo e indirizzo.
+• Stella e lucchetto accanto al titolo della nota, e un menu del clic destro più ordinato.
+• I messaggi compaiono in fondo alla pagina e non spostano più il testo.
+• Il nome della cartella e il pulsante per una nuova nota stanno sopra l'elenco delle note.
+• Blocchi di codice: più righe di codice diventano un blocco solo, e Codice o Pulisci formattazione lo riportano a testo.
+• L'app si apre più in fretta, e la copia di sicurezza del giorno si fa anche se non la chiudi mai.
 ```
 
 ### Didascalie delle schermate
@@ -314,7 +306,7 @@ Listas de tareas que se marcan con un clic
 El menú / para insertar títulos, listas, tablas e imágenes desde el teclado
 Varios archivos uno al lado del otro, como pestañas de color
 Carpetas y subcarpetas a color, que se ordenan arrastrando, también de un archivo a otro
-Favoritos, archivo y papelera
+Favoritos, archivo y papelera, y un candado para las notas que no quieres modificar por error
 Etiquetas en cualquier punto del texto, para filtrar las notas con un clic
 Búsqueda en todos los archivos a la vez, con los resultados agrupados por archivo
 Enlaces entre notas
@@ -344,18 +336,14 @@ bloc de notas
 ### Novedades de esta versión
 
 ```
-• Nuevo aspecto en tres columnas: archivos, carpetas y notas. Cada carpeta tiene su color.
-• Varios archivos de notas uno al lado del otro, como pestañas. Cada uno se abre donde lo dejaste.
-• Una sola casilla de búsqueda, arriba, para todos los archivos, con los resultados agrupados por archivo.
-• Las notas y carpetas pasan a otro archivo arrastrándolas a su pestaña, con sus imágenes.
-• Las carpetas se reducen a una columna estrecha, para dejar más espacio a la hoja.
-• Todos los archivos exportados a un solo PDF o a una página HTML, con un índice que se abre y se cierra.
-• Las notas rápidas van siempre al archivo y a la carpeta que elijas.
-• Filtro con varias etiquetas a la vez.
-• Nuevo tema Neutro, y mensajes más claros con los colores de la aplicación.
-• Al copiar se obtiene el texto tal como se ve, sin los signos de Markdown.
-• Tablas: Ctrl+Z recupera filas y columnas, el clic derecho copia el texto seleccionado y es más fácil escribir debajo de una tabla.
-• Configuración: un botón para el acceso directo en el escritorio y otro para la carpeta de las copias de seguridad diarias.
+• Un candado para tus notas: una nota bloqueada no se modifica por error. Para cambiarla, quita el candado y confirma.
+• Se escribe como en un procesador de textos: divides una palabra en cursiva, saltas de línea dentro de la negrita, borras o unes líneas, y el formato sigue a las letras. Sin signos de Markdown sueltos.
+• Los enlaces se abren en una pequeña ventana, para cambiar su texto y su dirección.
+• Estrella y candado junto al título de la nota, y un menú del clic derecho más ordenado.
+• Los mensajes aparecen al pie de la página y ya no mueven el texto.
+• El nombre de la carpeta y el botón de nueva nota están encima de la lista de notas.
+• Bloques de código: varias líneas de código forman un solo bloque, y Código o Borrar formato lo devuelven a texto.
+• La aplicación se abre más rápido, y la copia de seguridad diaria se hace aunque nunca la cierres.
 ```
 
 ### Leyendas de las capturas
@@ -414,7 +402,7 @@ Listes de tâches à cocher d'un clic
 Le menu / pour insérer titres, listes, tableaux et images depuis le clavier
 Plusieurs fichiers côte à côte, en onglets de couleur
 Dossiers et sous-dossiers en couleur, à réorganiser en les glissant, même d'un fichier à l'autre
-Favoris, archives et corbeille
+Favoris, archives et corbeille, et un cadenas pour les notes à ne pas modifier par erreur
 Étiquettes n'importe où dans le texte, pour filtrer les notes d'un clic
 Recherche dans tous les fichiers à la fois, avec les résultats classés par fichier
 Liens entre les notes
@@ -444,18 +432,14 @@ bloc-notes
 ### Nouveautés de cette version
 
 ```
-• Nouvelle présentation en trois colonnes : fichiers, dossiers et notes. Chaque dossier a sa couleur.
-• Plusieurs fichiers de notes côte à côte, en onglets. Chacun se rouvre là où vous l'aviez laissé.
-• Un seul champ de recherche, en haut, pour tous les fichiers, avec les résultats classés par fichier.
-• Notes et dossiers passent dans un autre fichier en les glissant sur son onglet, images comprises.
-• Les dossiers se réduisent à une colonne étroite, pour laisser plus de place à la page.
-• Tous les fichiers exportés dans un seul PDF ou une page HTML, avec un index qui s'ouvre et se ferme.
-• Les notes rapides vont toujours dans le fichier et le dossier de votre choix.
-• Filtre avec plusieurs étiquettes à la fois.
-• Nouveau thème Neutre, et messages plus clairs aux couleurs de l'application.
-• Copier donne le texte tel qu'on le voit, sans les signes du Markdown.
-• Tableaux : Ctrl+Z rétablit les lignes et les colonnes, le clic droit copie le texte sélectionné, et il est plus facile d'écrire sous un tableau.
-• Paramètres : un bouton pour le raccourci sur le bureau et un autre pour le dossier des sauvegardes quotidiennes.
+• Un cadenas pour vos notes : une note verrouillée ne se modifie pas par erreur. Pour la changer, retirez le cadenas et confirmez.
+• On écrit comme dans un traitement de texte : coupez un mot en italique, allez à la ligne dans le gras, supprimez ou joignez des lignes, et la mise en forme suit les lettres. Aucun signe Markdown ne traîne.
+• Les liens s'ouvrent dans une petite fenêtre, pour changer leur texte et leur adresse.
+• Étoile et cadenas à côté du titre de la note, et un menu du clic droit mieux rangé.
+• Les messages s'affichent en bas de la page et ne déplacent plus le texte.
+• Le nom du dossier et le bouton de nouvelle note sont au-dessus de la liste des notes.
+• Blocs de code : plusieurs lignes de code forment un seul bloc, et Code ou Effacer la mise en forme le ramène à du texte.
+• L'application s'ouvre plus vite, et la sauvegarde du jour se fait même si vous ne la fermez jamais.
 ```
 
 ### Légendes des captures

@@ -57,7 +57,7 @@ public sealed partial class NoteEditor
         }
         void Replace(string text)
         {
-            if (anchor.IsDeleted || anchor.Offset + m.Length > Document.TextLength || Document.GetText(anchor.Offset, m.Length) != m.Value) return;
+            if (Refuse() || anchor.IsDeleted || anchor.Offset + m.Length > Document.TextLength || Document.GetText(anchor.Offset, m.Length) != m.Value) return;
             Document.Replace(anchor.Offset, m.Length, text);
         }
         host.MouseLeftButtonDown += (_, e) =>

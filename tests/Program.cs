@@ -95,6 +95,14 @@ Eq("# F uno\n\n## a b\n\n1x\n\n## c\n\n2y\n", Merge(S, S.Replace("1", "1x"), S.R
 const string Z = "# Casa\n\n## a ★\n\n1\n\n## b\n\n2\n\n# Casa/Bollette\n\n## c\n\n3\n";
 nb = Notebook.Parse(Z);
 Eq("a True", nb.Folders[0].Notes[0].Title + " " + nb.Folders[0].Notes[0].Favorite, "star read"); Eq(Z, nb.Serialize(), "star written");
+{
+    const string Y = "# F\n\n## a 🔒 ★\n\n1\n\n## b 🔒\n\n2\n";
+    var locked = Notebook.Parse(Y);
+    Eq("a True True/b False True", string.Join("/", locked.Notes.Select(n => $"{n.Title} {n.Favorite} {n.Locked}")), "padlock read"); Eq(Y, locked.Serialize(), "padlock written");
+    Eq("x", Notebook.CleanTitle(" x 🔒 ★ 🔒"), "signs at the end of a title");
+}
+Eq("# F\n\n## a 🔒\n\n1x\n\n## b\n\n2\n", Merge(B, B.Replace("1", "1x"), B.Replace("## a", "## a 🔒"), out c), "padlock put by them");
+Eq("# F\n\n## a\n\n1\n\n## b\n\n2x\n", Merge(B.Replace("## a", "## a 🔒"), B.Replace("## a", "## a 🔒").Replace("2", "2x"), B, out c), "padlock taken away by them");
 Eq("# F\n\n## a ★\n\n1x\n\n## b ★\n\n2\n", Merge(B, B.Replace("1", "1x").Replace("## a", "## a ★"), B.Replace("## b", "## b ★"), out c), "stars from both sides"); Eq(0, c, "a star is not a conflict");
 Eq("# F\n\n## a\n\n1\n\n## b\n\n2x\n", Merge(B.Replace("## a", "## a ★"), B.Replace("## a", "## a ★").Replace("2", "2x"), B, out c), "star taken away by them");
 var na = nb.Folders[0].Notes[0]; var nc = nb.Folders[1].Notes[0];

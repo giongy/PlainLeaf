@@ -85,7 +85,7 @@ public sealed partial class NoteEditor
 
     void UpdateSlash()
     {
-        if (_loading || Document == null) return;
+        if (_loading || Document == null || Locked) return;
         if (_dismissed >= 0 && (_dismissed > Document.TextLength || Document.GetLineByOffset(CaretOffset) is var l && (l.Offset != _dismissed || l.Length == 0))) _dismissed = -1;
         string? q = TextArea.IsKeyboardFocused && !_cell ? SlashQuery() : null;
         var shown = q == null ? (TextArea.IsKeyboardFocused ? LinkItems() : []) : Items.Where(i => (i.Label + " " + i.Keywords).Contains(q, StringComparison.CurrentCultureIgnoreCase)).ToList();

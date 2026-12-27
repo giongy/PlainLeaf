@@ -177,7 +177,9 @@
         <l:Sheet x:Name="Paper"/>
         <DockPanel x:Name="NotePanel">
           <l:FormatBar x:Name="Format" DockPanel.Dock="Top" Margin="28,10,12,0"/>
-          <TextBox x:Name="TitleBox" DockPanel.Dock="Top" Padding="0" BorderThickness="0" Margin="36,14,36,6" FontFamily="{DynamicResource TitleFont}" FontSize="28" FontWeight="SemiBold" Foreground="{DynamicResource Fg}" CaretBrush="{DynamicResource Fg}"
+          <DockPanel DockPanel.Dock="Top" Margin="36,14,16,6">
+          <Button x:Name="LockButton" DockPanel.Dock="Right" Style="{StaticResource Tool}" VerticalAlignment="Center" Margin="8,0,0,0" Click="LockClick"/>
+          <TextBox x:Name="TitleBox" Padding="0" BorderThickness="0" FontFamily="{DynamicResource TitleFont}" FontSize="28" FontWeight="SemiBold" Foreground="{DynamicResource Fg}" CaretBrush="{DynamicResource Fg}"
                    AutomationProperties.Name="{l:T 'Titolo della nota'}" TextChanged="TitleChanged" PreviewKeyDown="TitleKey" MaxLength="200">
             <TextBox.Template>
               <ControlTemplate TargetType="TextBox">
@@ -191,6 +193,7 @@
               </ControlTemplate>
             </TextBox.Template>
           </TextBox>
+          </DockPanel>
           <Grid>
             <l:NoteEditor x:Name="Editor" Margin="36,4,12,12" AutomationProperties.Name="{l:T 'Testo della nota'}"/>
             <TextBlock x:Name="EditorHint" Text="{l:T 'Scrivi qui, oppure / per il menu'}" Foreground="{DynamicResource Dim}" Opacity="0.7" FontSize="15" Margin="39,6" IsHitTestVisible="False"/>

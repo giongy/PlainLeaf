@@ -109,6 +109,7 @@ public sealed partial class TableView
     void PickKey(object sender, KeyEventArgs e)
     {
         if (FocusedCell is not { } box) return;
+        if (_locked && NoteEditor.Writes(e.Key, cell: true)) { e.Handled = box.Refuse(); return; }
         bool ctrl = Keyboard.Modifiers == ModifierKeys.Control, shift = Keyboard.Modifiers == ModifierKeys.Shift, none = Keyboard.Modifiers == ModifierKeys.None;
         switch (e.Key)
         {

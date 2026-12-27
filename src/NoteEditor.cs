@@ -124,6 +124,7 @@ public sealed partial class NoteEditor : TextEditor
         {
             if (!e.Data.GetDataPresent(DataFormats.FileDrop)) return;
             e.Handled = true;
+            if (Refuse()) return;
             if (PositionAt(e.GetPosition(this)) is { } p) CaretOffset = Document.GetOffset(p.Location);
             TextArea.ClearSelection();
             LeaveCode();
@@ -216,7 +217,7 @@ public sealed partial class NoteEditor : TextEditor
             }
             else
             {
-                block = new TableBlock { View = new TableView(f.Text), Start = AnchorAt(f.Start) };
+                block = new TableBlock { View = new TableView(f.Text) { Locked = Locked }, Start = AnchorAt(f.Start) };
                 Wire(block);
             }
             block.Length = f.Length;
@@ -259,13 +260,14 @@ public sealed partial class NoteEditor : TextEditor
         block.View.Leave += _ => GoBelow(block);
         block.View.LeaveUp += _ =>
         {
-            if (Document.GetLineByOffset(block.Start.Offset).PreviousLine == null) Document.Insert(0, "\n\n");
+            if (Document.GetLineByOffset(block.Start.Offset).PreviousLine == null) { if (Locked) return; Document.Insert(0, "\n\n"); }
             GoTo(Document.GetLineByOffset(block.Start.Offset).PreviousLine!.EndOffset);
         };
         block.View.Available = TableWidth;
         block.View.Highlight = _highlight;
         block.View.NoteLink += l => NoteLink?.Invoke(l);
         block.View.CellStateChanged += () => StateChanged?.Invoke();
+        block.View.Refused += () => Refuse();
     }
 
     /// <summary>To the text after a table, making room for it when there is none.</summary>
@@ -273,6 +275,7 @@ public sealed partial class NoteEditor : TextEditor
     {
         // Keep an empty line after the table, or Markdown readers take the text for another row.
         var next = Document.GetLineByOffset(block.End).NextLine;
+        if (Locked) { if (next != null) GoTo(next.Offset); return; }
         if (next == null || !string.IsNullOrWhiteSpace(Document.GetText(next))) Document.Insert(block.End, "\n\n");
         else if (next.NextLine == null) Document.Insert(next.EndOffset, "\n");
         GoTo(Document.GetLineByOffset(block.End).NextLine!.NextLine!.Offset);
@@ -385,6 +388,7 @@ public sealed partial class NoteEditor : TextEditor
             box.MouseLeftButtonDown += (_, e) =>
             {
                 e.Handled = true;
+                if (ed.Refuse()) return;
                 if (box.Tag != null || anchor.IsDeleted) return; // element already replaced
                 box.Tag = true;
                 ed.Document.Replace(anchor.Offset + 1, 1, f.On ? " " : "x");
@@ -600,6 +604,7 @@ public sealed partial class NoteEditor : TextEditor
     void OnEntering(object sender, TextCompositionEventArgs e)
     {
         if (e.Text.Length == 0) return;
+        if (Refuse()) { e.Handled = true; return; }
         bool enter = e.Text is "\n" or "\r" or "\r\n";
         if (TextArea.Selection.IsEmpty) SkipHeadSign(); else TrimHeadSign();
         if (TextArea.Selection.IsEmpty && !enter)
@@ -646,6 +651,7 @@ public sealed partial class NoteEditor : TextEditor
     {
         if (!TextArea.IsKeyboardFocused) return; // a table cell has the focus and handles its own keys
         _typed = false;
+        if (Locked && Writes(e.Key, _cell)) { e.Handled = Refuse(); return; }
         if (SlashOpen && SlashKey(e.Key)) { e.Handled = true; return; }
         var mod = Keyboard.Modifiers;
         var key = e.Key == Key.System ? e.SystemKey : e.Key;
@@ -675,13 +681,13 @@ public sealed partial class NoteEditor : TextEditor
     ContextMenu NewCommands()
     {
         var menu = new ContextMenu();
-        void Add(string text, string key, Action act, bool needsSelection = false)
+        void Add(string text, string key, Action act, bool needsSelection = false, bool writes = true)
         {
             var i = menu.Add(text, key, () => { TextArea.Focus(); act(); });
-            if (needsSelection) menu.Opened += (_, _) => i.IsEnabled = SelectionLength > 0 || Table is { Many: true };
+            menu.Opened += (_, _) => i.IsEnabled = !(writes && Locked) && (!needsSelection || SelectionLength > 0 || Table is { Many: true });
         }
         Add(L.T("Taglia"), "Ctrl+X", () => { if (Table?.CopyPicked(cut: true) != true) Cut(); }, true);
-        Add(L.T("Copia"), "Ctrl+C", () => { if (Table?.CopyPicked(cut: false) != true) Copy(); }, true);
+        Add(L.T("Copia"), "Ctrl+C", () => { if (Table?.CopyPicked(cut: false) != true) Copy(); }, true, writes: false);
         Add(L.T("Incolla"), "Ctrl+V", () => { if (!PasteSmart()) Paste(); });
         Add(L.T("Incolla solo testo"), "Ctrl+Shift+V", () => { LeaveCode(); Paste(); });
         menu.Items.Add(new Separator());
@@ -690,6 +696,7 @@ public sealed partial class NoteEditor : TextEditor
         colours.SubmenuOpened += (_, _) => { colours.Items.Clear(); AddMarkers(colours); }; // in the colours of the theme in use
         AddMarkers(colours);
         menu.Items.Add(colours);
+        menu.Opened += (_, _) => colours.IsEnabled = !Locked;
         Add(L.T("Grassetto"), "Ctrl+B", () => Wrap("**"), true);
         Add(L.T("Corsivo"), "Ctrl+I", () => Wrap("*"), true);
         Add(L.T("Barrato"), "", () => Wrap("~~"), true);
@@ -698,7 +705,7 @@ public sealed partial class NoteEditor : TextEditor
         menu.Items.Add(line);
         var edit = menu.Add(L.T("Modifica link…"), "Ctrl+K", () => { TextArea.Focus(); InsertLink(); });
         var remove = menu.Add(L.T("Togli link"), "", () => { TextArea.Focus(); RemoveLink(); });
-        menu.Opened += (_, _) => line.Visibility = edit.Visibility = remove.Visibility = !_raw && PieceAtCaret("link") != null ? Visibility.Visible : Visibility.Collapsed;
+        menu.Opened += (_, _) => line.Visibility = edit.Visibility = remove.Visibility = !_raw && !Locked && PieceAtCaret("link") != null ? Visibility.Visible : Visibility.Collapsed;
         return menu;
     }
 }

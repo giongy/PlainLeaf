@@ -157,6 +157,46 @@ static class TypistTests
         Do("evidenziare parte di un link", "[uno ‹due›](https://a.it)", () => ed.Wrap("=="), "[uno ==" + (App.Settings?.Marker ?? "") + "due==](https://a.it)");
     }
 
+    /// <summary>With the padlock nothing changes the text, whatever one presses or clicks; without it everything works again.</summary>
+    static async Task Padlock()
+    {
+        const string Note = "# Uno\n- [ ] due **tre**\n\n| a | b |\n|---|---|\n| c | d |\n\n```\nx\n```\n---\n[link](https://a.it) `fine`";
+        ed.SetText(Note);
+        ed.Locked = true;
+        int refused = 0;
+        void Count() => refused++;
+        ed.Refused += Count;
+        await Dispatcher.CurrentDispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
+        Key[] keys = [Key.Back, Key.Delete, Key.Enter, Key.Tab, Key.Left, Key.Right, Key.Up, Key.Down, Key.Home, Key.End];
+        Action[] commands = [.. keys.Select(k => (Action)(() => Press(k))), () => Type("k"), () => Type(" "), () => Type("/")];
+        for (int at = 0; at <= Note.Length; at++)
+            foreach (var act in commands)
+            {
+                ed.TextArea.Focus(); ed.TextArea.ClearSelection(); ed.CaretOffset = at; if (at % 3 == 0 && at + 4 < Note.Length) ed.Select(at, 4);
+                act();
+                if (ed.Text != Note) { Check(false, "lucchetto", $"{at}: {ed.Text}"); ed.SetText(Note); }
+            }
+        Check(refused > Note.Length, "lucchetto: lo dice", refused + "");
+        refused = 0;
+        var table = UiTests.All<TableView>(ed).First();
+        for (int r = 0; r < 2; r++)
+            for (int c = 0; c < 2; c++)
+                foreach (var act in commands)
+                {
+                    table.FocusCell(r, c);
+                    if (table.FocusedCell is not { } box) { Check(false, "lucchetto: la cella non ha il fuoco", ""); continue; }
+                    var whole = ed; ed = box;
+                    try { act(); } finally { ed = whole; }
+                    if (ed.Text != Note) { Check(false, "lucchetto in una cella", ed.Text); return; }
+                }
+        Check(refused >= 4 * 5, "lucchetto: lo dice anche una cella", refused + "");
+        foreach (var box in UiTests.All<TextBlock>(ed.TextArea).Where(t => t.Text is "\uE739" or "\uE73A").ToList()) box.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left) { RoutedEvent = UIElement.MouseLeftButtonDownEvent });
+        Check(ed.Text == Note, "lucchetto: la casella non cambia", ed.Text);
+        ed.Refused -= Count;
+        ed.Locked = false; ed.TextArea.Focus(); ed.TextArea.ClearSelection(); ed.CaretOffset = 5; Type("k"); Check(ed.Text.StartsWith("# Unok\n"), "tolto il lucchetto si scrive", ed.Text);
+        table.FocusCell(1, 1); { var whole = ed; ed = table.FocusedCell!; Type("k"); ed = whole; } Check(ed.Text.Contains("| k"), "e anche nelle celle", ed.Text);
+    }
+
     // ---------- code, tables, dividers ----------
 
     static readonly string[] Blocks = ["---", "```\nx = *a* + `b`\n\n**fine**\n```", "```python\nprint(1)\n```", "| a | b |\n|---|---|\n| **c** | d |"];
@@ -325,7 +365,7 @@ static class TypistTests
                 if (!ed.TextArea.IsKeyboardFocused) Console.WriteLine("nota: senza fuoco della tastiera");
                 var clock = System.Diagnostics.Stopwatch.StartNew();
                 int n = 0;
-                if (first == 1 && !blocks) EveryDay();
+                if (first == 1 && !blocks) { EveryDay(); await Padlock(); }
                 for (; n < count && clock.Elapsed.TotalSeconds < 50; n++)
                 {
                     try { if (blocks) Among(first + n, 25); else Write(first + n, 25); }

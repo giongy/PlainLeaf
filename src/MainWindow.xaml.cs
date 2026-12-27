@@ -34,6 +34,12 @@ public partial class MainWindow : Window
         Editor.UserEdited += () =>
         {
             if (_note == null) return;
+            if (_note.Locked) // whatever has written there, the note stays as it is
+            {
+                Dispatcher.BeginInvoke(() => { if (_note is { Locked: true } n && Editor.Text != n.Body) Editor.UpdateText(n.Body); });
+                Refused();
+                return;
+            }
             _note.Body = Editor.Text;
             App.Current.Touch();
             _tagTimer.Stop();
@@ -44,6 +50,8 @@ public partial class MainWindow : Window
         Paper.Attach(Editor);
         ((FrameworkElement)Content).SizeChanged += (_, _) => KeepRoom();
         Editor.NoteLink += FollowLink;
+        Editor.Refused += Refused;
+        TitleBox.PreviewTextInput += (_, _) => Refused();
         TitleBox.GotKeyboardFocus += (_, _) => _renaming = _note == null ? null : (_note, _note.Title);
         TitleBox.LostKeyboardFocus += (_, _) => UpdateLinks();
         _tagTimer.Tick += (_, _) => { _tagTimer.Stop(); RefreshTags(); };
@@ -181,6 +189,7 @@ public partial class MainWindow : Window
             string title = _note?.Title ?? App.Settings.LastNote;
             Open(all.Find(p => p.n.Title == title && p.f.Name == App.Settings.LastFolder).n ?? all.FirstOrDefault().n);
         }
+        ShowLock();
         RestoreFolders();
         RefreshTags();
         RefreshTree();
@@ -202,12 +211,13 @@ public partial class MainWindow : Window
         NotePanel.Visibility = note != null ? Visibility.Visible : Visibility.Collapsed;
         Empty.Visibility = note == null && App.Store.Available ? Visibility.Visible : Visibility.Collapsed;
         _loading = false;
+        ShowLock();
     }
 
     void TitleChanged(object sender, TextChangedEventArgs e)
     {
         if (_loading || _note == null) return;
-        _note.Title = Notebook.OneLine(TitleBox.Text).TrimEnd(Notebook.Star, ' '); // at the end it would mark a favourite
+        _note.Title = Notebook.CleanTitle(TitleBox.Text);
         App.Current.Touch();
         RowOf(_note)?.Build();
     }
@@ -325,7 +335,7 @@ public partial class MainWindow : Window
 
     void Rename(object? target)
     {
-        if (target is Note n) { Open(n); TitleBox.Focus(); TitleBox.SelectAll(); }
+        if (target is Note n) { Open(n); if (!Unlock(n)) return; TitleBox.Focus(); TitleBox.SelectAll(); }
         else if (target is Folder f && _view == View.All && Notice.Write(this, L.T("Rinomina cartella"), Book.ShortName(f), L.T("Rinomina"), "\uE8AC") is { Length: > 0 } name)
         {
             KeepQuickFolder(() => Book.RenameFolder(f, name));
@@ -346,6 +356,9 @@ public partial class MainWindow : Window
 
     public void Delete(object? target)
     {
+        int locked = target is Note one ? one.Locked ? 1 : 0 : target is Folder all ? Book.WithSubfolders(all).Sum(x => x.Notes.Count(n => n.Locked)) : 0;
+        if (locked > 0 && !Notice.Ask(this, target is Note ? L.T("Eliminare una nota bloccata?") : L.T("Eliminare anche le note bloccate?"),
+            target is Note named ? L.T("“{0}” ha il lucchetto.", OrElse(named.Title, L.T("Senza titolo"))) : L.T("Nella cartella ce ne sono {0}.", locked), L.T("Elimina"), "\uE72E", true)) return;
         if (target is Note n && Book.FolderOf(n) is { } folder)
         {
             int at = folder.Notes.IndexOf(n);
@@ -455,6 +468,7 @@ public partial class MainWindow : Window
                 if (zone == Zone.Active)
                 {
                     menu.Add(n.Favorite ? L.T("Togli dai preferiti") : L.T("Aggiungi ai preferiti"), "", () => Star(n));
+                    menu.Add(n.Locked ? L.T("Togli il lucchetto") : L.T("Metti il lucchetto"), "", () => ToggleLock(n));
                     menu.Add(L.T("Archivia"), "", () => Send(n, Zone.Archive));
                 }
                 else menu.Add(L.T("Ripristina"), "", () => Send(n, Zone.Active));
@@ -473,6 +487,7 @@ public partial class MainWindow : Window
 
     public void ShowBar(string text, params (string Label, Action Act)[] buttons)
     {
+        _refusing = false;
         BarText.Text = text;
         BarButtons.Children.Clear();
         foreach (var (label, act) in buttons)
@@ -484,7 +499,12 @@ public partial class MainWindow : Window
         Bar.Visibility = Visibility.Visible;
     }
 
-    public void HideBar() => Bar.Visibility = Visibility.Collapsed;
+    public void HideBar()
+    {
+        _refusing = false;
+        Bar.Visibility = Visibility.Collapsed;
+    }
+
     void BarCloseClick(object sender, RoutedEventArgs e) => HideBar();
 
     readonly HashSet<string> _ignoredCopies = [];

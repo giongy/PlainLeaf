@@ -49,7 +49,7 @@ static class UiTests
         png.Save(f);
     }
 
-    static IEnumerable<T> All<T>(DependencyObject o) where T : DependencyObject
+    public static IEnumerable<T> All<T>(DependencyObject o) where T : DependencyObject
     {
         for (int i = 0; i < VisualTreeHelper.GetChildrenCount(o); i++)
         {
@@ -797,6 +797,28 @@ static class UiTests
         const ModifierKeys Ctrl = ModifierKeys.Control;
         await Idle(300);
 
+        await Group("lucchetto", async () =>
+        {
+            const string Body = "uno **due**\n- [ ] tre\n\n| a | b |\n| --- | --- |\n| c | d |\n\nfine";
+            var padlock = (Button)w.FindName("LockButton"); var bar = (FrameworkElement)w.FindName("Bar");
+            async Task Answer(Func<Task> open, System.Windows.Input.Key key) { var asked = open(); await Idle(700); await Key(key, anyWindow: true); await asked; await Idle(200); }
+            await Click(Item("Gabriele")); await Fresh(Body);
+            await Click(padlock); Check(w.CurrentNote!.Locked && Disk.Contains("## Gabriele 🔒"), "un clic la blocca, e resta nel file", Disk);
+            await Click(ed, .5, .9); await Type("x"); await Key(System.Windows.Input.Key.Back); await Key(System.Windows.Input.Key.V, Ctrl); await Key(System.Windows.Input.Key.B, Ctrl); await Key(System.Windows.Input.Key.Z, Ctrl);
+            Check(Text == Body && bar.IsVisible, "non si scrive, e lo dice", Text); Shot("lucchetto");
+            await Click(Cell(1, 0)); await Type("x"); Check(Text == Body, "nemmeno in una cella", Text);
+            await Click(All<TextBlock>(ed.TextArea).First(t => t.Text == "\uE739")); Check(Text == Body, "né la casella", Text);
+            await Click(Tool("Elenco")); await Click(Tool("Tabella")); await Click(Tool("Grassetto")); Check(Text == Body, "né i pulsanti", Text);
+            await Click(title); await Type("x"); await Key(System.Windows.Input.Key.Back); Check(title.Text == "Gabriele", "né il titolo", title.Text);
+            await Click(Item("Gabriele")); await Answer(() => Key(System.Windows.Input.Key.Delete), System.Windows.Input.Key.Escape); Check(title.Text == "Gabriele" && Item("Gabriele") != null, "per eliminarla chiede", title.Text);
+            await Click(Item("Alessandro")); Check(!bar.IsVisible && !ed.Locked, "un'altra nota si scrive"); await Click(Item("Gabriele")); Check(ed.Locked, "tornando è ancora bloccata");
+            var asking = Click(padlock); await Idle(700); Shot("lucchetto-chiede", Win<Notice>()); await Key(System.Windows.Input.Key.Escape, anyWindow: true); await asking; Check(w.CurrentNote!.Locked, "Annulla: resta bloccata");
+            await Answer(() => Click(padlock), System.Windows.Input.Key.Enter); Check(!w.CurrentNote!.Locked && !Disk.Contains("🔒"), "confermando si sblocca", Disk);
+            await Click(ed, .5, .9); await Key(System.Windows.Input.Key.End, Ctrl); await Type("!"); Check(Text == Body + "!", "e si scrive", Text);
+            await Click(Item("Gabriele"), right: true); await Click(Menu("Metti il lucchetto")); Check(ed.Locked, "anche dal clic destro");
+            await Click(Item("Gabriele"), right: true); await Answer(() => Click(Menu("Togli il lucchetto")), System.Windows.Input.Key.Enter); Check(!ed.Locked, "e si toglie", "");
+            await Fresh("#mate testo");
+        });
         await Group("altre scorciatoie", async () =>
         {
             await Fresh("alfa beta"); await Click(ed, .5, .5);

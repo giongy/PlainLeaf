@@ -174,7 +174,7 @@ public sealed partial class NoteEditor
         foreach (var (id, name) in Syntax.Languages.Prepend((Id: "", Name: L.T("Testo semplice"))))
             menu.Add(name, "", () =>
             {
-                if (at.IsDeleted) return;
+                if (at.IsDeleted || Refuse()) return;
                 var line = Document.GetLineByOffset(at.Offset);
                 var (indent, fence) = Fence(Document.GetText(line));
                 _trusted = true;

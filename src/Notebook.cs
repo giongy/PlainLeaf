@@ -10,6 +10,8 @@ public class Note
     public string Body = "";
     /// <summary>In the file, a star after the title.</summary>
     public bool Favorite;
+    /// <summary>It cannot be changed until the padlock is taken away. In the file, a padlock after the title.</summary>
+    public bool Locked;
 }
 
 /// <summary>Where a folder is: "Archivio/Casa" holds the archived notes of "Casa", "Cestino/Casa" the deleted ones.</summary>
@@ -305,7 +307,10 @@ public partial class Notebook
             {
                 EndNote();
                 bool star = title.EndsWith(Star);
-                note = new Note { Title = star ? title[..^1].TrimEnd() : title, Favorite = star };
+                if (star) title = title[..^1].TrimEnd();
+                bool locked = title.EndsWith(Padlock, StringComparison.Ordinal);
+                if (locked) title = title[..^Padlock.Length].TrimEnd();
+                note = new Note { Title = title, Favorite = star, Locked = locked };
                 explicitNote = true;
             }
             else buf.Add(level > 2 ? lines[i][2..] : lines[i]);
@@ -315,6 +320,15 @@ public partial class Notebook
     }
 
     public const char Star = '★';
+    public const string Padlock = "🔒";
+
+    /// <summary>A title as written by hand: the signs at its end would mark a favourite, or a locked note.</summary>
+    public static string CleanTitle(string title)
+    {
+        title = OneLine(title);
+        while (title.EndsWith(Star) || title.EndsWith(Padlock, StringComparison.Ordinal)) title = title[..^(title[^1] == Star ? 1 : Padlock.Length)].TrimEnd();
+        return title;
+    }
 
     public string Serialize()
     {
@@ -327,7 +341,7 @@ public partial class Notebook
             {
                 var note = folder.Notes[n];
                 string body = ToFile(note.Body);
-                if (n > 0 || note.Title != "" || note.Favorite || body == "") blocks.Add(("## " + OneLine(note.Title)).TrimEnd() + (note.Favorite ? " " + Star : ""));
+                if (n > 0 || note.Title != "" || note.Favorite || note.Locked || body == "") blocks.Add(("## " + OneLine(note.Title)).TrimEnd() + (note.Locked ? " " + Padlock : "") + (note.Favorite ? " " + Star : ""));
                 if (body != "") blocks.Add(body);
             }
         }
@@ -418,6 +432,7 @@ public partial class Notebook
         var baseFlat = @base.Flat();
         var b = baseFlat.ToDictionary(x => x.Key, x => ToFile(x.Note.Body));
         var stars = baseFlat.Where(x => x.Note.Favorite).Select(x => x.Key).ToHashSet();
+        var padlocks = baseFlat.Where(x => x.Note.Locked).Select(x => x.Key).ToHashSet();
         var theirFlat = theirs.Flat();
         var t = theirFlat.ToDictionary(x => x.Key, x => x.Note);
         var mineFlat = Flat();
@@ -434,6 +449,7 @@ public partial class Notebook
                 continue;
             }
             if (their.Favorite != stars.Contains(key)) note.Favorite = their.Favorite; // changed by them
+            if (their.Locked != padlocks.Contains(key)) note.Locked = their.Locked;
             string th = ToFile(their.Body);
             if (m == th || th == old) continue;
             if (m == old) { note.Body = their.Body; continue; }
@@ -458,7 +474,7 @@ public partial class Notebook
             int at = folder.Notes.IndexOf(note);
             int pos = at == 0 ? 0 : target.Notes.FindIndex(n => n.Title == folder.Notes[at - 1].Title) + 1;
             if (at > 0 && pos == 0) pos = target.Notes.Count;
-            target.Notes.Insert(pos, new Note { Title = note.Title, Body = note.Body, Favorite = note.Favorite });
+            target.Notes.Insert(pos, new Note { Title = note.Title, Body = note.Body, Favorite = note.Favorite, Locked = note.Locked });
         }
         return conflicts;
     }
@@ -487,7 +503,7 @@ public partial class Notebook
             {
                 if (!notes.TryGetValue(flat[n], out var mine)) return n;
                 if (ToFile(mine.Body) != ToFile(n.Body)) mine.Body = n.Body;
-                mine.Favorite = n.Favorite;
+                (mine.Favorite, mine.Locked) = (n.Favorite, n.Locked);
                 return mine;
             }).ToList();
             result.Add(f);

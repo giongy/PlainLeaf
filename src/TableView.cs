@@ -33,6 +33,21 @@ public sealed partial class TableView : StackPanel
     string[] _highlight = [];
     public string[] Highlight { get => _highlight; set { _highlight = value; foreach (var c in _cells.SelectMany(r => r)) c.Box.Highlight = value; } }
 
+    bool _locked;
+    /// <summary>The note has the padlock: the cells can only be read and copied.</summary>
+    public bool Locked
+    {
+        get => _locked;
+        set
+        {
+            _locked = value;
+            foreach (var c in _cells.SelectMany(r => r)) c.Box.Locked = value;
+            _bar.Visibility = value ? Visibility.Hidden : Visibility.Visible;
+        }
+    }
+    /// <summary>Something would have written in a locked table.</summary>
+    public event Action? Refused;
+
     double _available = 600;
     /// <summary>Width the grid may take; wider content wraps inside the cells.</summary>
     public double Available
@@ -121,7 +136,7 @@ public sealed partial class TableView : StackPanel
 
     Cell NewCell(string text)
     {
-        var box = new NoteEditor(cell: true) { Margin = new Thickness(7, 5, 4, 5), Highlight = _highlight, Table = this };
+        var box = new NoteEditor(cell: true) { Margin = new Thickness(7, 5, 4, 5), Highlight = _highlight, Table = this, Locked = _locked };
         var frame = new Border { Cursor = Cursors.IBeam, Child = box };
         frame.SetResourceReference(Border.BorderBrushProperty, "Line");
         var cell = new Cell { Box = box, Frame = frame };
@@ -142,6 +157,7 @@ public sealed partial class TableView : StackPanel
         };
         box.TextArea.Caret.PositionChanged += (_, _) => CellStateChanged?.Invoke();
         box.NoteLink += l => NoteLink?.Invoke(l);
+        box.Refused += () => Refused?.Invoke();
         box.GridPasted += rows => PasteRows(cell.Row, cell.Col, rows);
         box.PreviewKeyDown += CellKey;
         frame.MouseLeftButtonDown += (_, e) => // the margins of the cell, or the empty side of an aligned one
@@ -254,7 +270,7 @@ public sealed partial class TableView : StackPanel
             case Key.Tab when none:
                 if (_col < _aligns.Count - 1) FocusCell(_row, _col + 1);
                 else if (_row < _rows.Count - 1) FocusCell(_row + 1, 0);
-                else { InsertRow(_rows.Count); FocusCell(_rows.Count - 1, 0); }
+                else if (!_locked) { InsertRow(_rows.Count); FocusCell(_rows.Count - 1, 0); }
                 break;
             case Key.Enter when shift: // line break inside the cell, stored as <br>
                 using (box.Document.RunUpdate())

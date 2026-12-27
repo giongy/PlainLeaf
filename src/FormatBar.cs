@@ -97,13 +97,15 @@ public sealed class FormatBar : WrapPanel
     const double GapWidth = 10, ButtonPadding = 8, ButtonWidth = 34;
     /// <summary>The arrow with the colours of the highlighter, narrower than the others.</summary>
     Border? _colours;
+    /// <summary>It changes nothing in the note: it works on a locked one too.</summary>
+    Border? _switch;
 
     /// <summary>On shows the plain Markdown, off the formatted text.</summary>
     void ViewSwitch()
     {
         var knob = new Border { Width = 12, Height = 12, CornerRadius = new CornerRadius(6), Margin = new Thickness(3) };
         var track = new Border { Child = knob, Width = 36, Height = 20, CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(1), Margin = new Thickness(8, 1, 0, 0), VerticalAlignment = VerticalAlignment.Center };
-        var b = Button("Markdown", _view, L.T("Mostra il testo Markdown, con tutti i suoi segni"), _ =>
+        var b = _switch = Button("Markdown", _view, L.T("Mostra il testo Markdown, con tutti i suoi segni"), _ =>
         {
             _ed.Raw = !_ed.Raw;
             _ed.TextArea.Focus();
@@ -142,7 +144,7 @@ public sealed class FormatBar : WrapPanel
         bool down = false;
         b.MouseLeftButtonDown += (_, e) => { e.Handled = true; down = true; };
         b.MouseLeave += (_, _) => down = false;
-        b.MouseLeftButtonUp += (_, e) => { e.Handled = true; if (down) { down = false; act(b); } };
+        b.MouseLeftButtonUp += (_, e) => { e.Handled = true; if (down) { down = false; if (b == _switch || !_ed.Refuse()) act(b); } };
         Children.Add(b);
         return b;
     }
@@ -161,9 +163,10 @@ public sealed class FormatBar : WrapPanel
         bool cell = _ed.InTableCell;
         foreach (var (button, tip) in _blocks)
         {
-            button.Opacity = cell ? .35 : 1;
+            button.Opacity = cell || _ed.Locked ? .35 : 1;
             button.ToolTip = cell ? L.T("In una tabella non si può: Markdown ammette solo grassetto, colori e simili") : tip;
         }
+        foreach (Border b in Children) if (b != _switch && !_blocks.Exists(x => x.Button == b)) b.Opacity = _ed.Locked ? .35 : 1;
         var on = _ed.MarksAtCaret();
         foreach (var (mark, b) in _marks)
         {

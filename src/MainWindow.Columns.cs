@@ -52,6 +52,7 @@ class NoteRow : Border
         if (DataContext is not NoteItem i) { Child = null; return; }
         var p = new DockPanel();
         if (i.Note.Favorite) { var star = new TextBlock { Text = "★", FontSize = 12, Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center }.Ink("Dim"); DockPanel.SetDock(star, Dock.Right); p.Children.Add(star); }
+        if (i.Note.Locked) { var padlock = Ui.Sign("\uE72E"); (padlock.FontSize, padlock.Margin, padlock.VerticalAlignment) = (11, new Thickness(6, 0, 0, 0), VerticalAlignment.Center); DockPanel.SetDock(padlock, Dock.Right); p.Children.Add(padlock.Ink("Dim")); }
         var lines = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         lines.Children.Add(new TextBlock { Text = i.ToString(), TextTrimming = TextTrimming.CharacterEllipsis }.Ink("Fg"));
         if (i.Sub != "")

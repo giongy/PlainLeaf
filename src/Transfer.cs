@@ -31,7 +31,7 @@ public sealed class Transfer
             foreach (var load in loads)
             {
                 var folder = t.Need(book, load.Parent, load.Name);
-                var copies = load.Notes.Select(n => new Note { Title = n.Title, Favorite = n.Favorite, Body = CopyPictures(n.Body, here, there, picture) }).ToList();
+                var copies = load.Notes.Select(n => new Note { Title = n.Title, Favorite = n.Favorite, Locked = n.Locked, Body = CopyPictures(n.Body, here, there, picture) }).ToList();
                 folder.Notes.InsertRange(0, copies);
                 t._sent.AddRange(copies.Select(n => (folder.Name, n)));
             }
@@ -48,7 +48,7 @@ public sealed class Transfer
             foreach (var (name, note) in _sent)
             {
                 var folder = book.Folders.Find(f => f.Name == name);
-                if (folder?.Notes.Find(n => n.Title == Notebook.OneLine(note.Title) && n.Favorite == note.Favorite && Notebook.ToFile(n.Body) == Notebook.ToFile(note.Body)) is { } copy) folder.Notes.Remove(copy);
+                if (folder?.Notes.Find(n => n.Title == Notebook.OneLine(note.Title) && n.Favorite == note.Favorite && n.Locked == note.Locked && Notebook.ToFile(n.Body) == Notebook.ToFile(note.Body)) is { } copy) folder.Notes.Remove(copy);
                 else stay++;
             }
             book.Folders.RemoveAll(f => f.Notes.Count == 0 && _made.Contains(f.Name) && book.Subfolders(f).All(s => s.Notes.Count == 0 && _made.Contains(s.Name)));

@@ -36,7 +36,7 @@ public static class Theme
         ("CodeBg", "#F4EFEA", "#2D2B28"), ("Popup", "#FFFFFE", "#2D2B28"), ("Hover", "#E9E4DE", "#393633"),
         ("Sel", "#F7E2CF", "#443224"), ("Link", "#005FB8", "#60CDFF"),
         ("Str", "#4F7A28", "#A3BE8C"), ("Kw", "#8A4B9E", "#B48EAD"), ("Num", "#B3541E", "#D08770"),
-        ("Hit", "#FFC46B", "#8A5A1E"), ("Mark", "#FFF08A", "#6B6220"), ("Bar", "#FFF4D6", "#4A4431"),
+        ("Hit", "#FFC46B", "#8A5A1E"), ("Mark", "#FFF08A", "#6B6220"), ("Bar", "#FFF4D6", "#4A4431"), ("BarLock", "#F2C1B8", "#70332C"),
         ("MarkGreen", "#C9EFB4", "#35602B"), ("MarkBlue", "#BFE3FF", "#1F5277"), ("MarkPink", "#FFC9D6", "#7A3148"), ("MarkViolet", "#E2D0FF", "#573C82"),
         ("Rule", "#00000000", "#00000000"), ("Margin", "#00000000", "#00000000"), // only on paper
     ];

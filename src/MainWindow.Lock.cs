@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Media.Animation;
 
 namespace PlainLeaf;
 
@@ -27,18 +28,26 @@ public partial class MainWindow
     void LockChanged()
     {
         App.Current.Touch();
-        ShowLock();
         RefreshTree();
     }
 
-    /// <summary>Title, text and button as the padlock of the open note says.</summary>
-    void ShowLock()
+    void StarClick(object sender, RoutedEventArgs e) { if (_note != null) Star(_note); }
+
+    /// <summary>The star and the padlock of the open note; title and text can be changed or not.</summary>
+    void ShowMarks()
     {
         bool locked = _note?.Locked == true;
         Editor.Locked = TitleBox.IsReadOnly = locked;
         LockButton.Content = locked ? "\uE72E" : "\uE785";
+        LockButton.Tag = locked ? "on" : null;
         LockButton.ToolTip = locked ? L.T("Nota bloccata: clic per togliere il lucchetto") : L.T("Blocca la nota, per non modificarla per sbaglio");
         LockButton.Named(L.T("Lucchetto"));
+        bool star = _note?.Favorite == true;
+        (StarButton.Content, StarButton.Tag) = (star ? "\uE735" : "\uE734", star ? "on" : null);
+        StarButton.ToolTip = star ? L.T("Togli dai preferiti") : L.T("Aggiungi ai preferiti");
+        StarButton.Named((string)StarButton.ToolTip);
+        // The favourites are among the notes in use, not in archive and trash.
+        StarButton.Visibility = _note != null && Book.FolderOf(_note) is { } f && Notebook.ZoneOf(f.Name) == Zone.Active ? Visibility.Visible : Visibility.Collapsed;
         if (_refusing && (!locked || _refused != _note)) HideBar();
     }
 
@@ -49,7 +58,15 @@ public partial class MainWindow
     void Refused()
     {
         if (_note is not { Locked: true } n || _refusing && _refused == n && Bar.IsVisible) return;
-        ShowBar(L.T("Questa nota è bloccata."), (L.T("Togli il lucchetto"), () => { if (Unlock(n)) Editor.TextArea.Focus(); }));
-        (_refused, _refusing) = (n, true);
+        ShowBar(true, L.T("Questa nota è bloccata."), (L.T("Togli il lucchetto"), () => { if (Unlock(n)) Editor.TextArea.Focus(); }));
+        _refused = n;
+        Blink();
+    }
+
+    /// <summary>The bar blinks three times, slowly enough not to bother the eyes, and stays. Not when Windows is set to have no animations.</summary>
+    void Blink()
+    {
+        if (!SystemParameters.ClientAreaAnimation) return;
+        Bar.BeginAnimation(OpacityProperty, new DoubleAnimation(1, 0.25, TimeSpan.FromMilliseconds(250)) { AutoReverse = true, RepeatBehavior = new(3), FillBehavior = FillBehavior.Stop });
     }
 }

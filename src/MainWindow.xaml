@@ -20,6 +20,22 @@
         </Setter.Value>
       </Setter>
     </Style>
+    <!-- The star and the padlock of a note: a frame of their own, coloured when they are on (Tag). -->
+    <Style x:Key="Framed" TargetType="Button" BasedOn="{StaticResource Tool}">
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="b" Background="Transparent" BorderBrush="{DynamicResource Edge}" BorderThickness="1" CornerRadius="6" Width="32" Height="30">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="{DynamicResource Hover}"/></Trigger>
+              <Trigger Property="Tag" Value="on"><Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Accent}"/><Setter Property="Foreground" Value="{DynamicResource Accent}"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
   </Window.Resources>
   <Grid>
     <Grid.ColumnDefinitions>
@@ -166,10 +182,11 @@
     </DockPanel>
     <GridSplitter Grid.Row="1" Grid.Column="2" HorizontalAlignment="Right" Width="4" Background="Transparent" Focusable="False"/>
     <DockPanel Grid.Row="1" Grid.Column="3">
-      <Border x:Name="Bar" DockPanel.Dock="Top" Background="{DynamicResource Bar}" Padding="16,8" Visibility="Collapsed">
+      <Border x:Name="Bar" DockPanel.Dock="Bottom" Background="{DynamicResource Bar}" Padding="16,8" Visibility="Collapsed">
         <DockPanel>
-          <Button x:Name="BarClose" Style="{StaticResource Tool}" DockPanel.Dock="Right" Content="&#xE711;" FontSize="11" AutomationProperties.Name="{l:T 'Chiudi avviso'}" Click="BarCloseClick"/>
+          <Button x:Name="BarClose" Style="{StaticResource Tool}" DockPanel.Dock="Right" Content="&#xE711;" FontSize="11" Foreground="{DynamicResource Fg}" AutomationProperties.Name="{l:T 'Chiudi avviso'}" Click="BarCloseClick"/>
           <StackPanel x:Name="BarButtons" DockPanel.Dock="Right" Orientation="Horizontal"/>
+          <TextBlock x:Name="BarLock" Text="&#xE72E;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" Margin="0,0,10,0" VerticalAlignment="Center" Foreground="{DynamicResource Fg}" Visibility="Collapsed"/>
           <TextBlock x:Name="BarText" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{DynamicResource Fg}"/>
         </DockPanel>
       </Border>
@@ -178,7 +195,8 @@
         <DockPanel x:Name="NotePanel">
           <l:FormatBar x:Name="Format" DockPanel.Dock="Top" Margin="28,10,12,0"/>
           <DockPanel DockPanel.Dock="Top" Margin="36,14,16,6">
-          <Button x:Name="LockButton" DockPanel.Dock="Right" Style="{StaticResource Tool}" VerticalAlignment="Center" Margin="8,0,0,0" Click="LockClick"/>
+          <Button x:Name="LockButton" DockPanel.Dock="Right" Style="{StaticResource Framed}" VerticalAlignment="Center" Margin="6,0,8,0" Click="LockClick"/>
+          <Button x:Name="StarButton" DockPanel.Dock="Right" Style="{StaticResource Framed}" VerticalAlignment="Center" Margin="8,0,0,0" Click="StarClick"/>
           <TextBox x:Name="TitleBox" Padding="0" BorderThickness="0" FontFamily="{DynamicResource TitleFont}" FontSize="28" FontWeight="SemiBold" Foreground="{DynamicResource Fg}" CaretBrush="{DynamicResource Fg}"
                    AutomationProperties.Name="{l:T 'Titolo della nota'}" TextChanged="TitleChanged" PreviewKeyDown="TitleKey" MaxLength="200">
             <TextBox.Template>

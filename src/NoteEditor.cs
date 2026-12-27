@@ -690,7 +690,7 @@ public sealed partial class NoteEditor : TextEditor
         Add(L.T("Copia"), "Ctrl+C", () => { if (Table?.CopyPicked(cut: false) != true) Copy(); }, true, writes: false);
         Add(L.T("Incolla"), "Ctrl+V", () => { if (!PasteSmart()) Paste(); });
         Add(L.T("Incolla solo testo"), "Ctrl+Shift+V", () => { LeaveCode(); Paste(); });
-        menu.Items.Add(new Separator());
+        menu.Items.Add(Ui.Divider());
         Add(L.T("Evidenzia"), "Ctrl+H", () => Wrap("=="), true);
         var colours = new MenuItem { Header = L.T("Colore dell'evidenziatore") };
         colours.SubmenuOpened += (_, _) => { colours.Items.Clear(); AddMarkers(colours); }; // in the colours of the theme in use
@@ -701,7 +701,7 @@ public sealed partial class NoteEditor : TextEditor
         Add(L.T("Corsivo"), "Ctrl+I", () => Wrap("*"), true);
         Add(L.T("Barrato"), "", () => Wrap("~~"), true);
         Add(L.T("Codice"), "Ctrl+E", Code, true);
-        var line = new Separator();
+        var line = Ui.Divider();
         menu.Items.Add(line);
         var edit = menu.Add(L.T("Modifica link…"), "Ctrl+K", () => { TextArea.Focus(); InsertLink(); });
         var remove = menu.Add(L.T("Togli link"), "", () => { TextArea.Focus(); RemoveLink(); });

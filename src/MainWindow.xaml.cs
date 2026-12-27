@@ -123,7 +123,7 @@ public partial class MainWindow : Window
         menu.Add(L.T("Esporta tutto in HTML…"), "", () => _ = Export.Ask(this, false), "\uE774").ToolTip = L.T("Una sola pagina con tutte le note e le immagini, da aprire in qualsiasi browser");
         if (App.Settings.Tabs.Count > 1)
         {
-            menu.Items.Add(new Separator());
+            menu.Items.Add(Ui.Divider());
             string tip = L.T("Un solo documento, con un capitolo per ogni linguetta");
             menu.Add(L.T("Esporta tutti i file in PDF…"), "", () => _ = Export.Ask(this, true, true), "\uEA90").ToolTip = tip;
             menu.Add(L.T("Esporta tutti i file in HTML…"), "", () => _ = Export.Ask(this, false, true), "\uE774").ToolTip = tip;
@@ -189,7 +189,6 @@ public partial class MainWindow : Window
             string title = _note?.Title ?? App.Settings.LastNote;
             Open(all.Find(p => p.n.Title == title && p.f.Name == App.Settings.LastFolder).n ?? all.FirstOrDefault().n);
         }
-        ShowLock();
         RestoreFolders();
         RefreshTags();
         RefreshTree();
@@ -211,7 +210,7 @@ public partial class MainWindow : Window
         NotePanel.Visibility = note != null ? Visibility.Visible : Visibility.Collapsed;
         Empty.Visibility = note == null && App.Store.Available ? Visibility.Visible : Visibility.Collapsed;
         _loading = false;
-        ShowLock();
+        ShowMarks();
     }
 
     void TitleChanged(object sender, TextChangedEventArgs e)
@@ -458,17 +457,19 @@ public partial class MainWindow : Window
                 menu.Add(L.T("Elimina"), L.T("Canc"), () => Delete(f));
                 break;
             case Note n:
-                menu.Add(L.T("Rinomina"), "Ctrl+R", () => Rename(n));
                 var move = new MenuItem { Header = L.T("Sposta in") };
                 foreach (var f in Book.In(Zone.Active).Where(f => !f.Notes.Contains(n))) move.Add(FolderPath(f), "", () => MoveTo(n, f, 0));
                 if (!Book.Folders.Exists(f => f.Name == "")) move.Add(L.T("Senza cartella"), "", () => MoveTo(n, Book.Need(""), 0));
                 var zone = Book.FolderOf(n) is { } home ? Notebook.ZoneOf(home.Name) : Zone.Active;
                 if (zone == Zone.Active) AddFiles(move, n);
                 if (move.Items.Count > 0) menu.Items.Add(move);
+                menu.Add(L.T("Rinomina"), "Ctrl+R", () => Rename(n));
+                menu.Items.Add(Ui.Divider());
                 if (zone == Zone.Active)
                 {
                     menu.Add(n.Favorite ? L.T("Togli dai preferiti") : L.T("Aggiungi ai preferiti"), "", () => Star(n));
                     menu.Add(n.Locked ? L.T("Togli il lucchetto") : L.T("Metti il lucchetto"), "", () => ToggleLock(n));
+                    menu.Items.Add(Ui.Divider());
                     menu.Add(L.T("Archivia"), "", () => Send(n, Zone.Archive));
                 }
                 else menu.Add(L.T("Ripristina"), "", () => Send(n, Zone.Active));
@@ -485,9 +486,15 @@ public partial class MainWindow : Window
 
     // ---------- message bar ----------
 
-    public void ShowBar(string text, params (string Label, Action Act)[] buttons)
+    public void ShowBar(string text, params (string Label, Action Act)[] buttons) => ShowBar(false, text, buttons);
+
+    /// <summary>Locked: about the padlock, in its own colour. The usual one is for what has been done and can be taken back.</summary>
+    void ShowBar(bool locked, string text, params (string Label, Action Act)[] buttons)
     {
-        _refusing = false;
+        _refusing = locked;
+        Bar.SetResourceReference(Border.BackgroundProperty, locked ? "BarLock" : "Bar");
+        BarLock.Visibility = locked ? Visibility.Visible : Visibility.Collapsed;
+        Bar.BeginAnimation(OpacityProperty, null);
         BarText.Text = text;
         BarButtons.Children.Clear();
         foreach (var (label, act) in buttons)
@@ -497,6 +504,8 @@ public partial class MainWindow : Window
             BarButtons.Children.Add(b);
         }
         Bar.Visibility = Visibility.Visible;
+        // It takes room from the bottom of the text, where one may be writing.
+        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, () => { if (Editor.TextArea.IsKeyboardFocused) Editor.TextArea.Caret.BringCaretToView(); });
     }
 
     public void HideBar()

@@ -197,7 +197,7 @@ public partial class MainWindow
             var menu = new ContextMenu { PlacementTarget = tab };
             menu.Section(RecentName(file));
             FileCommands(menu, file);
-            menu.Items.Add(new Separator());
+            menu.Items.Add(Ui.Divider());
             menu.Add(L.T("Togli dall'elenco"), "", () => Forget(file), "\uE738").IsEnabled = file != App.Settings.File;
             menu.IsOpen = true;
         };
@@ -315,6 +315,7 @@ public partial class MainWindow
         if (select is Folder chosen) _folder = chosen;
         if (_folder != null && (!Book.Folders.Contains(_folder) || Notebook.ZoneOf(_folder.Name) != ZoneOf(_view) || _folder.Name == "" || _view is View.Favorites or View.Loose)) _folder = null;
         if (select is Folder && _folder != null && (_note == null || !_folder.Notes.Contains(_note))) Open(LastOf(_folder));
+        ShowMarks();
 
         Colour(Book, _colours);
         _loading = true;

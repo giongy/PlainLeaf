@@ -815,7 +815,11 @@ static class UiTests
             var asking = Click(padlock); await Idle(700); Shot("lucchetto-chiede", Win<Notice>()); await Key(System.Windows.Input.Key.Escape, anyWindow: true); await asking; Check(w.CurrentNote!.Locked, "Annulla: resta bloccata");
             await Answer(() => Click(padlock), System.Windows.Input.Key.Enter); Check(!w.CurrentNote!.Locked && !Disk.Contains("🔒"), "confermando si sblocca", Disk);
             await Click(ed, .5, .9); await Key(System.Windows.Input.Key.End, Ctrl); await Type("!"); Check(Text == Body + "!", "e si scrive", Text);
-            await Click(Item("Gabriele"), right: true); await Click(Menu("Metti il lucchetto")); Check(ed.Locked, "anche dal clic destro");
+            var star = (Button)w.FindName("StarButton");
+            await Click(star); Check(w.CurrentNote!.Favorite && Disk.Contains("## Gabriele ★"), "la stella accanto al titolo", Disk);
+            await Click(padlock); await Move(Screen(ed, 60, 60)); await Idle(150); Shot("stella-lucchetto"); await Answer(() => Click(padlock), System.Windows.Input.Key.Enter);
+            await Click(star); Check(!Disk.Contains("★"), "e la toglie", Disk);
+            await Click(Item("Gabriele"), right: true); await Idle(200); Shot("menu-nota", (FrameworkElement)PresentationSource.FromVisual(Menu("Archivia")).RootVisual); await Click(Menu("Metti il lucchetto")); Check(ed.Locked, "anche dal clic destro");
             await Click(Item("Gabriele"), right: true); await Answer(() => Click(Menu("Togli il lucchetto")), System.Windows.Input.Key.Enter); Check(!ed.Locked, "e si toglie", "");
             await Fresh("#mate testo");
         });

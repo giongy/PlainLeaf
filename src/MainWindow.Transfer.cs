@@ -20,7 +20,7 @@ public partial class MainWindow
     void AddFiles(MenuItem move, object target)
     {
         if (!OtherFiles.Any()) return;
-        if (move.Items.Count > 0) move.Items.Add(new Separator());
+        if (move.Items.Count > 0) move.Items.Add(Ui.Divider());
         var files = new MenuItem { Header = L.T("Altro file") };
         move.Items.Add(files);
         foreach (var file in OtherFiles)

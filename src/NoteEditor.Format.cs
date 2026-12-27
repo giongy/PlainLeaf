@@ -72,7 +72,7 @@ public sealed partial class NoteEditor
             var spot = new System.Windows.Shapes.Ellipse { Width = 14, Height = 14, Fill = Theme.Get(key), Stroke = Theme.Get("Line") };
             menu.Add(name, "", () => { TextArea.Focus(); UseMarker(dot); }).Icon = spot;
         }
-        menu.Items.Add(new Separator());
+        menu.Items.Add(Ui.Divider());
         menu.Add(L.T("Togli evidenziazione"), "", () => { TextArea.Focus(); ClearHighlight(); });
     }
 

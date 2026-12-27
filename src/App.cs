@@ -113,7 +113,7 @@ public class App : Application
         var auto = new MenuItem { Header = L.T("Avvia con Windows"), IsCheckable = true, IsChecked = Settings.AutoStart };
         auto.Click += (_, _) => Ui.SetAutoStart(auto.IsChecked);
         menu.Items.Add(auto);
-        menu.Items.Add(new Separator());
+        menu.Items.Add(Ui.Divider());
         menu.Add(L.T("Esci"), "", Quit);
         _native!.Focus(); // otherwise the menu would not close when clicking elsewhere
         menu.IsOpen = true;

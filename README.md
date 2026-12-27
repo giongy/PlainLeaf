@@ -80,7 +80,7 @@ Lingue: italiano, inglese, francese e spagnolo. L'app segue quella di Windows; s
 
 La X chiude l'app. Per avere le scorciatoie sempre pronte, attiva **Impostazioni → Quando chiudo la finestra, resta attivo vicino all'orologio**: allora la X nasconde soltanto, e per chiudere davvero c'è **Esci** nel clic destro sull'icona.
 
-**Lucchetto**: il pulsante accanto al titolo (o clic destro sulla nota) la blocca. Si legge, si copia e si seguono i link, ma per modificarla bisogna togliere il lucchetto e confermare. Nel file è un 🔒 dopo il titolo.
+**Stella e lucchetto**: accanto al titolo. La stella mette la nota tra i preferiti; il lucchetto la blocca (anche dal clic destro sulla nota). Si legge, si copia e si seguono i link, ma per modificarla bisogna togliere il lucchetto e confermare. Nel file è un 🔒 dopo il titolo.
 
 I simboli del Markdown sono sempre nascosti, e si scrive come in un programma di videoscrittura: una frase in grassetto spezzata con Invio resta in grassetto su tutte e due le righe, un link anche; cancellando o incollando a metà di un formato non restano simboli in giro. Per vederli e scriverli a mano: interruttore **Markdown** in alto. Chi scrive `**così**`, `- ` o `# ` anche nella vista formattata ottiene il formato.
 

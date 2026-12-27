@@ -70,7 +70,7 @@ public sealed partial class NoteEditor
         var menu = new ContextMenu();
         if (here) foreach (var (name, width) in new[] { (L.T("Piccola"), "|200"), (L.T("Media"), "|400"), (L.T("Grande"), "|700"), (L.T("Dimensione originale"), "") })
             menu.Add(name, "", () => Replace($"![{m.Groups["alt"].Value}{width}]({m.Groups["img"].Value}{m.Groups["title"].Value})"));
-        if (here) menu.Items.Add(new Separator());
+        if (here) menu.Items.Add(Ui.Divider());
         if (here || web) menu.Add(L.T("Apri"), "", () => Ui.Launch(file));
         menu.Add(L.T("Togli dalla nota"), "", () => Replace(""));
         host.ContextMenu = menu;

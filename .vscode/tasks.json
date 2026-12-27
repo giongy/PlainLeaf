@@ -67,11 +67,11 @@
       "default": "piccola",
       "options": [
         {
-          "label": "Piccola (2 MB, richiede .NET 10)",
+          "label": "Piccola (3 MB, richiede .NET 10)",
           "value": "piccola"
         },
         {
-          "label": "Completa (168 MB, .NET incluso)",
+          "label": "Completa (172 MB, .NET incluso)",
           "value": "completa"
         },
         {

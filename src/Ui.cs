@@ -59,10 +59,19 @@ static class Ui
 
     public static TextBlock Sign(string glyph) => new TextBlock { Text = glyph, FontFamily = Icons, FontSize = 14, Width = 18, VerticalAlignment = VerticalAlignment.Center }.Ink("Accent");
 
+    /// <summary>The line between two groups of commands: the one of Windows is too pale to see.</summary>
+    public static Separator Divider()
+    {
+        var line = new FrameworkElementFactory(typeof(Border));
+        line.SetValue(FrameworkElement.HeightProperty, 1.0);
+        line.SetResourceReference(Border.BackgroundProperty, "Edge");
+        return new Separator { Margin = new Thickness(0, 4, 0, 4), Template = new ControlTemplate(typeof(Separator)) { VisualTree = line } };
+    }
+
     /// <summary>The title of a group of commands, with a line above when it is not the first.</summary>
     public static void Section(this ContextMenu menu, string title)
     {
-        if (menu.Items.Count > 0) menu.Items.Add(new Separator { Margin = new Thickness(0, 4, 0, 0) });
+        if (menu.Items.Count > 0) menu.Items.Add(Divider());
         var text = new FrameworkElementFactory(typeof(TextBlock));
         text.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding("Header") { RelativeSource = System.Windows.Data.RelativeSource.TemplatedParent });
         text.SetResourceReference(TextBlock.ForegroundProperty, "Dim");

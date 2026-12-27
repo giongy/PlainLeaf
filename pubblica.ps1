@@ -7,7 +7,7 @@ param([ValidateSet('piccola', 'completa', 'entrambe')][string]$Versione, [switch
 $ErrorActionPreference = 'Stop'
 $dist = "$PSScriptRoot\dist"
 if (-not $Versione) {
-    Write-Host "Quale versione vuoi creare?`n  1  piccola   (2 MB, richiede .NET 10)`n  2  completa  (168 MB, .NET incluso)`n  3  entrambe"
+    Write-Host "Quale versione vuoi creare?`n  1  piccola   (3 MB, richiede .NET 10)`n  2  completa  (172 MB, .NET incluso)`n  3  entrambe"
     $Versione = switch (Read-Host 'Scelta') { '1' { 'piccola' } '2' { 'completa' } '3' { 'entrambe' } default { throw 'Scelta non valida: scrivi 1, 2 o 3' } }
 }
 $work = Join-Path $env:TEMP "PlainLeaf-build-$PID"
@@ -49,14 +49,24 @@ try {
             catch { throw "$($job[2]) e' in uso: chiudi PlainLeaf (icona vicino all'orologio, Esci) e riprova" }
         }
     }
+    $made = @()
     foreach ($job in $jobs) {
         Write-Host "Creo la versione $($job[0])..."
         $exe = Build-App $job[0] $job[1]
         Copy-Item $exe $job[2] -Force
-        if ($Zip -and $job[0] -eq 'completa') { Compress-Archive $exe "$dist\PlainLeaf-completo.zip" -Force }
+        $made += $job[2]
+        if ($Zip -and $job[0] -eq 'completa') {
+            Compress-Archive $exe "$dist\PlainLeaf-completo.zip" -Force
+            $made += "$dist\PlainLeaf-completo.zip"
+        }
     }
     Write-Host "Fatto, in ${dist}:"
-    Get-ChildItem $dist | ForEach-Object { '{0}  {1:N1} MB' -f $_.Name, ($_.Length / 1MB) }
+    Get-Item $made | ForEach-Object { '  {0}  {1:N1} MB' -f $_.Name, ($_.Length / 1MB) }
+    $old = @(Get-ChildItem $dist -File | Where-Object { $made -notcontains $_.FullName })
+    if ($old) {
+        Write-Host 'Non rifatti questa volta, sono quelli di prima:'
+        $old | ForEach-Object { '  {0}  del {1:dd/MM/yyyy HH:mm}' -f $_.Name, $_.LastWriteTime }
+    }
 } finally {
     if (Test-Path $work) { Remove-Item -Recurse -Force $work -ErrorAction SilentlyContinue }
 }
